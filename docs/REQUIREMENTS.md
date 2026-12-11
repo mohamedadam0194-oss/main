@@ -1,36 +1,201 @@
-# REQUIREMENTS — Sales Operations Management System
+# REQUIREMENTS LEDGER
 
-Status legend: PLANNED · BLOCKED · CODED/UNVERIFIED · FAILED · VERIFIED (only with passing evidence).
+Status legend: PLANNED · BLOCKED · CODED/UNVERIFIED · FAILED · VERIFIED (only with passing evidence). Part 01 items are *documentation* deliverables; nothing in the application exists yet.
+Source: Part 00 + Parts 01–24 supplied 2026-12-11. Original sections 1–18 are referenced by Parts but their own text was **not supplied** (AMB-08); sections are mapped via the Part headers. If MASTER PROMPT 2.0 exists it has not been provided.
+Companion records: docs/DECISIONS.md, docs/PROGRESS.md, docs/analysis/01–04. Acceptance IDs F01–F20, E01–E13, D01–D22 are tracked in docs/analysis/04-roadmap-acceptance-glossary.md §2 (all PLANNED; F19 pending until P23).
 
-## Source of truth
-- Part 00 (master brief) — received 2026-12-11. Stable IDs `G-*` below.
-- Part 01..NN and "MASTER PROMPT 2.0" — **NOT RECEIVED**. Sections 1–18 and the nine original stages are referenced by Part 00 but not supplied. No requirement is invented for them; rows are added when the text arrives.
+## Global (Part 00)
+| ID | Requirement | Status | Note |
+|---|---|---|---|
+| G-01 | Order-to-cash flow modelled | CODED/UNVERIFIED | docs/analysis/01 §4 |
+| G-02 | Stack: Next.js/TS strict/Tailwind/component lib | PLANNED | scaffold in P02 |
+| G-03 | Supabase Postgres/Auth/Realtime, migrations | BLOCKED | EA-01 |
+| G-04 | Vercel; preprod dev, prod separate | BLOCKED | EA-03 |
+| G-05 | Recharts, Zod, XLSX, CSV libs | PLANNED | ST-01 |
+| G-06 | Layered architecture, server-side authz/validation | CODED/UNVERIFIED | design in 02 §1 |
+| G-07 | No mock KPIs/simulated data/dead buttons/etc. | PLANNED | every part |
+| G-08 | Durable records maintained | CODED/UNVERIFIED | this folder |
+| G-09 | Traceability of every requirement | CODED/UNVERIFIED | tables below |
+| G-10 | Final index check vs sections 1–18 and nine stages | BLOCKED | section text missing |
 
-## A. Global requirements from Part 00
-| ID | Requirement | Part | Location | Test | Status | Gap |
-|----|-------------|------|----------|------|--------|-----|
-| G-01 | Flow: sales submission → warehouse → customer collection → delivery → internal verification → Finance → completion → management BI | 01 | — | — | PLANNED | Stage definitions/fields await Part 01 |
-| G-02 | Stack: Next.js App Router, strict TS, Tailwind, reusable component library | 02+ | — | — | PLANNED | No app scaffold yet |
-| G-03 | Supabase PostgreSQL/Auth/Realtime, migrations, transactional changes | 02+ | — | — | BLOCKED | No Supabase credentials/project access in session |
-| G-04 | Vercel deployment; preprod for dev, production release separate | last | — | — | BLOCKED | Vercel MCP present, target project/owner decision unknown |
-| G-05 | Charts (Recharts or equivalent), Zod validation, XLSX-compatible import/export, CSV library | 02+ | — | — | PLANNED | |
-| G-06 | Server-side authorization + validation; layered: presentation / server boundary / business logic / DB ops | 02+ | — | — | PLANNED | |
-| G-07 | No mock KPIs, simulated live data, invented dates/money, local-only persistence, silent failures, dead buttons, lost history, reduced analytics | all | — | — | PLANNED | Applies to every part |
-| G-08 | Maintain REQUIREMENTS / DECISIONS / PROGRESS | all | docs/ | — | CODED/UNVERIFIED | Created this session |
-| G-09 | Per-requirement traceability (every field, chart, action, export, edge case) | all | this file | — | PLANNED | |
-| G-10 | Final check of index vs sections 1–18 and nine stages | last | — | — | BLOCKED | Index not supplied |
+## Baseline preserved (existing index.html, E-01..E-09)
+Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new→wh→collect→follow→done/issue/archived; dashboard/queues; search/filters; CSV; localStorage+Drive backup; demo data. Untouched. Disposition: OD-15.
 
-## B. Baseline already in repo (must be preserved or consciously superseded; see DECISIONS D-03)
-Source: `index.html` (single file, ~380 lines, Arabic/Egyptian UI, currency ج.م, one commit `435b9ad`).
-| ID | Existing behaviour | Location |
-|----|--------------------|----------|
-| E-01 | Order record: customer, phone, product, rep, amount, paid, payDue, note, createdAt, wh status, follow status, log[] | `readForm`, `modalAct` |
-| E-02 | Stages: new → wh → collect → follow → done, plus issue and archived | `STAGES`, `stage()` |
-| E-03 | Dashboard: KPIs incl. outstanding amount, per-stage columns, stage bar chart, overdue/stuck flags (stuckNew ≥1d, stuckWh ≥2d, overdue by payDue) | `vDash` |
-| E-04 | Orders list with search (customer/phone/product/rep), stage and rep filters | `vOrders`, `filters` |
-| E-05 | Audit log per order | `log()` |
-| E-06 | Archive view and bulk archive of completed | `vArchive` |
-| E-07 | CSV export, copy CSV | `toCSV`, `dlCSV`, `copyCSV` |
-| E-08 | Persistence via localStorage + Google Drive/Sheet backup + auto-backup | `persistLocal`, `backupDrive`, `maybeAutoBackup` |
-| E-09 | Demo data generator/remover | `demo`, `rmDemo` |
-Gaps vs Part 00: no auth/roles, local-only persistence, no collection/verification/Finance stages, demo data, no server validation. These are the migration drivers, not yet traced to Part 01 requirements.
+## Per-part ledger (ID format Rpp-nn)
+
+### P01 Analysis (Stage 1)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R01-01 | Business rules, step map, state domains | docs/analysis/01-business-rules.md | doc review + id cross-check | CODED/UNVERIFIED | — |
+| R01-02 | Architecture, dependencies, data model, role matrix, event dict, retention, backup, envs, release | docs/analysis/02-architecture.md | doc review | CODED/UNVERIFIED | — |
+| R01-03 | KPI dictionary (16 KPIs) | docs/analysis/03-kpi-dictionary.md | doc review; computed in P12 | CODED/UNVERIFIED | — |
+| R01-04 | Nine-stage roadmap, acceptance matrix F/E/D, glossary | docs/analysis/04-roadmap-acceptance-glossary.md | automated ID coverage check | CODED/UNVERIFIED | — |
+| R01-05 | Walkthroughs: both confirmation orders, reversals after completion, cancel in preparation, cross-period | 01-business-rules.md §7 | paper walk-through; executed as tests in P03/P08/P21 | CODED/UNVERIFIED | — |
+| R01-06 | Owner decisions/safe choices/external access/optional separated | docs/DECISIONS.md | review | CODED/UNVERIFIED | — |
+
+### P02 Schema/migrations (Stage 2; sec 3,7,8,9,12)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R02-01 | Tables: orders, sales_representatives, profiles, delivery_confirmations, payment_confirmations, order_status_history, order_stage_events, operational_notes, activity_logs, departments, sla_settings, import_batches, import_errors | supabase/migrations/* | fresh+upgrade migration run | PLANNED | needs preprod Supabase |
+| R02-02 | Extra tables: assignments, payments, config history, stage snapshots, import refs | supabase/migrations/* | same | PLANNED | needs preprod Supabase |
+| R02-03 | orders columns incl. generated unique order_number, phone as text, optional amount, currency | migration | uniqueness test | PLANNED | needs preprod Supabase |
+| R02-04 | External reference separate from generated ID | migration | uniqueness test | PLANNED | needs preprod Supabase |
+| R02-05 | Events for all lifecycle/reversal/cancel/reassign/correction types with effective+recorded time | migration + event dictionary | timestamp preservation test | PLANNED | needs preprod Supabase |
+| R02-06 | Indexes (search, refs, dates, statuses, departments, rep IDs); views without duplicated facts | migration | query plans | PLANNED | needs preprod Supabase |
+| R02-07 | Secure new tables from creation (RLS enabled) | migration | RLS-on check | PLANNED | needs preprod Supabase |
+| R02-08 | Generated TS DB types; ER diagram; migration list; applied vs written status | src/types/database.ts, docs/db/ | tsc | PLANNED | needs preprod Supabase |
+
+### P03 State machine (Stage 2; sec 4,5,8,9)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R03-01 | Five independent status domains with allowed-combination CHECKs | migration+src/domain/state | unit+DB test | PLANNED | needs preprod Supabase |
+| R03-02 | Single transition service (transactional RPC); invalid direct writes blocked | SQL fn + server action | invalid-skip tests | PLANNED | needs preprod Supabase |
+| R03-03 | Completion derived; recalculated on confirm/reverse; delivery≠payment | SQL fn | F08,F09,E01,E02 | PLANNED | needs preprod Supabase |
+| R03-04 | Reopen preserves completion events | SQL fn | E03,E04 | PLANNED | needs preprod Supabase |
+| R03-05 | Cancellation rules and exceptional corrections | SQL fn | E05 | PLANNED | needs preprod Supabase |
+| R03-06 | Row lock/version/idempotency; state+event+audit+snapshot in one tx | SQL fn | E07,E13, repeat requests | PLANNED | needs preprod Supabase |
+| R03-07 | Clear rejection errors | server boundary | E11 | PLANNED | needs preprod Supabase |
+
+### P04 Auth/permissions (Stage 2; sec 9,11,12)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R04-01 | Supabase Auth, protected sessions/routes, role provisioning | src/middleware, server/auth | negative tests per role + unauth | PLANNED | needs preprod Supabase |
+| R04-02 | Least-privilege grants + RLS on every table/view/function/aggregate/export/Realtime | migration | F18,E09,E10 | PLANNED | needs preprod Supabase |
+| R04-03 | Per role/resource/field/row permission matrix (see 02 §5) | migration + src/domain/permissions | cross-owner reads, forged roles | PLANNED | needs preprod Supabase |
+| R04-04 | Zod input validation; no role escalation; no privileged key in client | server boundary | bundle scan | PLANNED | needs preprod Supabase |
+| R04-05 | Destructive actions explicit + audited | SQL fn | delete tests | PLANNED | needs preprod Supabase |
+
+### P05 Shell (Stage 3; sec 2,3,4,5,6,7,11,13)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R05-01 | Exactly six pages in order + sidebar + mobile nav | src/app/(app)/* | route/E2E tests | PLANNED |  |
+| R05-02 | Nested detail and admin settings routes; user management; configuration | src/app | E2E | PLANNED |  |
+| R05-03 | Design system, status colours + text labels, a11y, loading/empty/error/retry | src/components/ui | a11y/keyboard checks | PLANNED |  |
+| R05-04 | Server-side search/sort/pagination/column visibility/filters/export/detail nav | src/server, components/table | integration | PLANNED |  |
+| R05-05 | Eight date presets; filters preserved across drill-down/back | src/lib/dates | unit + E2E | PLANNED |  |
+| R05-06 | Shared order detail (statuses, dept, users, timeline, notes, confirmations, delays, actions) | src/app/orders/[id] | E2E | PLANNED |  |
+
+### P06 Registration/management (Stage 4; sec 3,8,13)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R06-01 | Order form (all fields incl. optional amount; protected statuses as controlled values) | src/app/orders | F01 F03 | PLANNED |  |
+| R06-02 | Table columns: id, customer, rep, dates, 4 statuses, dept, SLA, last update | src/app/orders | F10 | PLANNED |  |
+| R06-03 | Create/edit/detail/timeline/history/notes/search/filters | src | F03 | PLANNED |  |
+| R06-04 | Duplicate rules incl. concurrent submissions; suspected vs confirmed | SQL + domain | F02 | PLANNED |  |
+| R06-05 | Client + server validation; creator/time recorded | Zod | invalid date tests | PLANNED |  |
+
+### P07 Warehouse/pending (Stage 4; sec 5,8,13,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R07-01 | Page 4 with 7 queues over same records; overlaps distinct count | views + page | F04 queue movement | PLANNED |  |
+| R07-02 | Columns incl. waiting, delay duration, SLA, delay reason | page |  | PLANNED |  |
+| R07-03 | Actions: receipt, start, complete, ready, handover, delivery; separate timestamps/users | server actions | F04 F13 | PLANNED |  |
+| R07-04 | Reassignment, notes, delay reasons, overdue/approaching, long-wait, filters, sort | page | E06 | PLANNED |  |
+
+### P08 Delivered checklist/Finance (Stage 4; sec 4,5,8,11)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R08-01 | Delivered–Pending Confirmation section with unchecked checkbox | page 3 | F05 | PLANNED |  |
+| R08-02 | Delivered–Confirmed section with confirmed by/date and reversal control | page 3 | F06 | PLANNED |  |
+| R08-03 | Check records server time+user; uncheck needs authorisation+reason; history kept | SQL fn | F07 | PLANNED |  |
+| R08-04 | Finance payment confirmation with evidence/amounts; permitted reversal | page + SQL | F08 E04 E10 | PLANNED |  |
+| R08-05 | Repeated click safety; unauthorised denial | idempotency/RLS | E09 E10 | PLANNED |  |
+
+### P09 SLA (Stage 4; sec 5,9,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R09-01 | Admin SLA settings (6 stage targets by dept/stage/order type; unit, effective, active, owner, warning) | settings page + sla_settings | boundary tests | PLANNED |  |
+| R09-02 | Versioned targets/calendars preserved at stage entry | stage snapshots | mid-stage change test | PLANNED |  |
+| R09-03 | 5 SLA classes; unavailable when unconfigured; dept/stage performance; time-driven refresh | domain + views | overdue-without-edit test | PLANNED |  |
+
+### P10 Excel/CSV (Stage 4; sec 3,7,17,18)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R10-01 | Template, header/format checks, mapping, typed preview, per-row errors, revalidate | src/features/import | valid/mixed/dup/retry | PLANNED |  |
+| R10-02 | Server revalidation, transactional/explicit outcome, counts, error report, batch history | SQL + action | E08 | PLANNED |  |
+| R10-03 | Export all filtered authorised rows; preserve IDs/phones/dates; formula-safe | export service | reopen+reconcile | PLANNED |  |
+
+### P11 Realtime (Stage 5; sec 10,11,15)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R11-01 | Publications + scoped subscriptions; permission-aware refetch | src/lib/realtime | F14 E12 | PLANNED | needs preprod Supabase |
+| R11-02 | Cleanup, reconnect resync, dedup, out-of-order protection | hooks | disconnect test | PLANNED | needs preprod Supabase |
+| R11-03 | Re-wire/retest dashboards and reports after P13–P19 | — | retest | PLANNED | needs preprod Supabase |
+
+### P12 KPI engine (Stage 6; sec 2,6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R12-01 | Metric layer + published dictionary (KPI-01..16) | src/domain/kpi, SQL views | fixture comparison | PLANNED |  |
+| R12-02 | Timezone half-open ranges, comparisons, N/A semantics, filters, drill-down IDs | same | timezone/zero-base cases | PLANNED |  |
+
+### P13 Overview Dashboard (Stage 6; sec 2,13,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R13-01 | 12 live cards | page 1 | card vs list vs DB | PLANNED |  |
+| R13-02 | Delivery, Sales, Finance chart groups; operational overview | page 1 | all date options | PLANNED |  |
+
+### P14 Advanced overview + Sales (Stage 6; sec 6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R14-01 | 12 advanced KPIs with prior-period comparison and direction | page 5 |  | PLANNED |  |
+| R14-02 | Per-representative metrics, rankings, comparison, order value with coverage | page 5 |  | PLANNED |  |
+
+### P15 Warehouse/delivery analytics (Stage 6; sec 6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R15-01 | Warehouse metrics/charts incl. min/mean/max, longest waits | page 5 | event recompute | PLANNED |  |
+| R15-02 | Delivery metrics/charts; late vs overdue distinction | page 5 |  | PLANNED |  |
+
+### P16 Finance analytics (Stage 6; sec 6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R16-01 | Confirmed/pending counts, rates, timings, trends, overdue, aging | page 5 |  | PLANNED |  |
+| R16-02 | Real-amount collections only; value vs receipts vs balance | page 5 | missing vs zero amounts | PLANNED |  |
+
+### P17 Efficiency (Stage 6; sec 6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R17-01 | 5 stage analyses; overlap-safe; matched cohorts; 10:00/12:00/13:00 fixture | page 5 | fixture | PLANNED |  |
+
+### P18 Bottlenecks (Stage 6; sec 6,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R18-01 | Dept/stage/aging/repeat/outlier/trend with min evidence; drill to source IDs | page 5 | F12 | PLANNED |  |
+
+### P19 Reports/history (Stage 7; sec 3,6,7,12,16)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R19-01 | Page 6 history (timeline, verification, payment, status, user activity, imports) | page 6 | F16 | PLANNED |  |
+| R19-02 | History filters; XLSX+CSV exports for 7 report families | export service | F17 | PLANNED |  |
+| R19-03 | State reconstruction from events | views | before/after reversal | PLANNED |  |
+
+### P20 Retention/backup (Stage 8; sec 9,11,12,14)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R20-01 | Append-only history, soft delete, authorised exports/backups | migration |  | PLANNED |  |
+| R20-02 | Backup/recovery documentation; isolated restore rehearsal | docs/ops | restore evidence | BLOCKED (no Supabase) |  |
+
+### P21 Acceptance (Stage 8; sec 11,15,16,17)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R21-01 | Suites: unit, integration, API, DB, RLS, E2E, analytics; F01–F20, E01–E13 | tests/ | results table | PLANNED |  |
+| R21-02 | tsc, lint, production build | CI | exit codes | PLANNED |  |
+
+### P22 Performance/release (Stage 8; sec 1,9,10,17)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R22-01 | Benchmarks, query plans, optimisation, secrets/bundle/log review | docs/perf | before/after | PLANNED |  |
+| R22-02 | Setup/maintenance docs (env var names only) | docs/ops |  | PLANNED |  |
+
+### P23 Production deploy (Stage 9; sec 10,11,12,14,15,17)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R23-01 | GitHub/Vercel/Supabase connected; env vars; migrations; auth redirects; Realtime | — | live checks | BLOCKED (EA-01..04) |  |
+| R23-02 | Verified stable production URL; six pages; roles; persistence; logs; mobile (F19) | — | smoke report | BLOCKED |  |
+
+### P24 Final audit (Stage 9; sec 15,17,18)
+| ID | Requirement | Implementation (planned) | Verification | Status | Gap |
+|---|---|---|---|---|---|
+| R24-01 | Reconcile F01–F20, E01–E13, D01–D22; final quality report | docs/FINAL_REPORT.md | audit | PLANNED |  |
+
+Total ledger rows: 79 (P01 rows are documentation-only; granular field/chart/action rows are added per part at start of that part, as each part's schema/UI is designed).

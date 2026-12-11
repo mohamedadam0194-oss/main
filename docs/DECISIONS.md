@@ -1,8 +1,46 @@
-# DECISIONS
-| ID | Decision | Status | Rationale |
-|----|----------|--------|-----------|
-| D-01 | Develop on branch `claude/tender-keller-i18wq5`; target preprod only; production release separate | Accepted | Part 00 + session branch rule |
-| D-02 | No requirement is inferred for sections 1–18 / nine stages until Part 01 is supplied | Accepted | Part 00: "never invent" |
-| D-03 | Existing `index.html` is left untouched; migration/supersession of baseline E-01..E-09 to be decided in Part 01/02 | Open | Preserve existing functionality |
-| D-04 | UI language/RTL (existing UI is Arabic/Egyptian, ج.م) | Open — needs owner confirmation | Part 00 silent |
-| D-05 | Supabase project, Vercel project/team, preprod vs prod envs | Open — needs owner | No access verified |
+# DECISIONS (updated Part 01)
+Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe technical choice (made) · **EA** external access · **OP** optional improvement. "Default" = editable, stored as configuration, work proceeds on it unless it blocks a dependent ID.
+
+## Owner decisions (unresolved; defaults proceed on unaffected work)
+| ID | Question | Default in force | Affected IDs |
+|---|---|---|---|
+| OD-01 | Reporting timezone, week start, business calendar (working days/hours/holidays) | Africa/Cairo, week starts Sunday, 24h elapsed time (labelled “elapsed”) | P09, P12–P18, F11 |
+| OD-02 | Expected-collection cutoff when only a date is given | end of that business day (next-day 00:00 exclusive) | KPI-08, P07 |
+| OD-03 | Which timestamp defines “Received” (submission / registration / order_received_at / created) | `order_received_at`, configurable | KPI-01, F11 |
+| OD-04 | Cancellation rights; hard-delete rights | Admin+Sales Ops cancel pre-delivery; Sales own New only; delete Admin explicit | E05, P04 |
+| OD-05 | Who may reverse verification/payment/delivery and exceptional corrections | Admin all; Sales Ops reverses verification; Finance reverses payment; delivery reversal/corrections Admin only | E03, E04, E09, E10 |
+| OD-06 | Payment eligibility (before delivery allowed?) and partial payments | NOT allowed before delivery; partial receipts recorded, Finance confirms settlement | E01, KPI-06, P16 |
+| OD-07 | Duplicate identity (confirmed vs suspected) | external ref/idempotency = confirmed; phone+name+received date+description = suspected | P06, E08 |
+| OD-08 | SLA ownership of ready→delivery (customer-dependent wait) | Warehouse | P09, P18 |
+| OD-09 | Handover vs delivery semantics | two events; delivery_at defaults to handover | P07, KPI-08/10 |
+| OD-10 | Processing vs waiting definition | active=start→ready; waiting=queue intervals | KPI-14, P17 |
+| OD-11 | Export scope and sensitive fields (phone, amounts per role) | exports = on-screen authorised scope; Warehouse no amounts; Sales own rows | P04, P10, P19 |
+| OD-12 | Currency | single EGP, per-record currency column, no conversion | P16 |
+| OD-13 | Retention, backup frequency, RPO/RTO, responsible owner | indefinite retention; RPO 24h/RTO 4h proposed | P20 |
+| OD-14 | Historical import (past orders, which events exist) | imported with provenance, no fabricated events; missing ⇒ N/A | P10, P12 |
+| OD-15 | Retire legacy `index.html`? | keep until parity sign-off | P02 |
+| OD-16 | UI language/direction | English LTR with i18n structure (existing app is Arabic RTL) | P05 |
+| OD-17 | Denominator cohort: “delivered by cutoff” vs “ever delivered” | by cutoff (point-in-time), alternative selectable | KPI-04–06 |
+
+## Safe technical choices (made)
+ST-01 Stack per Part 00 (Next.js App Router, strict TS, Tailwind, Supabase, Zod, Recharts, SheetJS-compatible/ExcelJS, PapaParse, Vitest, Playwright).
+ST-02 Single transition function in Postgres; TS mirrors; client never writes status columns.
+ST-03 Events append-only; derived tables written in the same transaction.
+ST-04 `timestamptz` + effective/recorded pair; phones as text; `ON DELETE RESTRICT`.
+ST-05 Optimistic `row_version` + `FOR UPDATE` + idempotency keys.
+ST-06 Realtime used as invalidation trigger with RLS-scoped refetch.
+ST-07 Configuration (SLA, calendar, defaults) versioned, never hardcoded.
+ST-08 Local SQL tests on PostgreSQL 16 for constraints/migrations; RLS/Auth/Realtime tests only on real Supabase preprod.
+
+## External access
+| ID | Needed | Status (verified 2026-12-11) | Secure next step |
+|---|---|---|---|
+| EA-01 | Supabase preprod project (URL, anon key, service key, DB URL) | **missing**; no env vars, no CLI | Owner adds as session secrets/environment variables via Claude environment settings (never chat); or grants Supabase connector |
+| EA-02 | Supabase production project | missing; not to be touched before P23 | same |
+| EA-03 | Vercel project/team (preprod + production) | Vercel MCP tools listed, not exercised; no project selected | Owner names team/project; authorise connection |
+| EA-04 | GitHub repo `mohamedadam0194-oss/main` | read/write OK on branch `claude/tender-keller-i18wq5`; repo default branch is `claude/inspiring-mccarthy-q4p1f1` (public) | Owner sets branch policy / release branch |
+| EA-05 | Docker/Supabase CLI for local Supabase | Docker CLI present, daemon not running; Supabase CLI absent | Install via npx/npm if network allows; else rely on preprod |
+| EA-06 | Test accounts for 5 roles in preprod | not created | created in P04 via admin API on preprod |
+
+## Optional improvements (not committed)
+OP-01 Arabic/RTL UI. OP-02 Email/WhatsApp notifications on delay. OP-03 Barcode scan at handover. OP-04 Scheduled report email. OP-05 Delivery proof photo/signature. OP-06 Customer master table.
