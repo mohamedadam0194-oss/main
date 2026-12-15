@@ -5,8 +5,8 @@ import { PAGE_SIZES, type ColumnDef, type ListQuery } from '@/lib/list-query';
 /** Plain GET form: filters live in the URL (shareable, survives drill-down and Back). Submitting resets to page 1. */
 export interface Option { id: string; name: string }
 export interface ExtraSelect { name: string; label: string; value: string | undefined; options: { value: string; label: string }[] }
-export function Toolbar({ base, query, columns, statusLabel, statusValues, reps, depts, extraSelects }: {
-  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel?: string; statusValues?: readonly string[]; reps?: Option[]; depts?: Option[]; extraSelects?: ExtraSelect[];
+export function Toolbar({ base, query, columns, statusLabel, statusValues, reps, depts, extraSelects, dateLabel = 'Received date' }: {
+  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel?: string; statusValues?: readonly string[]; reps?: Option[]; depts?: Option[]; extraSelects?: ExtraSelect[]; dateLabel?: string;
 }) {
   const input = 'rounded border border-gray-400 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
   return (
@@ -33,7 +33,7 @@ export function Toolbar({ base, query, columns, statusLabel, statusValues, reps,
           <label className="flex flex-col gap-1 text-xs font-medium">Department
             <select name="dept" defaultValue={query.dept ?? ''} className={input}><option value="">All</option>{depts.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
           </label>)}
-        <label className="flex flex-col gap-1 text-xs font-medium">Received date
+        <label className="flex flex-col gap-1 text-xs font-medium">{dateLabel}
           <select name="range" defaultValue={query.range ?? ''} className={input}>
             <option value="">Any time</option>{DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}
           </select>
@@ -50,12 +50,12 @@ export function Toolbar({ base, query, columns, statusLabel, statusValues, reps,
         <input type="hidden" name="sort" value={query.sort} /><input type="hidden" name="dir" value={query.dir} />
       </div>
       {query.rangeError && <p role="alert" className="text-sm text-red-800">{query.rangeError}</p>}
-      <details className="text-sm">
+      {columns.length > 0 && <details className="text-sm">
         <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-blue-700">Columns</summary>
         <fieldset className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><legend className="sr-only">Visible columns</legend>
           {columns.map((c) => <label key={c.key} className="flex items-center gap-1"><input type="checkbox" name="cols" value={c.key} defaultChecked={query.columns.includes(c.key)} />{c.label}</label>)}
         </fieldset>
-      </details>
+      </details>}
       <div className="flex gap-2">
         <button type="submit" className="rounded bg-blue-800 px-4 py-1.5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Apply</button>
         <Link href={base} prefetch={false} className="rounded border border-gray-400 px-4 py-1.5 text-sm">Reset</Link>

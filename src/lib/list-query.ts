@@ -14,6 +14,7 @@ const raw = z.object({
   sort: z.preprocess(emptyToUndef, z.string().max(40).optional()),
   dir: z.preprocess(emptyToUndef, z.enum(['asc', 'desc']).catch('desc')).default('desc'),
   status: z.preprocess(emptyToUndef, z.string().max(40).optional()),
+  payment: z.preprocess(emptyToUndef, z.enum(['Pending', 'Confirmed']).optional().catch(undefined)),
   queue: z.preprocess(emptyToUndef, z.enum(QUEUE_KEYS).optional().catch(undefined)),
   warn: z.preprocess(emptyToUndef, z.enum(WARNINGS.map((w) => w.key) as [string, ...string[]]).optional().catch(undefined)),
   rep: z.preprocess(emptyToUndef, z.string().uuid().optional().catch(undefined)),
@@ -26,14 +27,15 @@ const raw = z.object({
 export type RawParams = Record<string, string | string[] | undefined>;
 
 export interface ListQuery {
-  q?: string; page: number; size: number; sort: string; dir: 'asc' | 'desc'; status?: string; rep?: string; dept?: string; queue?: string; warn?: string;
+  q?: string; page: number; size: number; sort: string; dir: 'asc' | 'desc'; status?: string; rep?: string; dept?: string; queue?: string; warn?: string; payment?: string;
   range?: (typeof DATE_PRESETS)[number]; from?: string; to?: string; columns: string[]; dateRange: DateRange | null; rangeError?: string;
 }
 
 /** Parses untrusted URL params. Unknown sort keys/columns fall back to defaults (allow-list), bad values never throw. */
-export function parseListQuery(params: RawParams, columns: ColumnDef[], opts: { defaultSort: string; statusValues?: readonly string[]; now?: Date }): ListQuery {
+export function parseListQuery(params: RawParams, columns: ColumnDef[], opts: { defaultSort: string; defaultDir?: 'asc' | 'desc'; statusValues?: readonly string[]; now?: Date }): ListQuery {
   const flat = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? (k === 'cols' ? v.join(',') : v[0]) : v]));
   const r = raw.parse(flat);
+  if (!('dir' in flat) || flat.dir === '' || flat.dir === undefined) r.dir = opts.defaultDir ?? r.dir;
   const sortable = columns.filter((c) => c.sortable).map((c) => c.key);
   const sort = r.sort && sortable.includes(r.sort) ? r.sort : opts.defaultSort;
   const known = columns.map((c) => c.key);
@@ -44,7 +46,7 @@ export function parseListQuery(params: RawParams, columns: ColumnDef[], opts: { 
   if (r.range === 'custom') { dateRange = customRange(r.from ?? '', r.to ?? ''); if (!dateRange) rangeError = 'Enter a valid start and end date (start must not be after end).'; }
   else if (r.range) dateRange = presetRange(r.range, opts.now);
   const status = r.status && (!opts.statusValues || opts.statusValues.includes(r.status)) ? r.status : undefined;
-  return { q: r.q, page: r.page, size: r.size, sort, dir: r.dir, status, rep: r.rep, dept: r.dept, queue: r.queue, warn: r.warn, range: r.range, from: r.from, to: r.to, columns: columns.map((c) => c.key).filter((k) => visible.includes(k)), dateRange, rangeError };
+  return { q: r.q, page: r.page, size: r.size, sort, dir: r.dir, status, rep: r.rep, dept: r.dept, queue: r.queue, warn: r.warn, payment: r.payment, range: r.range, from: r.from, to: r.to, columns: columns.map((c) => c.key).filter((k) => visible.includes(k)), dateRange, rangeError };
 }
 
 /** PostgREST `or`/`ilike` filter values must not contain syntax characters. Strip them rather than escape (search is best-effort text). */

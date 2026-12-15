@@ -117,3 +117,16 @@ describe('action dialog', () => {
   });
   it('destructive actions are visually and textually distinct', () => { expect(html(<ActionButton {...base} destructive />)).toContain('may reopen the order'); });
 });
+
+describe('page 3 controls', () => {
+  const base = { action: async () => ({}), label: 'Verify delivery', fields: { orderId: 'o1', command: 'verify_delivery', version: '2' }, reasonRequired: false, destructive: false };
+  it('verification is an UNCHECKED checkbox that is labelled and opens a confirmation dialog', () => {
+    const h = html(<ActionButton {...base} checkbox />);
+    expect(h).toMatch(/<input[^>]*type="checkbox"/); expect(h).not.toMatch(/<input[^>]*checked=""/); expect(h).toContain('Verify delivery'); expect(h).toContain('<dialog');
+  });
+  it('payment confirmation asks only for details the user actually has (all optional); reversal asks for a required reason', () => {
+    const p = html(<ActionButton {...base} label="Confirm payment" payment />);
+    for (const n of ['amount', 'method', 'evidenceRef']) { expect(p).toContain(`name="${n}"`); expect(p).not.toMatch(new RegExp(`name="${n}"[^>]*required`)); }
+    expect(html(<ActionButton {...base} label="Reverse verification" reasonRequired destructive />)).toMatch(/name="reason"[^>]*required|required[^>]*name="reason"/);
+  });
+});

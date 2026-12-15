@@ -25,6 +25,7 @@ Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe te
 | OD-20 | Who may create/edit | Create: administrator, sales_operations (can register in the same step), sales (own rep only, unregistered submission). Edit: admin always (reason required for completed/cancelled); sales_ops until completed/cancelled; sales own order only while New and unregistered; reassigning the rep needs a reason and is not available to Sales | P06 |
 | OD-21 | Time rules before SLA exists (P09) | Waiting = elapsed clock time since the current stage began. Overdue = expected collection date passed while not delivered. Approaching = due within 24 h. Long wait = more than 48 h in the current stage. Delayed queue = delay reason recorded OR collection overdue | P07 |
 | OD-22 | Warehouse visibility of registered work | Warehouse sees registered orders still in New (to receive them), plus its department's orders and open user assignments; never unregistered submissions | P07 |
+| OD-23 | Payment evidence | Confirmation records optional amount (order currency), method and evidence reference exactly as entered; blank stays NULL. Amount/method/evidence visible to administrator and Finance only. No fixed method list, no default amount | P08 |
 | OD-18 | Order types (needed for SLA applicability): list of types, or none | `orders.order_type` nullable free text; SLA rule with NULL type applies to all | P09 |
 
 ## Safe technical choices (made)

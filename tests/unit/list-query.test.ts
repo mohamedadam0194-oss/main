@@ -76,3 +76,11 @@ describe('formatDuration', () => {
   it.each([[0, '<1m'], [59, '<1m'], [60, '1m'], [3599, '59m'], [3600, '1h 0m'], [5 * 3600 + 12 * 60, '5h 12m'], [86400, '1d 0h'], [2 * 86400 + 3 * 3600, '2d 3h']])('%s s -> %s', (s, want) => { expect(formatDuration(s)).toBe(want); });
   it('missing or invalid shows an em dash', () => { for (const v of [null, undefined, '', 'x', -5]) expect(formatDuration(v as never)).toBe('—'); expect(formatDuration('90')).toBe('1m'); });
 });
+
+describe('delivered page params', () => {
+  const o = { defaultSort: 'delivered_at', defaultDir: 'asc' as const, now: new Date('2026-12-15T10:00:00Z') };
+  it('section default direction applies unless the URL says otherwise; payment filter is allow-listed', () => {
+    expect(parseListQuery({}, cols, o).dir).toBe('asc'); expect(parseListQuery({ dir: 'desc' }, cols, o).dir).toBe('desc');
+    expect(parseListQuery({ payment: 'Confirmed' }, cols, o).payment).toBe('Confirmed'); expect(parseListQuery({ payment: 'x' }, cols, o).payment).toBeUndefined();
+  });
+});

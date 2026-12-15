@@ -4,7 +4,7 @@ import { createDb, dropDb, applyMigrations, seedActors, newOrder, run, errCode, 
 
 const DB = 'sales_ops_permissions_test';
 let c: Client; let A: Actors; let O: Record<'o1' | 'o2' | 'o3' | 'o4' | 'o5', string>;
-const API_VIEWS = ['pending_queue_api','pending_queue_counts_api','order_milestones_api','orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
+const API_VIEWS = ['delivered_queue_api','delivered_queue_counts_api','pending_queue_api','pending_queue_counts_api','order_milestones_api','orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
 const BASE = ['orders','order_stage_events','order_status_history','order_stage_snapshots','delivery_confirmations','payment_confirmations','payments','order_assignments','operational_notes','activity_logs','profiles','import_batches','import_errors','command_log'];
 const ROLE_KEYS = ['administrator','sales_operations','sales','warehouse','finance'] as const;
 

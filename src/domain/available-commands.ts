@@ -65,3 +65,6 @@ export function availableActions(o: OrderState, role: Role): ActionDef[] {
       reasonLabel: c === 'set_delay_reason' ? 'Delay reason' : undefined,
     }));
 }
+
+/** The confirmation actions shown on page 3 (delivered orders). */
+export const DELIVERED_COMMANDS: readonly Command[] = ['verify_delivery', 'reverse_verification', 'confirm_payment', 'reverse_payment'];

@@ -95,11 +95,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P08 Delivered checklist/Finance (Stage 4; sec 4,5,8,11)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R08-01 | Delivered–Pending Confirmation section with unchecked checkbox | page 3 | F05 | PLANNED |  |
-| R08-02 | Delivered–Confirmed section with confirmed by/date and reversal control | page 3 | F06 | PLANNED |  |
-| R08-03 | Check records server time+user; uncheck needs authorisation+reason; history kept | SQL fn | F07 | PLANNED |  |
-| R08-04 | Finance payment confirmation with evidence/amounts; permitted reversal | page + SQL | F08 E04 E10 | PLANNED |  |
-| R08-05 | Repeated click safety; unauthorised denial | idempotency/RLS | E09 E10 | PLANNED |  |
+| R08-01 | Delivered–Pending Confirmation section with unchecked checkbox | migration …10 (delivered_queue_api), src/components/orders/delivered-page.tsx | DB: newly delivered order lands in section 1 with actual delivery time; paid-but-unverified stays there; render test: unchecked labelled checkbox | VERIFIED at DB level; page NOT exercised signed-in | |
+| R08-02 | Delivered–Confirmed section with confirmed by/date and reversal control | same | DB: confirmed_by/at from the verifier and server clock, completed orders stay in section 2, reversal control only for admin/sales_ops | VERIFIED at DB level; UI unverified | |
+| R08-03 | Check records server time+user; uncheck needs authorisation+reason; history kept | transition_order (verify/reverse) + view | DB: client timestamp refused (SO004); warehouse/finance/sales denied (SO003); reason required; reversal actor/time/reason shown; past events and both confirmation rows preserved; re-verification works | VERIFIED (local PG16) | |
+| R08-04 | Finance payment confirmation with evidence/amounts; permitted reversal | confirm_payment/reverse_payment payload, ActionButton payment fields, runCommand | DB: amount/method/evidence stored as given, NULL (never 0) when not given, negative/absurd/bad-currency refused with nothing written, visible only to finance/admin, only finance/admin may confirm/reverse, reason required to reverse | VERIFIED at DB level; dialog NOT exercised in a browser | payments table (actual receipts) is not written yet: confirmation rows carry the evidence; receipts belong to P16 |
+| R08-05 | Repeated click safety; unauthorised denial | idempotency keys, row locks | DB: same key replays, second click with new key refused, 5 rounds of two simultaneous confirmers -> exactly one wins; anon denied on both views | VERIFIED (local PG16) | |
 
 ### P09 SLA (Stage 4; sec 5,9,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
