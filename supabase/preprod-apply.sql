@@ -1,0 +1,1134 @@
+-- Sales Operations: preprod apply script (migrations 1-7 concatenated in order).
+-- Run ONCE on an empty preprod project in the Supabase SQL Editor. Not for production.
+
+-- ===== supabase/migrations/20261215000001_reference_tables.sql =====
+-- Part 02 / migration 1: extensions, helpers, reference tables.
+-- Security posture: every table gets RLS enabled+forced and NO grants to anon/authenticated here.
+-- Policies and grants are added in Part 04; until then only service_role / owner can touch data.
+-- Extensions live in their own schema (Supabase convention) so their functions are never exposed in `public`.
+-- gen_random_uuid() is built in (PostgreSQL 13+), so pgcrypto is not needed.
+create schema if not exists extensions;
+create extension if not exists pg_trgm with schema extensions;
+
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges in schema public revoke all on functions from anon, authenticated;
+
+create or replace function public.tg_set_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+
+create or replace function public.tg_append_only() returns trigger language plpgsql as $$
+begin
+  raise exception 'table %.% is append-only (% blocked); record a new event instead', tg_table_schema, tg_table_name, tg_op
+    using errcode = 'restrict_violation';
+end $$;
+
+create table public.departments (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique check (code ~ '^[a-z_]+$'),
+  name text not null check (length(btrim(name)) > 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+insert into public.departments (code, name) values
+  ('sales', 'Sales'), ('sales_operations', 'Sales Operations'), ('warehouse', 'Warehouse'),
+  ('finance', 'Finance'), ('administration', 'Administration');
+
+-- One row per auth user. Role lives here (never in user-editable JWT metadata).
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete restrict,
+  full_name text not null check (length(btrim(full_name)) > 0),
+  role text not null check (role in ('administrator','sales_operations','sales','warehouse','finance')),
+  department_id uuid references public.departments (id) on delete restrict,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger profiles_updated_at before update on public.profiles for each row execute function public.tg_set_updated_at();
+
+create table public.sales_representatives (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(btrim(name)) > 0),
+  code text unique,
+  profile_id uuid unique references public.profiles (id) on delete restrict,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger sales_representatives_updated_at before update on public.sales_representatives for each row execute function public.tg_set_updated_at();
+
+-- Versioned configuration (history = rows; never edited in place, new row with later effective_from).
+create table public.app_settings (
+  id uuid primary key default gen_random_uuid(),
+  key text not null check (key ~ '^[a-z0-9_.]+$'),
+  value jsonb not null,
+  effective_from timestamptz not null default now(),
+  set_by uuid references public.profiles (id) on delete restrict,
+  reason text,
+  created_at timestamptz not null default now(),
+  unique (key, effective_from)
+);
+create trigger app_settings_append_only before update or delete on public.app_settings for each row execute function public.tg_append_only();
+
+create table public.business_calendars (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  timezone text not null check (length(timezone) > 0),
+  week_start smallint not null check (week_start between 0 and 6), -- 0 = Sunday
+  mode text not null check (mode in ('elapsed','working')),
+  effective_from timestamptz not null,
+  active boolean not null default true,
+  created_by uuid references public.profiles (id) on delete restrict,
+  created_at timestamptz not null default now(),
+  unique (name, effective_from)
+);
+create table public.calendar_hours (
+  calendar_id uuid not null references public.business_calendars (id) on delete restrict,
+  weekday smallint not null check (weekday between 0 and 6),
+  start_time time not null,
+  end_time time not null,
+  primary key (calendar_id, weekday, start_time),
+  check (end_time > start_time)
+);
+create table public.calendar_holidays (
+  calendar_id uuid not null references public.business_calendars (id) on delete restrict,
+  holiday_date date not null,
+  name text not null,
+  primary key (calendar_id, holiday_date)
+);
+
+alter table public.departments enable row level security;            alter table public.departments force row level security;
+alter table public.profiles enable row level security;               alter table public.profiles force row level security;
+alter table public.sales_representatives enable row level security;  alter table public.sales_representatives force row level security;
+alter table public.app_settings enable row level security;           alter table public.app_settings force row level security;
+alter table public.business_calendars enable row level security;     alter table public.business_calendars force row level security;
+alter table public.calendar_hours enable row level security;         alter table public.calendar_hours force row level security;
+alter table public.calendar_holidays enable row level security;      alter table public.calendar_holidays force row level security;
+revoke all on all tables in schema public from anon, authenticated;
+
+-- ===== supabase/migrations/20261215000002_orders.sql =====
+-- Part 02 / migration 2: orders, assignments. Status domains per Part 03; allowed combinations enforced by CHECK.
+create sequence public.order_number_seq start 1;
+
+create table public.import_batches (  -- created here because orders reference it; details in migration 4
+  id uuid primary key default gen_random_uuid(),
+  operator_id uuid not null references public.profiles (id) on delete restrict,
+  file_name text not null,
+  file_sha256 text not null check (file_sha256 ~ '^[0-9a-f]{64}$'),
+  format text not null check (format in ('xlsx','csv')),
+  mode text not null check (mode in ('all_or_nothing','valid_rows_only')),
+  outcome text not null default 'pending' check (outcome in ('pending','validated','committed','committed_valid_rows_only','failed','rolled_back')),
+  rows_submitted int not null default 0 check (rows_submitted >= 0),
+  rows_succeeded int not null default 0 check (rows_succeeded >= 0),
+  rows_failed int not null default 0 check (rows_failed >= 0),
+  rows_skipped int not null default 0 check (rows_skipped >= 0),
+  idempotency_key text not null unique,
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
+create table public.orders (
+  id uuid primary key default gen_random_uuid(),
+  order_number text not null unique default ('SO-' || lpad(nextval('public.order_number_seq')::text, 7, '0')),
+  external_source text,
+  external_reference text,
+  customer_name text not null check (length(btrim(customer_name)) > 0),
+  customer_phone text not null check (length(btrim(customer_phone)) > 0),   -- text: keeps +, leading zeros
+  sales_representative_id uuid not null references public.sales_representatives (id) on delete restrict,
+  submitted_at timestamptz not null default now(),
+  registered_at timestamptz,
+  order_received_at timestamptz not null,
+  expected_collection_at timestamptz,
+  warehouse_status text check (warehouse_status in ('Pending Preparation','Preparing','Ready for Collection')),
+  delivery_status text not null default 'Not Delivered' check (delivery_status in ('Not Delivered','Delivered')),
+  delivery_confirmation_status text not null default 'Pending Confirmation' check (delivery_confirmation_status in ('Pending Confirmation','Confirmed')),
+  payment_status text not null default 'Pending' check (payment_status in ('Pending','Confirmed')),
+  order_status text not null default 'New' check (order_status in ('New','Pending Preparation','Preparing','Ready for Collection','Delivered','Completed','Cancelled')),
+  responsible_department_id uuid references public.departments (id) on delete restrict,
+  delay_reason text,
+  order_description text not null check (length(btrim(order_description)) > 0),
+  order_type text,                                                    -- optional; used for SLA applicability (OD-18)
+  order_amount numeric(14,2) check (order_amount is null or order_amount >= 0),  -- NULL = unknown, never 0
+  currency char(3) not null default 'EGP' check (currency ~ '^[A-Z]{3}$'),
+  notes text,
+  additional_info jsonb not null default '{}'::jsonb,
+  source text not null default 'manual' check (source in ('manual','sales_submission','import')),
+  import_batch_id uuid references public.import_batches (id) on delete restrict,
+  import_row_number int check (import_row_number is null or import_row_number > 0),
+  created_by uuid not null references public.profiles (id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  row_version integer not null default 1,
+  archived_at timestamptz,
+  constraint orders_external_ref_pair check ((external_source is null) = (external_reference is null)),
+  constraint orders_import_provenance check ((source = 'import') = (import_batch_id is not null)),
+  constraint orders_status_combination check (coalesce(
+       (order_status = 'New'                 and warehouse_status is null                       and delivery_status = 'Not Delivered' and delivery_confirmation_status = 'Pending Confirmation' and payment_status = 'Pending')
+    or (order_status = 'Pending Preparation' and warehouse_status = 'Pending Preparation'       and delivery_status = 'Not Delivered' and delivery_confirmation_status = 'Pending Confirmation' and payment_status = 'Pending')
+    or (order_status = 'Preparing'           and warehouse_status = 'Preparing'                 and delivery_status = 'Not Delivered' and delivery_confirmation_status = 'Pending Confirmation' and payment_status = 'Pending')
+    or (order_status = 'Ready for Collection' and warehouse_status = 'Ready for Collection'     and delivery_status = 'Not Delivered' and delivery_confirmation_status = 'Pending Confirmation' and payment_status = 'Pending')
+    or (order_status = 'Delivered'           and warehouse_status = 'Ready for Collection'      and delivery_status = 'Delivered'
+          and not (delivery_confirmation_status = 'Confirmed' and payment_status = 'Confirmed'))
+    or (order_status = 'Completed'           and warehouse_status = 'Ready for Collection'      and delivery_status = 'Delivered' and delivery_confirmation_status = 'Confirmed' and payment_status = 'Confirmed')
+    or (order_status = 'Cancelled'           and delivery_status = 'Not Delivered'              and delivery_confirmation_status = 'Pending Confirmation' and payment_status = 'Pending')
+  , false)),
+  constraint orders_chain_order check (
+    registered_at is null or registered_at >= submitted_at
+  )
+);
+create unique index orders_external_ref_uq on public.orders (external_source, external_reference) where external_source is not null;
+create index orders_received_idx on public.orders (order_received_at desc);
+create index orders_expected_idx on public.orders (expected_collection_at) where expected_collection_at is not null;
+create index orders_status_idx on public.orders (order_status);
+create index orders_warehouse_idx on public.orders (warehouse_status) where warehouse_status is not null;
+create index orders_confirm_pay_idx on public.orders (delivery_confirmation_status, payment_status) where delivery_status = 'Delivered';
+create index orders_dept_idx on public.orders (responsible_department_id);
+create index orders_rep_idx on public.orders (sales_representative_id, order_received_at desc);
+create index orders_phone_idx on public.orders (customer_phone);
+create index orders_created_by_idx on public.orders (created_by);
+create index orders_import_batch_idx on public.orders (import_batch_id) where import_batch_id is not null;
+create index orders_open_idx on public.orders (order_received_at) where order_status not in ('Completed','Cancelled') and archived_at is null;
+create index orders_customer_trgm on public.orders using gin (customer_name extensions.gin_trgm_ops);
+create index orders_number_trgm on public.orders using gin (order_number extensions.gin_trgm_ops);
+
+create or replace function public.tg_orders_guard() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'UPDATE' then
+    if new.id <> old.id or new.order_number <> old.order_number or new.created_at <> old.created_at
+       or new.created_by <> old.created_by or new.submitted_at <> old.submitted_at
+       or new.source <> old.source or new.import_batch_id is distinct from old.import_batch_id then
+      raise exception 'immutable order column changed' using errcode = 'restrict_violation';
+    end if;
+    new.updated_at := now();
+    new.row_version := old.row_version + 1;
+  end if;
+  return new;
+end $$;
+create trigger orders_guard before update on public.orders for each row execute function public.tg_orders_guard();
+create or replace function public.tg_orders_no_delete() returns trigger language plpgsql as $$
+begin raise exception 'orders are never deleted; archive instead (archived_at)' using errcode = 'restrict_violation'; end $$;
+create trigger orders_no_delete before delete on public.orders for each row execute function public.tg_orders_no_delete();
+
+create table public.order_assignments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  kind text not null check (kind in ('sales_representative','department','user')),
+  sales_representative_id uuid references public.sales_representatives (id) on delete restrict,
+  department_id uuid references public.departments (id) on delete restrict,
+  user_id uuid references public.profiles (id) on delete restrict,
+  valid_from timestamptz not null default now(),
+  valid_to timestamptz,
+  actor_id uuid references public.profiles (id) on delete restrict,
+  reason text,
+  created_at timestamptz not null default now(),
+  check (
+    (kind = 'sales_representative' and sales_representative_id is not null and department_id is null and user_id is null) or
+    (kind = 'department'           and department_id is not null and sales_representative_id is null and user_id is null) or
+    (kind = 'user'                 and user_id is not null and sales_representative_id is null and department_id is null)),
+  check (valid_to is null or valid_to >= valid_from)
+);
+create unique index order_assignments_open_uq on public.order_assignments (order_id, kind) where valid_to is null;
+create index order_assignments_user_idx on public.order_assignments (user_id) where valid_to is null;
+create index order_assignments_dept_idx on public.order_assignments (department_id) where valid_to is null;
+
+alter table public.import_batches enable row level security;     alter table public.import_batches force row level security;
+alter table public.orders enable row level security;             alter table public.orders force row level security;
+alter table public.order_assignments enable row level security;  alter table public.order_assignments force row level security;
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+
+-- ===== supabase/migrations/20261215000003_events_confirmations.sql =====
+-- Part 02 / migration 3: immutable event log, status history, stage snapshots, confirmations, payments, notes, audit.
+create table public.order_stage_events (
+  seq bigint generated always as identity unique,        -- total order for tie-breaking
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  event_type text not null check (event_type in (
+    'order_submitted','order_created','order_registered','order_edited','warehouse_received','preparation_started',
+    'preparation_completed','ready_for_collection','customer_handover','delivery_recorded','delivery_verified',
+    'delivery_verification_reversed','payment_confirmed','payment_reversed','order_completed','order_reopened',
+    'order_cancelled','order_uncancelled','rep_reassigned','department_reassigned','delay_reason_set',
+    'correction_applied','delivery_reversed','note_added','duplicate_flagged','duplicate_overridden')),
+  effective_at timestamptz not null,                       -- when it happened in the business
+  recorded_at timestamptz not null default now(),          -- server write time
+  actor_id uuid references public.profiles (id) on delete restrict,  -- NULL only for system events
+  actor_role text not null check (actor_role in ('administrator','sales_operations','sales','warehouse','finance','system')),
+  department_id uuid references public.departments (id) on delete restrict,   -- department at event time
+  previous_values jsonb,
+  new_values jsonb,
+  reason text,
+  notes text,
+  idempotency_key text unique,
+  corrects_event_id uuid references public.order_stage_events (id) on delete restrict,
+  import_batch_id uuid references public.import_batches (id) on delete restrict,
+  constraint events_actor_present check (actor_role = 'system' or actor_id is not null),
+  constraint events_reason_required check (
+    event_type not in ('delivery_verification_reversed','payment_reversed','order_cancelled','order_uncancelled',
+                       'rep_reassigned','correction_applied','delivery_reversed','duplicate_overridden','delay_reason_set')
+    or length(btrim(coalesce(reason, ''))) > 0),
+  constraint events_correction_link check (event_type <> 'correction_applied' or corrects_event_id is not null)
+);
+create index events_order_idx on public.order_stage_events (order_id, effective_at, seq);
+create index events_type_time_idx on public.order_stage_events (event_type, effective_at);
+create index events_actor_idx on public.order_stage_events (actor_id, recorded_at desc);
+create index events_recorded_idx on public.order_stage_events (recorded_at);
+create index events_dept_idx on public.order_stage_events (department_id, event_type, effective_at);
+create index events_corrects_idx on public.order_stage_events (corrects_event_id) where corrects_event_id is not null;
+create trigger events_append_only before update or delete on public.order_stage_events for each row execute function public.tg_append_only();
+create trigger events_no_truncate before truncate on public.order_stage_events for each statement execute function public.tg_append_only();
+
+create table public.order_status_history (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  domain text not null check (domain in ('order_status','warehouse_status','delivery_status','delivery_confirmation_status','payment_status')),
+  from_value text,
+  to_value text,
+  event_id uuid not null references public.order_stage_events (id) on delete restrict,
+  effective_at timestamptz not null,
+  recorded_at timestamptz not null default now(),
+  actor_id uuid references public.profiles (id) on delete restrict,
+  check (from_value is distinct from to_value)
+);
+create index status_history_order_idx on public.order_status_history (order_id, recorded_at);
+create index status_history_domain_idx on public.order_status_history (domain, to_value, effective_at);
+create trigger status_history_append_only before update or delete on public.order_status_history for each row execute function public.tg_append_only();
+
+-- Configuration used by snapshots/SLA (migration 4 adds sla_settings; FK added there).
+create table public.order_stage_snapshots (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  stage text not null check (stage in ('registration','warehouse_receipt','preparation_start','preparation_completion','ready_to_delivery','delivery_to_verification','delivery_to_payment')),
+  entered_event_id uuid not null references public.order_stage_events (id) on delete restrict,
+  entered_at timestamptz not null,
+  exited_event_id uuid references public.order_stage_events (id) on delete restrict,
+  exited_at timestamptz,
+  outcome text not null default 'open' check (outcome in ('open','completed','cancelled','reopened')),
+  department_id uuid references public.departments (id) on delete restrict,
+  sla_setting_id uuid,                                   -- FK to sla_settings added in migration 4
+  target_seconds bigint check (target_seconds is null or target_seconds > 0),
+  warning_seconds bigint check (warning_seconds is null or warning_seconds > 0),
+  calendar_id uuid references public.business_calendars (id) on delete restrict,
+  calendar_mode text check (calendar_mode in ('elapsed','working')),
+  created_at timestamptz not null default now(),
+  check ((outcome = 'open') = (exited_event_id is null)),
+  check (exited_at is null or exited_at >= entered_at)
+);
+create unique index stage_snapshots_open_uq on public.order_stage_snapshots (order_id, stage) where outcome = 'open';
+create index stage_snapshots_order_idx on public.order_stage_snapshots (order_id, stage, entered_at);
+create index stage_snapshots_stage_idx on public.order_stage_snapshots (stage, outcome, entered_at);
+create or replace function public.tg_snapshot_guard() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'stage snapshots are never deleted' using errcode = 'restrict_violation'; end if;
+  if new.order_id <> old.order_id or new.stage <> old.stage or new.entered_event_id <> old.entered_event_id or new.entered_at <> old.entered_at
+     or new.sla_setting_id is distinct from old.sla_setting_id or new.target_seconds is distinct from old.target_seconds
+     or new.warning_seconds is distinct from old.warning_seconds or new.calendar_id is distinct from old.calendar_id
+     or new.calendar_mode is distinct from old.calendar_mode or new.department_id is distinct from old.department_id then
+    raise exception 'stage snapshot entry data is immutable (only exit fields may change)' using errcode = 'restrict_violation';
+  end if;
+  return new;
+end $$;
+create trigger stage_snapshots_guard before update or delete on public.order_stage_snapshots for each row execute function public.tg_snapshot_guard();
+
+create table public.delivery_confirmations (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  action text not null check (action in ('confirmed','reversed')),
+  actor_id uuid not null references public.profiles (id) on delete restrict,
+  at timestamptz not null default now(),                  -- server time, never user supplied
+  reason text,
+  event_id uuid not null references public.order_stage_events (id) on delete restrict,
+  check (action = 'confirmed' or length(btrim(coalesce(reason,''))) > 0)
+);
+create index delivery_conf_order_idx on public.delivery_confirmations (order_id, at);
+create trigger delivery_conf_append_only before update or delete on public.delivery_confirmations for each row execute function public.tg_append_only();
+
+create table public.payment_confirmations (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  action text not null check (action in ('confirmed','reversed')),
+  actor_id uuid not null references public.profiles (id) on delete restrict,
+  at timestamptz not null default now(),
+  reason text,
+  amount numeric(14,2) check (amount is null or amount >= 0),     -- NULL = not recorded (not zero)
+  currency char(3) check (currency is null or currency ~ '^[A-Z]{3}$'),
+  method text,
+  evidence_ref text,
+  event_id uuid not null references public.order_stage_events (id) on delete restrict,
+  check (action = 'confirmed' or length(btrim(coalesce(reason,''))) > 0),
+  check (amount is null or currency is not null)
+);
+create index payment_conf_order_idx on public.payment_confirmations (order_id, at);
+create trigger payment_conf_append_only before update or delete on public.payment_confirmations for each row execute function public.tg_append_only();
+
+create table public.payments (                 -- actual receipts; reversals are separate rows
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  kind text not null default 'receipt' check (kind in ('receipt','reversal')),
+  amount numeric(14,2) not null check (amount > 0),
+  currency char(3) not null check (currency ~ '^[A-Z]{3}$'),
+  received_at timestamptz not null,
+  reference text,
+  reverses_payment_id uuid references public.payments (id) on delete restrict,
+  recorded_by uuid not null references public.profiles (id) on delete restrict,
+  recorded_at timestamptz not null default now(),
+  reason text,
+  check ((kind = 'reversal') = (reverses_payment_id is not null)),
+  check (kind = 'receipt' or length(btrim(coalesce(reason,''))) > 0)
+);
+create index payments_order_idx on public.payments (order_id, received_at);
+create index payments_received_idx on public.payments (received_at);
+create trigger payments_append_only before update or delete on public.payments for each row execute function public.tg_append_only();
+
+create table public.operational_notes (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders (id) on delete restrict,
+  author_id uuid not null references public.profiles (id) on delete restrict,
+  body text not null check (length(btrim(body)) > 0),
+  visibility text not null default 'internal' check (visibility in ('internal','warehouse','finance','sales')),
+  created_at timestamptz not null default now()
+);
+create index notes_order_idx on public.operational_notes (order_id, created_at);
+create trigger notes_append_only before update or delete on public.operational_notes for each row execute function public.tg_append_only();
+
+create table public.activity_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references public.profiles (id) on delete restrict,
+  action text not null,
+  entity text,
+  entity_id text,
+  detail jsonb not null default '{}'::jsonb,
+  at timestamptz not null default now()
+);
+create index activity_actor_idx on public.activity_logs (actor_id, at desc);
+create index activity_entity_idx on public.activity_logs (entity, entity_id, at);
+create index activity_action_idx on public.activity_logs (action, at);
+create trigger activity_append_only before update or delete on public.activity_logs for each row execute function public.tg_append_only();
+
+do $$ declare t text; begin
+  foreach t in array array['order_stage_events','order_status_history','order_stage_snapshots','delivery_confirmations','payment_confirmations','payments','operational_notes','activity_logs'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('alter table public.%I force row level security', t);
+  end loop; end $$;
+revoke all on all tables in schema public from anon, authenticated;
+
+-- ===== supabase/migrations/20261215000004_sla_imports.sql =====
+-- Part 02 / migration 4: SLA configuration (versioned), import errors, snapshot FK.
+create table public.sla_settings (
+  id uuid primary key default gen_random_uuid(),
+  department_id uuid not null references public.departments (id) on delete restrict,
+  stage text not null check (stage in ('registration','preparation_start','preparation_completion','ready_to_delivery','delivery_to_verification','delivery_to_payment')),
+  order_type text,                                       -- NULL = applies to all order types
+  target_value numeric(10,2) not null check (target_value > 0),
+  unit text not null check (unit in ('minutes','hours','days')),
+  warning_threshold_pct numeric(5,2) check (warning_threshold_pct is null or (warning_threshold_pct > 0 and warning_threshold_pct < 100)),
+  effective_from timestamptz not null,
+  active boolean not null default true,
+  responsible_department_id uuid not null references public.departments (id) on delete restrict,
+  calendar_id uuid references public.business_calendars (id) on delete restrict,
+  supersedes_id uuid references public.sla_settings (id) on delete restrict,
+  created_by uuid references public.profiles (id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+-- A rule version is identified by (dept, stage, order_type, effective_from); precedence documented in Part 09.
+create unique index sla_settings_version_uq on public.sla_settings (department_id, stage, coalesce(order_type, ''), effective_from);
+create index sla_settings_lookup_idx on public.sla_settings (stage, department_id, effective_from desc) where active;
+create or replace function public.tg_sla_immutable() returns trigger language plpgsql as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'SLA versions are never deleted' using errcode = 'restrict_violation'; end if;
+  if (to_jsonb(new) - 'active') is distinct from (to_jsonb(old) - 'active') then
+    raise exception 'SLA versions are immutable; insert a new version (only active may change)' using errcode = 'restrict_violation';
+  end if;
+  return new;
+end $$;
+create trigger sla_settings_immutable before update or delete on public.sla_settings for each row execute function public.tg_sla_immutable();
+
+alter table public.order_stage_snapshots
+  add constraint stage_snapshots_sla_fk foreign key (sla_setting_id) references public.sla_settings (id) on delete restrict;
+
+create table public.import_errors (
+  id uuid primary key default gen_random_uuid(),
+  batch_id uuid not null references public.import_batches (id) on delete restrict,
+  row_number int not null check (row_number > 0),
+  column_name text,
+  error_code text not null,
+  message text not null,
+  raw_value text,
+  created_at timestamptz not null default now()
+);
+create index import_errors_batch_idx on public.import_errors (batch_id, row_number);
+create index import_batches_operator_idx on public.import_batches (operator_id, created_at desc);
+create index import_batches_hash_idx on public.import_batches (file_sha256);
+do $$ declare t text; begin
+  foreach t in array array['sla_settings','import_errors'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('alter table public.%I force row level security', t);
+  end loop; end $$;
+revoke all on all tables in schema public from anon, authenticated;
+
+-- ===== supabase/migrations/20261215000005_views.sql =====
+-- Part 02 / migration 5: derived views (no stored duplicates). security_invoker so RLS of the caller applies.
+create view public.v_current_valid_events with (security_invoker = on) as
+select e.*
+from public.order_stage_events e
+where not exists (select 1 from public.order_stage_events c where c.corrects_event_id = e.id)
+  and not (e.event_type = 'delivery_verified' and exists (
+        select 1 from public.order_stage_events r where r.order_id = e.order_id and r.seq > e.seq
+          and r.event_type in ('delivery_verification_reversed','delivery_reversed')))
+  and not (e.event_type = 'payment_confirmed' and exists (
+        select 1 from public.order_stage_events r where r.order_id = e.order_id and r.seq > e.seq
+          and r.event_type in ('payment_reversed','delivery_reversed')))
+  and not (e.event_type in ('delivery_recorded','customer_handover') and exists (
+        select 1 from public.order_stage_events r where r.order_id = e.order_id and r.seq > e.seq
+          and r.event_type = 'delivery_reversed'));
+
+create view public.v_order_milestones with (security_invoker = on) as
+select o.id as order_id,
+  max(e.effective_at) filter (where e.event_type = 'order_registered')      as registered_at,
+  max(e.effective_at) filter (where e.event_type = 'warehouse_received')    as warehouse_received_at,
+  max(e.effective_at) filter (where e.event_type = 'preparation_started')   as preparation_started_at,
+  max(e.effective_at) filter (where e.event_type = 'preparation_completed') as preparation_completed_at,
+  max(e.effective_at) filter (where e.event_type = 'ready_for_collection')  as ready_at,
+  max(e.effective_at) filter (where e.event_type = 'customer_handover')     as handover_at,
+  max(e.effective_at) filter (where e.event_type = 'delivery_recorded')     as delivered_at,
+  max(e.recorded_at)  filter (where e.event_type = 'delivery_verified')     as verified_at,
+  max(e.recorded_at)  filter (where e.event_type = 'payment_confirmed')     as payment_confirmed_at,
+  min(e.effective_at) filter (where e.event_type = 'order_completed')       as first_completed_at,
+  max(e.effective_at) filter (where e.event_type = 'order_completed')       as latest_completed_at
+from public.orders o
+left join public.v_current_valid_events e on e.order_id = o.id
+group by o.id;
+
+create view public.v_orders_current with (security_invoker = on) as
+select o.*, r.name as sales_representative_name, d.code as responsible_department_code, d.name as responsible_department_name,
+       (o.order_status not in ('Completed','Cancelled')) as is_open,
+       (o.delivery_status = 'Delivered' and o.delivery_confirmation_status = 'Pending Confirmation' and o.order_status <> 'Cancelled') as pending_delivery_confirmation,
+       (o.delivery_status = 'Delivered' and o.payment_status = 'Pending' and o.order_status <> 'Cancelled') as pending_payment_confirmation
+from public.orders o
+join public.sales_representatives r on r.id = o.sales_representative_id
+left join public.departments d on d.id = o.responsible_department_id;
+revoke all on all tables in schema public from anon, authenticated;
+
+-- Hardening: block TRUNCATE on every append-only table (row triggers do not fire for TRUNCATE).
+do $$ declare t text; begin
+  foreach t in array array['app_settings','order_status_history','delivery_confirmations','payment_confirmations','payments','operational_notes','activity_logs','order_stage_snapshots','sla_settings'] loop
+    execute format('create trigger %I before truncate on public.%I for each statement execute function public.tg_append_only()', t || '_no_truncate', t);
+  end loop; end $$;
+
+-- ===== supabase/migrations/20261215000006_transition_service.sql =====
+-- Part 03: single authoritative transition service.
+-- CANONICAL current state = orders.{order_status, warehouse_status, delivery_status, delivery_confirmation_status, payment_status, registered_at, responsible_department_id, delay_reason}.
+-- CANONICAL history      = order_stage_events (append-only).
+-- DERIVED (same transaction as the change): order_status_history, order_stage_snapshots, delivery/payment_confirmations, command_log.
+-- Everything else (milestones, queues, KPIs) is computed from these by views.
+-- Error codes (SQLSTATE): SO001 invalid_transition, SO002 stale_version, SO003 forbidden, SO004 validation, SO005 idempotency_conflict.
+
+create table public.command_log (
+  idempotency_key text primary key,
+  order_id uuid not null references public.orders (id) on delete restrict,
+  command text not null,
+  actor_id uuid not null references public.profiles (id) on delete restrict,
+  result jsonb not null,
+  created_at timestamptz not null default clock_timestamp()
+);
+create index command_log_order_idx on public.command_log (order_id, created_at);
+create trigger command_log_append_only before update or delete on public.command_log for each row execute function public.tg_append_only();
+create trigger command_log_no_truncate before truncate on public.command_log for each statement execute function public.tg_append_only();
+alter table public.command_log enable row level security;
+alter table public.command_log force row level security;
+revoke all on public.command_log from anon, authenticated;
+
+-- Block direct writes to lifecycle columns; only transition_order (which sets the flag for its own transaction) may change them.
+create or replace function public.tg_orders_lifecycle_guard() returns trigger language plpgsql as $$
+begin
+  if coalesce(current_setting('app.transition_fn', true), '') <> 'on' then
+    if tg_op = 'INSERT' then
+      if new.order_status <> 'New' or new.warehouse_status is not null or new.delivery_status <> 'Not Delivered'
+         or new.delivery_confirmation_status <> 'Pending Confirmation' or new.payment_status <> 'Pending' or new.registered_at is not null then
+        raise exception 'orders must be created in state New; use transition_order' using errcode = 'SO001';
+      end if;
+    else
+      if new.order_status is distinct from old.order_status or new.warehouse_status is distinct from old.warehouse_status
+         or new.delivery_status is distinct from old.delivery_status
+         or new.delivery_confirmation_status is distinct from old.delivery_confirmation_status
+         or new.payment_status is distinct from old.payment_status or new.registered_at is distinct from old.registered_at
+         or new.responsible_department_id is distinct from old.responsible_department_id or new.delay_reason is distinct from old.delay_reason then
+        raise exception 'lifecycle columns can only be changed through transition_order' using errcode = 'SO001';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger orders_lifecycle_guard before insert or update on public.orders for each row execute function public.tg_orders_lifecycle_guard();
+
+-- ---------- internal helpers (not executable by API roles) ----------
+create or replace function public._so_event(p_order uuid, p_type text, p_eff timestamptz, p_rec timestamptz, p_actor uuid, p_role text,
+  p_dept uuid, p_prev jsonb, p_new jsonb, p_reason text, p_corrects uuid default null) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  insert into public.order_stage_events (order_id, event_type, effective_at, recorded_at, actor_id, actor_role, department_id, previous_values, new_values, reason, corrects_event_id)
+  values (p_order, p_type, p_eff, p_rec, case when p_role = 'system' then null else p_actor end, p_role, p_dept, p_prev, p_new, p_reason, p_corrects)
+  returning id into v;
+  return v;
+end $$;
+
+create or replace function public._so_log_changes(p_old public.orders, p_new public.orders, p_event uuid, p_eff timestamptz, p_rec timestamptz, p_actor uuid) returns void language plpgsql as $$
+begin
+  if p_old.order_status is distinct from p_new.order_status then insert into public.order_status_history (order_id, domain, from_value, to_value, event_id, effective_at, recorded_at, actor_id) values (p_new.id,'order_status',p_old.order_status,p_new.order_status,p_event,p_eff,p_rec,p_actor); end if;
+  if p_old.warehouse_status is distinct from p_new.warehouse_status then insert into public.order_status_history (order_id, domain, from_value, to_value, event_id, effective_at, recorded_at, actor_id) values (p_new.id,'warehouse_status',p_old.warehouse_status,p_new.warehouse_status,p_event,p_eff,p_rec,p_actor); end if;
+  if p_old.delivery_status is distinct from p_new.delivery_status then insert into public.order_status_history (order_id, domain, from_value, to_value, event_id, effective_at, recorded_at, actor_id) values (p_new.id,'delivery_status',p_old.delivery_status,p_new.delivery_status,p_event,p_eff,p_rec,p_actor); end if;
+  if p_old.delivery_confirmation_status is distinct from p_new.delivery_confirmation_status then insert into public.order_status_history (order_id, domain, from_value, to_value, event_id, effective_at, recorded_at, actor_id) values (p_new.id,'delivery_confirmation_status',p_old.delivery_confirmation_status,p_new.delivery_confirmation_status,p_event,p_eff,p_rec,p_actor); end if;
+  if p_old.payment_status is distinct from p_new.payment_status then insert into public.order_status_history (order_id, domain, from_value, to_value, event_id, effective_at, recorded_at, actor_id) values (p_new.id,'payment_status',p_old.payment_status,p_new.payment_status,p_event,p_eff,p_rec,p_actor); end if;
+end $$;
+
+create or replace function public._so_stage_open(p_order uuid, p_stage text, p_event uuid, p_at timestamptz, p_dept uuid) returns void language sql as $$
+  insert into public.order_stage_snapshots (order_id, stage, entered_event_id, entered_at, department_id)
+  select p_order, p_stage, p_event, p_at, p_dept
+  where not exists (select 1 from public.order_stage_snapshots s where s.order_id = p_order and s.stage = p_stage and s.outcome = 'open');
+$$;
+create or replace function public._so_stage_close(p_order uuid, p_stage text, p_event uuid, p_at timestamptz, p_outcome text) returns void language sql as $$
+  update public.order_stage_snapshots set exited_event_id = p_event, exited_at = greatest(p_at, entered_at), outcome = p_outcome
+  where order_id = p_order and stage = p_stage and outcome = 'open';
+$$;
+-- completed stage later invalidated by a reversal: mark superseded and open a fresh interval
+create or replace function public._so_stage_reopen(p_order uuid, p_stage text, p_event uuid, p_at timestamptz, p_dept uuid) returns void language plpgsql as $$
+begin
+  update public.order_stage_snapshots set outcome = 'reopened'
+  where order_id = p_order and stage = p_stage and outcome = 'completed'
+    and id = (select id from public.order_stage_snapshots where order_id = p_order and stage = p_stage order by entered_at desc, created_at desc limit 1);
+  perform public._so_stage_open(p_order, p_stage, p_event, p_at, p_dept);
+end $$;
+create or replace function public._so_fail(p_code text, p_msg text) returns void language plpgsql as $$
+begin raise exception '%', p_msg using errcode = p_code; end $$;
+
+create or replace function public._so_allowed(p_role text, p_command text) returns boolean language sql immutable as $$
+  select case p_command
+    when 'register'              then p_role in ('administrator','sales_operations')
+    when 'warehouse_receive'     then p_role in ('administrator','warehouse')
+    when 'start_preparation'     then p_role in ('administrator','warehouse')
+    when 'complete_preparation'  then p_role in ('administrator','warehouse')
+    when 'mark_ready'            then p_role in ('administrator','warehouse')
+    when 'record_handover'       then p_role in ('administrator','warehouse','sales_operations')
+    when 'record_delivery'       then p_role in ('administrator','warehouse','sales_operations')
+    when 'verify_delivery'       then p_role in ('administrator','sales_operations')
+    when 'reverse_verification'  then p_role in ('administrator','sales_operations')
+    when 'confirm_payment'       then p_role in ('administrator','finance')
+    when 'reverse_payment'       then p_role in ('administrator','finance')
+    when 'cancel'                then p_role in ('administrator','sales_operations','sales')  -- sales: own New orders only (checked in function)
+    when 'uncancel'              then p_role = 'administrator'
+    when 'reverse_delivery'      then p_role = 'administrator'
+    when 'apply_correction'      then p_role = 'administrator'
+    when 'reassign_department'   then p_role in ('administrator','sales_operations')
+    when 'set_delay_reason'      then p_role in ('administrator','sales_operations','warehouse')
+    else false end;
+$$;
+
+-- latest valid milestone time for an order (any lifecycle event)
+create or replace function public._so_last_milestone(p_order uuid) returns timestamptz language sql stable as $$
+  select max(effective_at) from public.v_current_valid_events
+  where order_id = p_order and event_type in ('order_registered','warehouse_received','preparation_started','preparation_completed','ready_for_collection','customer_handover','delivery_recorded');
+$$;
+create or replace function public._so_has_valid(p_order uuid, p_type text) returns boolean language sql stable as $$
+  select exists (select 1 from public.v_current_valid_events where order_id = p_order and event_type = p_type);
+$$;
+
+
+-- Row scope (Part 04): which orders a role may act on. Authorisation by role is checked first, then scope.
+create or replace function public._so_in_scope(p_actor uuid, p_role text, p_order public.orders, p_command text) returns boolean language sql stable as $$
+  select coalesce(case
+    when p_role in ('administrator','sales_operations') then true
+    when p_role = 'warehouse' then
+      case when p_command = 'warehouse_receive' then true
+           when p_command in ('start_preparation','complete_preparation','mark_ready','record_handover','record_delivery','set_delay_reason') then
+             (p_order.responsible_department_id = (select id from public.departments where code = 'warehouse')
+              or exists (select 1 from public.order_assignments a where a.order_id = p_order.id and a.kind = 'user' and a.user_id = p_actor and a.valid_to is null))
+           else false end
+    when p_role = 'finance' then p_command in ('confirm_payment','reverse_payment')
+         and (p_order.delivery_status = 'Delivered' or exists (select 1 from public.payment_confirmations pc where pc.order_id = p_order.id))
+    when p_role = 'sales' then p_command = 'cancel'          -- ownership + New-only enforced inside the function
+    else false end, false);   -- NULL (e.g. order without department) must mean "not in scope", never "allowed"
+$$;
+
+-- ---------- the transition service ----------
+create or replace function public.transition_order(
+  p_order_id uuid, p_command text, p_actor_id uuid, p_idempotency_key text,
+  p_expected_version integer default null, p_effective_at timestamptz default null,
+  p_reason text default null, p_payload jsonb default '{}'::jsonb
+) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  prof public.profiles%rowtype; o public.orders%rowtype; old public.orders%rowtype; cl public.command_log%rowtype;
+  v_now timestamptz; v_eff timestamptz; v_ev uuid; v_ev2 uuid; v_events uuid[] := '{}';
+  v_dept uuid; v_role text; v_result jsonb; v_prev jsonb; v_last timestamptz; v_target public.order_stage_events%rowtype;
+  v_cancel public.order_stage_events%rowtype; s record;
+begin
+  perform set_config('app.transition_fn', 'on', true);
+  if p_idempotency_key is null or length(btrim(p_idempotency_key)) = 0 then perform public._so_fail('SO004', 'idempotency key is required'); end if;
+  select * into prof from public.profiles where id = p_actor_id and active;
+  if not found then perform public._so_fail('SO003', 'forbidden: unknown or inactive actor'); end if;
+  v_role := prof.role;
+  if not public._so_allowed(v_role, p_command) then
+    perform public._so_fail('SO003', format('forbidden: role %s may not run %s', v_role, p_command));
+  end if;
+
+  select * into o from public.orders where id = p_order_id for update;      -- serialises all writers of this order
+  if not found then perform public._so_fail('SO004', 'order not found'); end if;
+
+  if public._so_in_scope(p_actor_id, v_role, o, p_command) is not true then
+    perform public._so_fail('SO003', format('forbidden: order is outside the scope of role %s for %s', v_role, p_command));
+  end if;
+
+  select * into cl from public.command_log where idempotency_key = p_idempotency_key;
+  if found then
+    if cl.order_id <> o.id or cl.command <> p_command or cl.actor_id <> p_actor_id then
+      perform public._so_fail('SO005', 'idempotency key already used for a different request');
+    end if;
+    return cl.result || jsonb_build_object('replayed', true);
+  end if;
+
+  if p_expected_version is not null and o.row_version <> p_expected_version then
+    perform public._so_fail('SO002', format('stale_version: expected %s, current %s', p_expected_version, o.row_version));
+  end if;
+  if o.archived_at is not null then perform public._so_fail('SO001', 'order is archived'); end if;
+
+  v_now := clock_timestamp();
+  if p_command in ('verify_delivery','reverse_verification','confirm_payment','reverse_payment') and p_effective_at is not null then
+    perform public._so_fail('SO004', 'confirmation timestamps are server time only');
+  end if;
+  v_eff := coalesce(p_effective_at, v_now);
+  if v_eff > v_now + interval '1 second' then perform public._so_fail('SO004', 'effective time cannot be in the future'); end if;
+  if p_command in ('register','warehouse_receive','start_preparation','complete_preparation','mark_ready','record_handover','record_delivery') then
+    v_last := public._so_last_milestone(o.id);
+    if v_last is not null and v_eff < v_last then
+      perform public._so_fail('SO004', 'effective time precedes an earlier recorded stage');
+    end if;
+  end if;
+  old := o;
+  v_dept := o.responsible_department_id;
+
+  if p_command = 'register' then
+    if o.order_status <> 'New' then perform public._so_fail('SO001', format('invalid_transition: register requires New, order is %s', o.order_status)); end if;
+    if o.registered_at is not null then perform public._so_fail('SO001', 'invalid_transition: order already registered'); end if;
+    update public.orders set registered_at = greatest(v_eff, submitted_at) where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'order_registered', v_eff, v_now, p_actor_id, v_role, v_dept, jsonb_build_object('registered_at', null), jsonb_build_object('registered_at', o.registered_at), null);
+    perform public._so_stage_close(o.id, 'registration', v_ev, v_eff, 'completed');
+    perform public._so_stage_open(o.id, 'warehouse_receipt', v_ev, v_eff, v_dept);
+
+  elsif p_command = 'warehouse_receive' then
+    if o.order_status <> 'New' or o.registered_at is null then perform public._so_fail('SO001', format('invalid_transition: warehouse_receive requires a registered New order (status %s, registered=%s)', o.order_status, o.registered_at is not null)); end if;
+    select id into v_dept from public.departments where code = 'warehouse';
+    update public.orders set order_status = 'Pending Preparation', warehouse_status = 'Pending Preparation', responsible_department_id = v_dept where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'warehouse_received', v_eff, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null);
+    if old.responsible_department_id is distinct from v_dept then
+      v_ev2 := public._so_event(o.id, 'department_reassigned', v_eff, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.responsible_department_id), to_jsonb(v_dept), 'warehouse receipt');
+      v_events := v_events || v_ev2;
+    end if;
+    perform public._so_stage_close(o.id, 'warehouse_receipt', v_ev, v_eff, 'completed');
+    perform public._so_stage_open(o.id, 'preparation_start', v_ev, v_eff, v_dept);
+
+  elsif p_command = 'start_preparation' then
+    if o.order_status <> 'Pending Preparation' then perform public._so_fail('SO001', format('invalid_transition: start_preparation requires Pending Preparation, order is %s', o.order_status)); end if;
+    update public.orders set order_status = 'Preparing', warehouse_status = 'Preparing' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'preparation_started', v_eff, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null);
+    perform public._so_stage_close(o.id, 'preparation_start', v_ev, v_eff, 'completed');
+    perform public._so_stage_open(o.id, 'preparation_completion', v_ev, v_eff, v_dept);
+
+  elsif p_command = 'complete_preparation' then
+    if o.order_status <> 'Preparing' then perform public._so_fail('SO001', format('invalid_transition: complete_preparation requires Preparing, order is %s', o.order_status)); end if;
+    if public._so_has_valid(o.id, 'preparation_completed') then perform public._so_fail('SO001', 'invalid_transition: preparation already completed'); end if;
+    v_ev := public._so_event(o.id, 'preparation_completed', v_eff, v_now, p_actor_id, v_role, v_dept, null, jsonb_build_object('milestone', 'preparation_completed'), null);
+    perform public._so_stage_close(o.id, 'preparation_completion', v_ev, v_eff, 'completed');
+
+  elsif p_command = 'mark_ready' then
+    if o.order_status <> 'Preparing' then perform public._so_fail('SO001', format('invalid_transition: mark_ready requires Preparing, order is %s', o.order_status)); end if;
+    if not public._so_has_valid(o.id, 'preparation_completed') then          -- AMB-03: complete + ready recorded together
+      v_ev2 := public._so_event(o.id, 'preparation_completed', v_eff, v_now, p_actor_id, v_role, v_dept, null, jsonb_build_object('milestone', 'preparation_completed'), null);
+      v_events := v_events || v_ev2;
+      perform public._so_stage_close(o.id, 'preparation_completion', v_ev2, v_eff, 'completed');
+    end if;
+    update public.orders set order_status = 'Ready for Collection', warehouse_status = 'Ready for Collection' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'ready_for_collection', v_eff, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null);
+    perform public._so_stage_open(o.id, 'ready_to_delivery', v_ev, v_eff, v_dept);
+
+  elsif p_command = 'record_handover' then
+    if o.order_status <> 'Ready for Collection' then perform public._so_fail('SO001', format('invalid_transition: record_handover requires Ready for Collection, order is %s', o.order_status)); end if;
+    if public._so_has_valid(o.id, 'customer_handover') then perform public._so_fail('SO001', 'invalid_transition: handover already recorded'); end if;
+    v_ev := public._so_event(o.id, 'customer_handover', v_eff, v_now, p_actor_id, v_role, v_dept, null, jsonb_build_object('milestone', 'customer_handover'), null);
+
+  elsif p_command = 'record_delivery' then
+    if o.order_status <> 'Ready for Collection' then perform public._so_fail('SO001', format('invalid_transition: record_delivery requires Ready for Collection, order is %s', o.order_status)); end if;
+    if not public._so_has_valid(o.id, 'customer_handover') then
+      if coalesce((p_payload ->> 'with_handover')::boolean, false) then
+        v_ev2 := public._so_event(o.id, 'customer_handover', v_eff, v_now, p_actor_id, v_role, v_dept, null, jsonb_build_object('milestone', 'customer_handover'), null);
+        v_events := v_events || v_ev2;
+      else
+        perform public._so_fail('SO001', 'invalid_transition: handover must be recorded before delivery');
+      end if;
+    end if;
+    update public.orders set order_status = 'Delivered', delivery_status = 'Delivered' where id = o.id returning * into o;   -- confirmation stays Pending, payment untouched
+    v_ev := public._so_event(o.id, 'delivery_recorded', v_eff, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null);
+    perform public._so_stage_close(o.id, 'ready_to_delivery', v_ev, v_eff, 'completed');
+    perform public._so_stage_open(o.id, 'delivery_to_verification', v_ev, v_eff, v_dept);
+    perform public._so_stage_open(o.id, 'delivery_to_payment', v_ev, v_eff, v_dept);
+
+  elsif p_command = 'verify_delivery' then
+    if o.delivery_status <> 'Delivered' or o.order_status not in ('Delivered','Completed') then perform public._so_fail('SO001', 'invalid_transition: verification requires a delivered order'); end if;
+    if o.delivery_confirmation_status = 'Confirmed' then perform public._so_fail('SO001', 'invalid_transition: delivery already confirmed'); end if;
+    update public.orders set delivery_confirmation_status = 'Confirmed', order_status = case when payment_status = 'Confirmed' then 'Completed' else order_status end where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'delivery_verified', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.delivery_confirmation_status), to_jsonb(o.delivery_confirmation_status), null);
+    insert into public.delivery_confirmations (order_id, action, actor_id, at, event_id) values (o.id, 'confirmed', p_actor_id, v_now, v_ev);
+    perform public._so_stage_close(o.id, 'delivery_to_verification', v_ev, v_now, 'completed');
+
+  elsif p_command = 'reverse_verification' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required to reverse verification'); end if;
+    if o.delivery_confirmation_status <> 'Confirmed' or o.order_status not in ('Delivered','Completed') then perform public._so_fail('SO001', 'invalid_transition: delivery is not confirmed'); end if;
+    update public.orders set delivery_confirmation_status = 'Pending Confirmation', order_status = 'Delivered' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'delivery_verification_reversed', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.delivery_confirmation_status), to_jsonb(o.delivery_confirmation_status), p_reason);
+    insert into public.delivery_confirmations (order_id, action, actor_id, at, reason, event_id) values (o.id, 'reversed', p_actor_id, v_now, p_reason, v_ev);
+    perform public._so_stage_reopen(o.id, 'delivery_to_verification', v_ev, v_now, v_dept);
+    if old.order_status = 'Completed' then v_events := v_events || public._so_event(o.id, 'order_reopened', v_now, v_now, p_actor_id, 'system', v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null); end if;
+
+  elsif p_command = 'confirm_payment' then
+    if o.delivery_status <> 'Delivered' or o.order_status not in ('Delivered','Completed') then perform public._so_fail('SO001', 'invalid_transition: payment can only be confirmed after delivery'); end if;
+    if o.payment_status = 'Confirmed' then perform public._so_fail('SO001', 'invalid_transition: payment already confirmed'); end if;
+    if (p_payload ->> 'amount') is not null and ((p_payload ->> 'amount')::numeric < 0 or coalesce(p_payload ->> 'currency', o.currency) !~ '^[A-Z]{3}$') then perform public._so_fail('SO004', 'invalid payment amount or currency'); end if;
+    update public.orders set payment_status = 'Confirmed', order_status = case when delivery_confirmation_status = 'Confirmed' then 'Completed' else order_status end where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'payment_confirmed', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.payment_status), jsonb_build_object('payment_status', o.payment_status, 'amount', p_payload -> 'amount'), null);
+    insert into public.payment_confirmations (order_id, action, actor_id, at, amount, currency, method, evidence_ref, event_id)
+      values (o.id, 'confirmed', p_actor_id, v_now, (p_payload ->> 'amount')::numeric, case when p_payload ->> 'amount' is null then null else coalesce(p_payload ->> 'currency', o.currency) end, p_payload ->> 'method', p_payload ->> 'evidence_ref', v_ev);
+    perform public._so_stage_close(o.id, 'delivery_to_payment', v_ev, v_now, 'completed');
+
+  elsif p_command = 'reverse_payment' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required to reverse payment'); end if;
+    if o.payment_status <> 'Confirmed' or o.order_status not in ('Delivered','Completed') then perform public._so_fail('SO001', 'invalid_transition: payment is not confirmed'); end if;
+    update public.orders set payment_status = 'Pending', order_status = 'Delivered' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'payment_reversed', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.payment_status), to_jsonb(o.payment_status), p_reason);
+    insert into public.payment_confirmations (order_id, action, actor_id, at, reason, event_id) values (o.id, 'reversed', p_actor_id, v_now, p_reason, v_ev);
+    perform public._so_stage_reopen(o.id, 'delivery_to_payment', v_ev, v_now, v_dept);
+    if old.order_status = 'Completed' then v_events := v_events || public._so_event(o.id, 'order_reopened', v_now, v_now, p_actor_id, 'system', v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null); end if;
+
+  elsif p_command = 'cancel' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required to cancel'); end if;
+    if o.order_status not in ('New','Pending Preparation','Preparing','Ready for Collection') then
+      perform public._so_fail('SO001', format('invalid_transition: cannot cancel an order that is %s', o.order_status));
+    end if;
+    if v_role = 'sales' and not (o.order_status = 'New' and exists (select 1 from public.sales_representatives r where r.id = o.sales_representative_id and r.profile_id = p_actor_id)) then
+      perform public._so_fail('SO003', 'forbidden: Sales may cancel only their own orders that are still New');
+    end if;
+    update public.orders set order_status = 'Cancelled' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'order_cancelled', v_now, v_now, p_actor_id, v_role, v_dept,
+              jsonb_build_object('order_status', old.order_status, 'warehouse_status', old.warehouse_status), to_jsonb(o.order_status), p_reason);
+    for s in select stage from public.order_stage_snapshots where order_id = o.id and outcome = 'open' loop
+      perform public._so_stage_close(o.id, s.stage, v_ev, v_now, 'cancelled');
+    end loop;
+
+  elsif p_command = 'uncancel' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required to reinstate'); end if;
+    if o.order_status <> 'Cancelled' then perform public._so_fail('SO001', 'invalid_transition: order is not cancelled'); end if;
+    select * into v_cancel from public.order_stage_events where order_id = o.id and event_type = 'order_cancelled' order by seq desc limit 1;
+    update public.orders set order_status = v_cancel.previous_values ->> 'order_status' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'order_uncancelled', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), p_reason);
+    perform public._so_stage_open(o.id,
+      case o.order_status when 'New' then (case when o.registered_at is null then 'registration' else 'warehouse_receipt' end)
+        when 'Pending Preparation' then 'preparation_start'
+        when 'Preparing' then (case when public._so_has_valid(o.id, 'preparation_completed') then 'ready_to_delivery' else 'preparation_completion' end)
+        else 'ready_to_delivery' end, v_ev, v_now, v_dept);
+
+  elsif p_command = 'reverse_delivery' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required to reverse delivery'); end if;
+    if o.delivery_status <> 'Delivered' or o.order_status not in ('Delivered','Completed') then perform public._so_fail('SO001', 'invalid_transition: order is not delivered'); end if;
+    v_prev := jsonb_build_object('order_status', o.order_status, 'delivery_status', o.delivery_status, 'delivery_confirmation_status', o.delivery_confirmation_status, 'payment_status', o.payment_status);
+    select * into v_target from public.v_current_valid_events where order_id = o.id and event_type = 'delivery_recorded' order by seq desc limit 1;
+    update public.orders set order_status = 'Ready for Collection', delivery_status = 'Not Delivered', delivery_confirmation_status = 'Pending Confirmation', payment_status = 'Pending' where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'delivery_reversed', v_now, v_now, p_actor_id, v_role, v_dept, v_prev,
+              jsonb_build_object('order_status', o.order_status, 'delivery_status', o.delivery_status, 'delivery_confirmation_status', o.delivery_confirmation_status, 'payment_status', o.payment_status), p_reason, v_target.id);
+    if old.delivery_confirmation_status = 'Confirmed' then
+      insert into public.delivery_confirmations (order_id, action, actor_id, at, reason, event_id) values (o.id, 'reversed', p_actor_id, v_now, 'cascade: ' || p_reason, v_ev);
+    end if;
+    if old.payment_status = 'Confirmed' then
+      insert into public.payment_confirmations (order_id, action, actor_id, at, reason, event_id) values (o.id, 'reversed', p_actor_id, v_now, 'cascade: ' || p_reason, v_ev);
+    end if;
+    for s in select stage from public.order_stage_snapshots where order_id = o.id and stage in ('delivery_to_verification','delivery_to_payment') and outcome = 'open' loop
+      perform public._so_stage_close(o.id, s.stage, v_ev, v_now, 'cancelled');
+    end loop;
+    update public.order_stage_snapshots set outcome = 'reopened' where order_id = o.id and stage in ('delivery_to_verification','delivery_to_payment','ready_to_delivery') and outcome = 'completed';
+    perform public._so_stage_open(o.id, 'ready_to_delivery', v_ev, v_now, v_dept);
+    if old.order_status = 'Completed' then v_events := v_events || public._so_event(o.id, 'order_reopened', v_now, v_now, p_actor_id, 'system', v_dept, to_jsonb(old.order_status), to_jsonb(o.order_status), null); end if;
+
+  elsif p_command = 'apply_correction' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a reason is required for a correction'); end if;
+    select * into v_target from public.v_current_valid_events where id = (p_payload ->> 'event_id')::uuid and order_id = o.id;
+    if not found or v_target.event_type not in ('order_registered','warehouse_received','preparation_started','preparation_completed','ready_for_collection','customer_handover','delivery_recorded') then
+      perform public._so_fail('SO004', 'correction target must be a current valid lifecycle event of this order');
+    end if;
+    if p_effective_at is null or p_effective_at > v_now + interval '1 second' or p_effective_at < o.order_received_at then
+      perform public._so_fail('SO004', 'corrected effective time is missing, in the future, or before order receipt');
+    end if;
+    v_ev := public._so_event(o.id, 'correction_applied', p_effective_at, v_now, p_actor_id, v_role, v_dept,
+              jsonb_build_object('event_type', v_target.event_type, 'effective_at', v_target.effective_at), jsonb_build_object('event_type', v_target.event_type, 'effective_at', p_effective_at), p_reason, v_target.id);
+    v_events := v_events || public._so_event(o.id, v_target.event_type, p_effective_at, v_now, p_actor_id, v_role, v_target.department_id, v_target.previous_values, v_target.new_values, 'correction of ' || v_target.id::text);
+
+  elsif p_command = 'reassign_department' then
+    v_dept := (p_payload ->> 'department_id')::uuid;
+    if v_dept is null or not exists (select 1 from public.departments where id = v_dept and active) then perform public._so_fail('SO004', 'valid department_id required'); end if;
+    if o.responsible_department_id = v_dept then perform public._so_fail('SO001', 'invalid_transition: department unchanged'); end if;
+    if o.order_status in ('Completed','Cancelled') then perform public._so_fail('SO001', 'invalid_transition: closed orders cannot be reassigned'); end if;
+    update public.orders set responsible_department_id = v_dept where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'department_reassigned', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.responsible_department_id), to_jsonb(v_dept), p_reason);
+    update public.order_assignments set valid_to = v_now where order_id = o.id and kind = 'department' and valid_to is null;
+    insert into public.order_assignments (order_id, kind, department_id, valid_from, actor_id, reason) values (o.id, 'department', v_dept, v_now, p_actor_id, p_reason);
+
+  elsif p_command = 'set_delay_reason' then
+    if length(btrim(coalesce(p_reason, ''))) = 0 then perform public._so_fail('SO004', 'a delay reason is required'); end if;
+    if o.order_status in ('Completed','Cancelled') then perform public._so_fail('SO001', 'invalid_transition: closed orders have no delay reason'); end if;
+    update public.orders set delay_reason = p_reason where id = o.id returning * into o;
+    v_ev := public._so_event(o.id, 'delay_reason_set', v_now, v_now, p_actor_id, v_role, v_dept, to_jsonb(old.delay_reason), to_jsonb(p_reason), p_reason);
+
+  else
+    perform public._so_fail('SO004', format('unknown command %s', p_command));
+  end if;
+
+  -- Completion bookkeeping: the status flip to Completed happens in the same UPDATE as the second confirmation (CHECK forbids
+  -- an intermediate 'Delivered + both confirmed' row); here we only record the system completion event exactly once per transition.
+  if o.order_status = 'Completed' and old.order_status <> 'Completed' then
+    v_events := v_events || public._so_event(o.id, 'order_completed', v_now, v_now, p_actor_id, 'system', o.responsible_department_id, to_jsonb(old.order_status), to_jsonb(o.order_status), null);
+  end if;
+
+  perform public._so_log_changes(old, o, v_ev, v_eff, v_now, p_actor_id);
+  v_result := jsonb_build_object('order_id', o.id, 'command', p_command, 'order_status', o.order_status, 'warehouse_status', o.warehouse_status,
+    'delivery_status', o.delivery_status, 'delivery_confirmation_status', o.delivery_confirmation_status, 'payment_status', o.payment_status,
+    'row_version', o.row_version, 'event_id', v_ev, 'extra_event_ids', to_jsonb(v_events), 'replayed', false);
+  insert into public.command_log (idempotency_key, order_id, command, actor_id, result) values (p_idempotency_key, o.id, p_command, p_actor_id, v_result);
+  return v_result;
+end $$;
+
+-- Only the server-side service role may execute the service; helpers are internal.
+revoke all on function public.transition_order(uuid, text, uuid, text, integer, timestamptz, text, jsonb) from public, anon, authenticated;
+revoke all on function public._so_event(uuid,text,timestamptz,timestamptz,uuid,text,uuid,jsonb,jsonb,text,uuid) from public, anon, authenticated;
+revoke all on function public._so_log_changes(public.orders,public.orders,uuid,timestamptz,timestamptz,uuid) from public, anon, authenticated;
+revoke all on function public._so_stage_open(uuid,text,uuid,timestamptz,uuid) from public, anon, authenticated;
+revoke all on function public._so_stage_close(uuid,text,uuid,timestamptz,text) from public, anon, authenticated;
+revoke all on function public._so_stage_reopen(uuid,text,uuid,timestamptz,uuid) from public, anon, authenticated;
+revoke all on function public._so_fail(text,text) from public, anon, authenticated;
+revoke all on function public._so_allowed(text,text) from public, anon, authenticated;
+revoke all on function public._so_in_scope(uuid,text,public.orders,text) from public, anon, authenticated;
+revoke all on function public._so_last_milestone(uuid) from public, anon, authenticated;
+revoke all on function public._so_has_valid(uuid,text) from public, anon, authenticated;
+grant execute on function public.transition_order(uuid, text, uuid, text, integer, timestamptz, text, jsonb) to service_role;
+
+-- ===== supabase/migrations/20261215000007_permissions.sql =====
+-- Part 04: least-privilege access model.
+-- * anon: NO access to anything. authenticated: NO direct access to base tables, except SELECT on non-sensitive reference tables.
+-- * Reads go through *_api views: row-scoped by the caller's role (looked up in public.profiles by auth.uid(); JWT claims are never trusted)
+--   and field-masked per role. Views are owner-executed + security_barrier, so base-table RLS cannot be bypassed by callers.
+-- * Writes happen only through service_role-only SECURITY DEFINER functions (transition_order, add_operational_note, admin_upsert_profile, ...)
+--   called by the trusted server with an actor id taken from the verified session.
+alter default privileges revoke execute on functions from public;
+
+create schema if not exists app_private;
+revoke all on schema app_private from public;
+
+create or replace function app_private.role_of(p_uid uuid) returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select role from public.profiles where id = p_uid and active
+$$;
+create or replace function app_private.app_role() returns text language sql stable security definer set search_path = public, pg_temp as $$
+  select app_private.role_of(auth.uid())
+$$;
+create or replace function app_private.order_visible_for(p_uid uuid, o public.orders) returns boolean language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(case app_private.role_of(p_uid)
+    when 'administrator' then true
+    when 'sales_operations' then true
+    when 'sales' then exists (select 1 from public.sales_representatives r where r.id = o.sales_representative_id and r.profile_id = p_uid)
+    when 'warehouse' then o.responsible_department_id = (select id from public.departments where code = 'warehouse')
+                          or exists (select 1 from public.order_assignments a where a.order_id = o.id and a.kind = 'user' and a.user_id = p_uid and a.valid_to is null)
+    when 'finance' then o.delivery_status = 'Delivered' or exists (select 1 from public.payment_confirmations pc where pc.order_id = o.id)
+    else false end, false)
+$$;
+create or replace function app_private.order_visible(o public.orders) returns boolean language sql stable security definer set search_path = public, pg_temp as $$
+  select app_private.order_visible_for(auth.uid(), o)
+$$;
+-- field policy (OD-11 defaults): phone hidden from finance; amounts hidden from warehouse; notes/additional info/external refs internal only
+create or replace function app_private.can_see_phone(r text) returns boolean language sql immutable as $$ select r in ('administrator','sales_operations','sales','warehouse') $$;
+create or replace function app_private.can_see_amount(r text) returns boolean language sql immutable as $$ select r in ('administrator','sales_operations','sales','finance') $$;
+create or replace function app_private.can_see_internal(r text) returns boolean language sql immutable as $$ select r in ('administrator','sales_operations','sales') $$;
+create or replace function app_private.can_export(r text, resource text) returns boolean language sql immutable as $$
+  select case resource
+    when 'orders'    then r in ('administrator','sales_operations','sales','warehouse','finance')
+    when 'history'   then r in ('administrator','sales_operations')
+    when 'analytics' then r in ('administrator','sales_operations')
+    when 'finance'   then r in ('administrator','finance')
+    when 'imports'   then r in ('administrator','sales_operations')
+    when 'users'     then r = 'administrator'
+    else false end
+$$;
+
+-- ---------- API views (the only surface exposed to authenticated users) ----------
+create view public.orders_api with (security_barrier = true) as
+select o.id, o.order_number, o.customer_name,
+  case when app_private.can_see_phone(app_private.app_role()) then o.customer_phone end as customer_phone,
+  o.sales_representative_id, r.name as sales_representative_name,
+  o.submitted_at, o.registered_at, o.order_received_at, o.expected_collection_at,
+  o.warehouse_status, o.delivery_status, o.delivery_confirmation_status, o.payment_status, o.order_status,
+  o.responsible_department_id, d.code as responsible_department_code, d.name as responsible_department_name,
+  o.delay_reason, o.order_description, o.order_type,
+  case when app_private.can_see_amount(app_private.app_role()) then o.order_amount end as order_amount,
+  o.currency,
+  case when app_private.can_see_internal(app_private.app_role()) then o.notes end as notes,
+  case when app_private.can_see_internal(app_private.app_role()) then o.additional_info end as additional_info,
+  case when app_private.app_role() in ('administrator','sales_operations') then o.external_source end as external_source,
+  case when app_private.app_role() in ('administrator','sales_operations') then o.external_reference end as external_reference,
+  o.source, o.created_by, o.created_at, o.updated_at, o.row_version, o.archived_at
+from public.orders o
+join public.sales_representatives r on r.id = o.sales_representative_id
+left join public.departments d on d.id = o.responsible_department_id
+where app_private.order_visible(o);
+
+create view public.order_events_api with (security_barrier = true) as
+select e.id, e.seq, e.order_id, e.event_type, e.effective_at, e.recorded_at, e.actor_id, e.actor_role, e.department_id,
+  case when app_private.app_role() <> 'warehouse' then e.previous_values end as previous_values,
+  case when app_private.app_role() <> 'warehouse' then e.new_values end as new_values,
+  e.reason, e.corrects_event_id
+from public.order_stage_events e join public.orders o on o.id = e.order_id
+where app_private.order_visible(o);
+
+create view public.order_status_history_api with (security_barrier = true) as
+select h.* from public.order_status_history h join public.orders o on o.id = h.order_id where app_private.order_visible(o);
+create view public.order_stage_snapshots_api with (security_barrier = true) as
+select s.id, s.order_id, s.stage, s.entered_at, s.exited_at, s.outcome, s.department_id, s.target_seconds, s.warning_seconds, s.calendar_mode
+from public.order_stage_snapshots s join public.orders o on o.id = s.order_id where app_private.order_visible(o);
+create view public.delivery_confirmations_api with (security_barrier = true) as
+select c.* from public.delivery_confirmations c join public.orders o on o.id = c.order_id where app_private.order_visible(o);
+create view public.payment_confirmations_api with (security_barrier = true) as
+select c.id, c.order_id, c.action, c.actor_id, c.at, c.reason,
+  case when app_private.app_role() in ('administrator','finance') then c.amount end as amount,
+  case when app_private.app_role() in ('administrator','finance') then c.currency end as currency,
+  case when app_private.app_role() in ('administrator','finance') then c.method end as method,
+  case when app_private.app_role() in ('administrator','finance') then c.evidence_ref end as evidence_ref,
+  c.event_id
+from public.payment_confirmations c join public.orders o on o.id = c.order_id
+where app_private.app_role() in ('administrator','finance','sales_operations') and app_private.order_visible(o);
+create view public.payments_api with (security_barrier = true) as
+select p.* from public.payments p join public.orders o on o.id = p.order_id
+where app_private.app_role() in ('administrator','finance') and app_private.order_visible(o);
+create view public.order_assignments_api with (security_barrier = true) as
+select a.* from public.order_assignments a where app_private.app_role() in ('administrator','sales_operations');
+create view public.operational_notes_api with (security_barrier = true) as
+select n.* from public.operational_notes n join public.orders o on o.id = n.order_id
+where app_private.order_visible(o) and (
+  app_private.app_role() in ('administrator','sales_operations') or n.author_id = auth.uid()
+  or n.visibility = case app_private.app_role() when 'sales' then 'sales' when 'warehouse' then 'warehouse' when 'finance' then 'finance' end);
+create view public.profiles_api with (security_barrier = true) as
+select p.id, p.full_name, p.role, p.department_id, p.active from public.profiles p where app_private.app_role() is not null;
+create view public.activity_logs_api with (security_barrier = true) as
+select l.* from public.activity_logs l where app_private.app_role() = 'administrator';
+create view public.import_batches_api with (security_barrier = true) as
+select b.* from public.import_batches b where app_private.app_role() in ('administrator','sales_operations');
+create view public.import_errors_api with (security_barrier = true) as
+select e.* from public.import_errors e where app_private.app_role() in ('administrator','sales_operations');
+
+-- non-sensitive reference tables: readable by signed-in users via explicit RLS policy, never writable by API roles
+create policy ref_read on public.departments for select to authenticated using (true);
+create policy ref_read on public.sales_representatives for select to authenticated using (true);
+create policy ref_read on public.sla_settings for select to authenticated using (true);
+create policy ref_read on public.business_calendars for select to authenticated using (true);
+create policy ref_read on public.calendar_hours for select to authenticated using (true);
+create policy ref_read on public.calendar_holidays for select to authenticated using (true);
+create policy ref_read on public.app_settings for select to authenticated using (true);
+
+revoke all on all tables in schema public from anon, authenticated;
+grant select on public.departments, public.sales_representatives, public.sla_settings, public.business_calendars,
+  public.calendar_hours, public.calendar_holidays, public.app_settings to authenticated;
+grant select on public.orders_api, public.order_events_api, public.order_status_history_api, public.order_stage_snapshots_api,
+  public.delivery_confirmations_api, public.payment_confirmations_api, public.payments_api, public.order_assignments_api,
+  public.operational_notes_api, public.profiles_api, public.activity_logs_api, public.import_batches_api, public.import_errors_api to authenticated;
+-- service_role keeps full table rights for trusted server code (it bypasses RLS by Supabase design)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant usage on schema app_private to service_role;
+
+-- ---------- profiles: no role escalation from end-user sessions ----------
+create or replace function public.tg_profiles_guard() returns trigger language plpgsql as $$
+begin
+  if auth.uid() is not null and (new.id <> old.id or new.role <> old.role or new.active <> old.active) then
+    raise exception 'role, status and id of a profile can only be changed by an administrator through admin_upsert_profile' using errcode = 'SO003';
+  end if;
+  return new;
+end $$;
+create trigger profiles_guard before update on public.profiles for each row execute function public.tg_profiles_guard();
+
+-- ---------- service-role-only write functions ----------
+create or replace function public.admin_upsert_profile(p_actor uuid, p_user uuid, p_full_name text, p_role text, p_department uuid, p_active boolean default true)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare prev public.profiles%rowtype; result public.profiles%rowtype; admins int;
+begin
+  if app_private.role_of(p_actor) is distinct from 'administrator' then raise exception 'forbidden: administrators only' using errcode = 'SO003'; end if;
+  if p_role not in ('administrator','sales_operations','sales','warehouse','finance') then raise exception 'validation: unknown role' using errcode = 'SO004'; end if;
+  if length(btrim(coalesce(p_full_name, ''))) = 0 then raise exception 'validation: full name required' using errcode = 'SO004'; end if;
+  if not exists (select 1 from auth.users where id = p_user) then raise exception 'validation: auth user does not exist' using errcode = 'SO004'; end if;
+  select * into prev from public.profiles where id = p_user for update;
+  if found and prev.role = 'administrator' and prev.active and (p_role <> 'administrator' or not p_active) then
+    select count(*) into admins from public.profiles where role = 'administrator' and active and id <> p_user;
+    if admins = 0 then raise exception 'validation: at least one active administrator must remain' using errcode = 'SO004'; end if;
+  end if;
+  insert into public.profiles (id, full_name, role, department_id, active) values (p_user, p_full_name, p_role, p_department, p_active)
+  on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, department_id = excluded.department_id, active = excluded.active
+  returning * into result;
+  insert into public.activity_logs (actor_id, action, entity, entity_id, detail) values (p_actor,
+    case when prev.id is null then 'profile_created' when prev.role <> result.role then 'role_changed' when prev.active <> result.active then 'profile_status_changed' else 'profile_updated' end,
+    'profile', p_user::text, jsonb_build_object('previous', to_jsonb(prev) - 'created_at' - 'updated_at', 'new', to_jsonb(result) - 'created_at' - 'updated_at'));
+  return jsonb_build_object('id', result.id, 'role', result.role, 'active', result.active);
+end $$;
+
+create or replace function public.add_operational_note(p_order uuid, p_actor uuid, p_body text, p_visibility text, p_idempotency_key text)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare o public.orders%rowtype; v_role text; n public.operational_notes%rowtype; v_own text;
+begin
+  v_role := app_private.role_of(p_actor);
+  if v_role is null then raise exception 'forbidden: unknown or inactive actor' using errcode = 'SO003'; end if;
+  if length(btrim(coalesce(p_body, ''))) = 0 or p_visibility not in ('internal','warehouse','finance','sales') then raise exception 'validation: body and valid visibility required' using errcode = 'SO004'; end if;
+  if length(btrim(coalesce(p_idempotency_key, ''))) = 0 then raise exception 'validation: idempotency key required' using errcode = 'SO004'; end if;
+  select * into o from public.orders where id = p_order for update;
+  if not found or not app_private.order_visible_for(p_actor, o) then raise exception 'forbidden: order not accessible' using errcode = 'SO003'; end if;
+  v_own := case v_role when 'sales' then 'sales' when 'warehouse' then 'warehouse' when 'finance' then 'finance' else null end;
+  if v_role not in ('administrator','sales_operations') and p_visibility is distinct from v_own then
+    raise exception 'forbidden: role may only write % notes', v_role using errcode = 'SO003';
+  end if;
+  if exists (select 1 from public.order_stage_events where idempotency_key = 'note:' || p_idempotency_key) then
+    raise exception 'idempotency_conflict: note request already processed' using errcode = 'SO005';
+  end if;
+  insert into public.operational_notes (order_id, author_id, body, visibility) values (p_order, p_actor, p_body, p_visibility) returning * into n;
+  insert into public.order_stage_events (order_id, event_type, effective_at, recorded_at, actor_id, actor_role, department_id, new_values, idempotency_key)
+    values (p_order, 'note_added', clock_timestamp(), clock_timestamp(), p_actor, v_role, o.responsible_department_id, jsonb_build_object('note_id', n.id, 'visibility', p_visibility), 'note:' || p_idempotency_key);
+  return jsonb_build_object('note_id', n.id);
+end $$;
+
+-- Export gate: permission by role + audit row; data itself must be read through the *_api views so masks/scope apply.
+create or replace function public.authorize_export(p_actor uuid, p_resource text, p_format text, p_filters jsonb, p_row_count integer)
+returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_role text;
+begin
+  v_role := app_private.role_of(p_actor);
+  if v_role is null or not app_private.can_export(v_role, p_resource) then
+    -- return (not raise) so the audit row of the denied attempt is committed; the server turns allowed=false into HTTP 403
+    insert into public.activity_logs (actor_id, action, entity, detail) values (p_actor, 'export_denied', p_resource, jsonb_build_object('format', p_format, 'role', v_role));
+    return jsonb_build_object('allowed', false, 'role', v_role);
+  end if;
+  if p_format not in ('xlsx','csv') then raise exception 'validation: format must be xlsx or csv' using errcode = 'SO004'; end if;
+  insert into public.activity_logs (actor_id, action, entity, detail) values (p_actor, 'export_generated', p_resource,
+    jsonb_build_object('format', p_format, 'filters', coalesce(p_filters, '{}'::jsonb), 'row_count', p_row_count, 'role', v_role));
+  return jsonb_build_object('allowed', true, 'role', v_role);
+end $$;
+
+revoke all on function public.admin_upsert_profile(uuid,uuid,text,text,uuid,boolean) from public, anon, authenticated;
+revoke all on function public.add_operational_note(uuid,uuid,text,text,text) from public, anon, authenticated;
+revoke all on function public.authorize_export(uuid,text,text,jsonb,integer) from public, anon, authenticated;
+grant execute on function public.admin_upsert_profile(uuid,uuid,text,text,uuid,boolean) to service_role;
+grant execute on function public.add_operational_note(uuid,uuid,text,text,text) to service_role;
+grant execute on function public.authorize_export(uuid,text,text,jsonb,integer) to service_role;
+revoke all on all functions in schema public from anon, authenticated;
+revoke all on all functions in schema app_private from public, anon, authenticated;
+grant execute on all functions in schema app_private to service_role;
+-- Postgres checks functions inside a view as the CALLER, so the view helpers need EXECUTE. app_private is not an API-exposed schema
+-- (PostgREST serves public only), so these are not reachable as RPC endpoints; they only reveal the caller's own role / row visibility.
+grant usage on schema app_private to authenticated;
+grant execute on function app_private.app_role(), app_private.order_visible(public.orders), app_private.can_see_phone(text),
+  app_private.can_see_amount(text), app_private.can_see_internal(text) to authenticated;
