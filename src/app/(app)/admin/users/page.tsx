@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import { requireSession } from '@/server/session';
+import { TableSkeleton } from '@/components/ui/states';
 import { createClient } from '@/lib/supabase/server';
 import { UserForm } from './user-form';
 
-export default async function UsersPage() {
+async function Users() {
   await requireSession('/admin/users');
   const supabase = await createClient();
   const { data } = await supabase.from('profiles_api').select('id, full_name, role, active').order('full_name');
@@ -15,4 +17,8 @@ export default async function UsersPage() {
       <UserForm />
     </main>
   );
+}
+
+export default function UsersPage() {
+  return <Suspense fallback={<TableSkeleton rows={3} />}><Users /></Suspense>;
 }

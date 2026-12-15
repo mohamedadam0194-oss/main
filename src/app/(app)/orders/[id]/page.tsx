@@ -1,0 +1,112 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { getSessionProfile } from '@/server/session';
+import { safeBack } from '@/lib/auth/routes';
+import { availableActions } from '@/domain/available-commands';
+import { EVENT_LABELS } from '@/domain/event-labels';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { ErrorState, PageHeader, TableSkeleton, EmptyState } from '@/components/ui/states';
+import { ActionButton } from '@/components/orders/action-button';
+import { NoteForm } from '@/components/orders/note-form';
+import { formatDateTime, formatMoney } from '@/lib/format';
+import { runCommand, addNote } from './actions';
+
+export const metadata = { title: 'Order detail' };
+
+async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
+  const { id } = await params; const sp = await searchParams;
+  const back = safeBack(sp.back);
+  if (!z.string().uuid().safeParse(id).success) notFound();
+  const me = await getSessionProfile(); if (!me) redirect('/login');
+  const db = await createClient();
+  const [o, ev, notes, dc, pc, asg] = await Promise.all([
+    db.from('orders_api').select('*').eq('id', id).maybeSingle(),
+    db.from('order_events_api').select('*').eq('order_id', id).order('seq'),
+    db.from('operational_notes_api').select('*').eq('order_id', id).order('created_at'),
+    db.from('delivery_confirmations_api').select('*').eq('order_id', id).order('at'),
+    db.from('payment_confirmations_api').select('*').eq('order_id', id).order('at'),
+    db.from('order_assignments_api').select('*').eq('order_id', id).is('valid_to', null),
+  ]);
+  if (o.error || ev.error) return <ErrorState title="This order could not be loaded" retryHref={`/orders/${id}`} />;
+  const order = o.data;
+  if (!order) notFound();                      // missing OR not visible to this role: indistinguishable on purpose
+  const ids = new Set<string>();
+  for (const r of [...(ev.data ?? []), ...(notes.data ?? []), ...(dc.data ?? []), ...(pc.data ?? []), ...(asg.data ?? [])]) { const a = (r as { actor_id?: string | null; author_id?: string | null; user_id?: string | null }); [a.actor_id, a.author_id, a.user_id].forEach((x) => x && ids.add(x)); }
+  const names = new Map<string, string>();
+  if (ids.size) { const p = await db.from('profiles_api').select('id, full_name').in('id', [...ids]); for (const r of p.data ?? []) if (r.id) names.set(r.id, r.full_name ?? '—'); }
+  const who = (x: string | null | undefined) => (x ? names.get(x) ?? 'Unknown user' : '—');
+  const actions = availableActions(order as never, me.role);
+  const noteVis = me.role === 'administrator' || me.role === 'sales_operations' ? ['internal', 'sales', 'warehouse', 'finance'] : [me.role];
+  const canSeeAssignments = me.role === 'administrator' || me.role === 'sales_operations';
+  const responsible = (asg.data ?? []).filter((a) => a.kind === 'user').map((a) => who(a.user_id));
+  const dl = (k: string, v: React.ReactNode) => <div><dt className="text-xs uppercase tracking-wide text-gray-600">{k}</dt><dd className="mt-0.5 text-sm">{v ?? '—'}</dd></div>;
+  return (
+    <>
+      <p className="mb-2 text-sm"><Link href={back} prefetch={false} className="text-blue-800 underline">← Back to list</Link></p>
+      <PageHeader title={`Order ${order.order_number}`} />
+      <section aria-labelledby="st" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+        <h2 id="st" className="mb-3 font-semibold">Statuses</h2>
+        <dl className="grid grid-cols-2 gap-4 md:grid-cols-5">
+          {dl('Order', <StatusBadge status={order.order_status} />)}{dl('Warehouse', <StatusBadge status={order.warehouse_status} />)}
+          {dl('Delivery', <StatusBadge status={order.delivery_status} />)}{dl('Delivery confirmation', <StatusBadge status={order.delivery_confirmation_status} />)}
+          {dl('Payment', <StatusBadge status={order.payment_status} />)}
+        </dl>
+        {order.delay_reason && <p className="mt-3 rounded bg-red-50 p-2 text-sm text-red-900"><strong>Delay reason:</strong> {order.delay_reason}</p>}
+      </section>
+      <section aria-labelledby="ov" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+        <h2 id="ov" className="mb-3 font-semibold">Order</h2>
+        <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {dl('Customer', order.customer_name)}{dl('Phone', order.customer_phone)}{dl('Sales rep', order.sales_representative_name)}{dl('Department', order.responsible_department_name)}
+          {dl('Submitted', formatDateTime(order.submitted_at))}{dl('Registered', formatDateTime(order.registered_at))}{dl('Received', formatDateTime(order.order_received_at))}{dl('Expected collection', formatDateTime(order.expected_collection_at))}
+          {dl('Amount', formatMoney(order.order_amount, order.currency ?? 'EGP'))}{dl('Type', order.order_type)}
+          {dl('Responsible users', canSeeAssignments ? (responsible.length ? responsible.join(', ') : 'None assigned') : 'Not visible to your role')}
+        </dl>
+        {order.order_description && <p className="mt-3 text-sm">{order.order_description}</p>}
+      </section>
+      <section aria-labelledby="ac" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+        <h2 id="ac" className="mb-3 font-semibold">Actions</h2>
+        {actions.length === 0 ? <p className="text-sm text-gray-700">No actions are available to you for this order in its current state.</p> : (
+          <div className="flex flex-wrap items-center gap-2">
+            {actions.map((a) => <ActionButton key={a.command} action={runCommand} label={a.label} reasonRequired={a.reason} destructive={a.destructive} fields={{ orderId: id, command: a.command, version: String(order.row_version) }} />)}
+          </div>)}
+      </section>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="tl" className="rounded-lg border border-gray-200 bg-white p-4">
+          <h2 id="tl" className="mb-3 font-semibold">Timeline</h2>
+          {(ev.data ?? []).length === 0 ? <EmptyState title="No events recorded yet" /> : (
+            <ol className="space-y-3">
+              {(ev.data ?? []).map((e) => (
+                <li key={e.id} className="border-l-2 border-blue-300 pl-3 text-sm">
+                  <p className="font-medium">{EVENT_LABELS[e.event_type ?? ''] ?? e.event_type}</p>
+                  <p className="text-gray-700">{formatDateTime(e.effective_at)} · {who(e.actor_id)}{e.actor_role ? ` (${e.actor_role.replace('_', ' ')})` : ''}</p>
+                  {e.reason && <p className="text-gray-700">Reason: {e.reason}</p>}
+                </li>))}
+            </ol>)}
+        </section>
+        <div className="space-y-6">
+          <section aria-labelledby="cf" className="rounded-lg border border-gray-200 bg-white p-4">
+            <h2 id="cf" className="mb-3 font-semibold">Confirmations</h2>
+            {(dc.data ?? []).length + (pc.data ?? []).length === 0 ? <p className="text-sm text-gray-700">No confirmations recorded.</p> : (
+              <ul className="space-y-2 text-sm">
+                {(dc.data ?? []).map((c) => <li key={c.id}>Delivery {c.action} — {who(c.actor_id)}, {formatDateTime(c.at)}{c.reason ? ` — ${c.reason}` : ''}</li>)}
+                {(pc.data ?? []).map((c) => <li key={c.id}>Payment {c.action} — {who(c.actor_id)}, {formatDateTime(c.at)}{c.amount ? ` — ${formatMoney(c.amount, c.currency ?? 'EGP')}` : ''}{c.reason ? ` — ${c.reason}` : ''}</li>)}
+              </ul>)}
+          </section>
+          <section aria-labelledby="nt" className="rounded-lg border border-gray-200 bg-white p-4">
+            <h2 id="nt" className="mb-3 font-semibold">Notes</h2>
+            {(notes.data ?? []).length === 0 ? <p className="mb-3 text-sm text-gray-700">No notes you can see.</p> : (
+              <ul className="mb-4 space-y-2 text-sm">{(notes.data ?? []).map((n) => <li key={n.id} className="rounded bg-gray-50 p-2"><p>{n.body}</p><p className="text-xs text-gray-600">{who(n.author_id)} · {formatDateTime(n.created_at)} · visible to {n.visibility}</p></li>)}</ul>)}
+            <NoteForm action={addNote} orderId={id} visibilities={noteVis} />
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function Page(props: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
+  return <Suspense fallback={<TableSkeleton />}><Detail {...props} /></Suspense>;
+}

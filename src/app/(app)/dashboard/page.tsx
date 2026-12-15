@@ -1,3 +1,13 @@
-export default function Dashboard() {
-  return <main className="p-6"><h1 className="text-lg font-semibold">Dashboard</h1><p className="mt-2 text-sm">The operational shell arrives in Part 05.</p></main>;
+import type { Metadata } from 'next';
+import { PageHeader, PendingModule } from '@/components/ui/states';
+
+export const metadata: Metadata = { title: 'Overview Dashboard' };
+
+export default function Page() {
+  return (
+    <>
+      <PageHeader title="Overview Dashboard" />
+      <PendingModule part="Part 13">The KPI cards and charts need the KPI engine (Part 12) first. No figures are shown until they can be calculated from real orders.</PendingModule>
+    </>
+  );
 }

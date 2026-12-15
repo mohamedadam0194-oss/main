@@ -9,3 +9,9 @@ export function createAdminClient() {
   if (!url || !key) throw new Error('Service role is not configured (SUPABASE_SERVICE_ROLE_KEY).');
   return createSupabase<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+
+/** Untyped RPC adapter for the transition service boundary (its input is already validated by Zod). */
+export function adminRpc() {
+  const c = createAdminClient();
+  return { rpc: (fn: string, args: Record<string, unknown>) => c.rpc(fn as never, args as never) as unknown as PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }> };
+}

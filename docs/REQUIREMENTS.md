@@ -68,12 +68,12 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P05 Shell (Stage 3; sec 2,3,4,5,6,7,11,13)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R05-01 | Exactly six pages in order + sidebar + mobile nav | src/app/(app)/* | route/E2E tests | PLANNED |  |
-| R05-02 | Nested detail and admin settings routes; user management; configuration | src/app | E2E | PLANNED |  |
-| R05-03 | Design system, status colours + text labels, a11y, loading/empty/error/retry | src/components/ui | a11y/keyboard checks | PLANNED |  |
-| R05-04 | Server-side search/sort/pagination/column visibility/filters/export/detail nav | src/server, components/table | integration | PLANNED |  |
-| R05-05 | Eight date presets; filters preserved across drill-down/back | src/lib/dates | unit + E2E | PLANNED |  |
-| R05-06 | Shared order detail (statuses, dept, users, timeline, notes, confirmations, delays, actions) | src/app/orders/[id] | E2E | PLANNED |  |
+| R05-01 | Exactly six pages in order + sidebar + mobile nav | src/lib/nav.ts, src/components/shell, src/app/(app)/* | unit (order, aria-current), render tests, browser: all 6 routes redirect when signed out (desktop+mobile) | PARTIAL: nav order/markup VERIFIED by tests; signed-in desktop/mobile rendering NOT exercised (no test user, EA-01) | pages 1,5,6 are honest pending-module placeholders |
+| R05-02 | Nested detail and admin settings routes; user management; configuration | /orders/[id], /admin/users, /admin/settings | routes build + redirect tests | CODED-UNVERIFIED (signed in) | settings are read-only until P09; user management from P04 |
+| R05-03 | Design system, status colours + text labels, a11y, loading/empty/error/retry | src/components/ui, shell | render tests, axe on /login (0 violations), keyboard order + focus outline on /login | PARTIAL: components VERIFIED by render tests; signed-in a11y not audited | confirm dialog = native <dialog>, untested in browser |
+| R05-04 | Server-side search/sort/pagination/column visibility/filters/export/detail nav | src/lib/list-query.ts, src/server/orders-list.ts, components/table | unit (parsing, allow-lists, injection strip), render (links keep filters) | PARTIAL: parsing + links VERIFIED; queries against real Supabase NOT run (schema not applied, EA-01); **export PENDING (P10/P19), no button shown** | |
+| R05-05 | Eight date presets; filters preserved across drill-down/back | src/lib/date-presets.ts | 20+ unit tests incl. DST, midnight, year boundary | VERIFIED (unit); preservation through drill-down VERIFIED at link level only | week starts Sunday, Cairo tz (ST-01 defaults) |
+| R05-06 | Shared order detail (statuses, dept, users, timeline, notes, confirmations, delays, actions) | src/app/(app)/orders/[id], domain/available-commands.ts | unit: role AND state action rules | CODED-UNVERIFIED (page + actions never run against a database; action availability VERIFIED by unit tests) | |
 
 ### P06 Registration/management (Stage 4; sec 3,8,13)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

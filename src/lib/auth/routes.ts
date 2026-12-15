@@ -33,3 +33,9 @@ export function safeNext(next: string | null | undefined): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\') || /[\u0000-\u001f]/.test(next)) return '/dashboard';
   return next;
 }
+
+/** "Back to list" targets come from the URL: same-origin relative paths only, otherwise the fallback. */
+export function safeBack(back: string | null | undefined, fallback = '/orders'): string {
+  if (!back || !back.startsWith('/') || back.startsWith('//') || back.includes('\\') || /[\u0000-\u001f]/.test(back)) return fallback;
+  return back;
+}
