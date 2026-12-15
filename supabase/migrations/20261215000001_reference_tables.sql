@@ -1,8 +1,10 @@
 -- Part 02 / migration 1: extensions, helpers, reference tables.
 -- Security posture: every table gets RLS enabled+forced and NO grants to anon/authenticated here.
 -- Policies and grants are added in Part 04; until then only service_role / owner can touch data.
-create extension if not exists pgcrypto;
-create extension if not exists pg_trgm;
+-- Extensions live in their own schema (Supabase convention) so their functions are never exposed in `public`.
+-- gen_random_uuid() is built in (PostgreSQL 13+), so pgcrypto is not needed.
+create schema if not exists extensions;
+create extension if not exists pg_trgm with schema extensions;
 
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;

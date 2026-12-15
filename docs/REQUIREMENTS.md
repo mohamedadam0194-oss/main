@@ -59,11 +59,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P04 Auth/permissions (Stage 2; sec 9,11,12)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R04-01 | Supabase Auth, protected sessions/routes, role provisioning | src/middleware, server/auth | negative tests per role + unauth | PLANNED | needs preprod Supabase |
-| R04-02 | Least-privilege grants + RLS on every table/view/function/aggregate/export/Realtime | migration | F18,E09,E10 | PLANNED | needs preprod Supabase |
-| R04-03 | Per role/resource/field/row permission matrix (see 02 §5) | migration + src/domain/permissions | cross-owner reads, forged roles | PLANNED | needs preprod Supabase |
-| R04-04 | Zod input validation; no role escalation; no privileged key in client | server boundary | bundle scan | PLANNED | needs preprod Supabase |
-| R04-05 | Destructive actions explicit + audited | SQL fn | delete tests | PLANNED | needs preprod Supabase |
+| R04-01 | Supabase Auth, protected sessions/routes, role provisioning | src/proxy.ts, src/lib/supabase/*, src/server/session.ts, src/app/login, src/app/(app)/admin/users | route-guard unit tests; build; **no real Auth login executed** | CODED-UNVERIFIED (auth flow) / VERIFIED (route-guard + schema unit tests, build) | needs preprod Supabase (EA-01) to exercise login, cookies, JWT refresh |
+| R04-02 | Least-privilege grants + RLS on every table/view/function/aggregate/export/Realtime | migration …07 | tests/db/permissions.test.ts (65) + schema.test.ts | VERIFIED (local PG16, SET ROLE + stub auth.uid) | Supabase PostgREST/Realtime/JWT path not exercised |
+| R04-03 | Per role/resource/field/row permission matrix (see 02 §5) | migration …07 (*_api views) | per-role row scope, field masks, forged claims, cross-owner reads | VERIFIED (local PG16) | defaults OD-11 unconfirmed by owner |
+| R04-04 | Zod input validation; no role escalation; no privileged key in client | admin-users schema, profiles_guard, scripts/check-bundle.ts | escalation tests, schema tests, bundle scan (+ negative control) | VERIFIED (local) | bundle scanned with no secrets configured; re-run once EA-01 env exists |
+| R04-05 | Destructive actions explicit + audited | append-only triggers, authorize_export audit, admin_upsert_profile | delete tests, export denial audit rows | VERIFIED (local PG16) | no user-facing destructive UI yet |
 
 ### P05 Shell (Stage 3; sec 2,3,4,5,6,7,11,13)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

@@ -9,112 +9,155 @@ export interface Database {
         Row: { id: string; actor_id: string | null; action: string; entity: string | null; entity_id: string | null; detail: Json; at: string }
         Insert: { id?: string; actor_id?: string | null; action: string; entity?: string | null; entity_id?: string | null; detail?: Json; at?: string }
         Update: { id?: string; actor_id?: string | null; action?: string; entity?: string | null; entity_id?: string | null; detail?: Json; at?: string }
+        Relationships: []
       }
       app_settings: {
         Row: { id: string; key: string; value: Json; effective_from: string; set_by: string | null; reason: string | null; created_at: string }
         Insert: { id?: string; key: string; value: Json; effective_from?: string; set_by?: string | null; reason?: string | null; created_at?: string }
         Update: { id?: string; key?: string; value?: Json; effective_from?: string; set_by?: string | null; reason?: string | null; created_at?: string }
+        Relationships: []
       }
       business_calendars: {
         Row: { id: string; name: string; timezone: string; week_start: number; mode: string; effective_from: string; active: boolean; created_by: string | null; created_at: string }
         Insert: { id?: string; name: string; timezone: string; week_start: number; mode: string; effective_from: string; active?: boolean; created_by?: string | null; created_at?: string }
         Update: { id?: string; name?: string; timezone?: string; week_start?: number; mode?: string; effective_from?: string; active?: boolean; created_by?: string | null; created_at?: string }
+        Relationships: []
       }
       calendar_holidays: {
         Row: { calendar_id: string; holiday_date: string; name: string }
         Insert: { calendar_id: string; holiday_date: string; name: string }
         Update: { calendar_id?: string; holiday_date?: string; name?: string }
+        Relationships: []
       }
       calendar_hours: {
         Row: { calendar_id: string; weekday: number; start_time: string; end_time: string }
         Insert: { calendar_id: string; weekday: number; start_time: string; end_time: string }
         Update: { calendar_id?: string; weekday?: number; start_time?: string; end_time?: string }
+        Relationships: []
       }
       command_log: {
         Row: { idempotency_key: string; order_id: string; command: string; actor_id: string; result: Json; created_at: string }
         Insert: { idempotency_key: string; order_id: string; command: string; actor_id: string; result: Json; created_at?: string }
         Update: { idempotency_key?: string; order_id?: string; command?: string; actor_id?: string; result?: Json; created_at?: string }
+        Relationships: []
       }
       delivery_confirmations: {
         Row: { id: string; order_id: string; action: string; actor_id: string; at: string; reason: string | null; event_id: string }
         Insert: { id?: string; order_id: string; action: string; actor_id: string; at?: string; reason?: string | null; event_id: string }
         Update: { id?: string; order_id?: string; action?: string; actor_id?: string; at?: string; reason?: string | null; event_id?: string }
+        Relationships: []
       }
       departments: {
         Row: { id: string; code: string; name: string; active: boolean; created_at: string }
         Insert: { id?: string; code: string; name: string; active?: boolean; created_at?: string }
         Update: { id?: string; code?: string; name?: string; active?: boolean; created_at?: string }
+        Relationships: []
       }
       import_batches: {
         Row: { id: string; operator_id: string; file_name: string; file_sha256: string; format: string; mode: string; outcome: string; rows_submitted: number; rows_succeeded: number; rows_failed: number; rows_skipped: number; idempotency_key: string; created_at: string; completed_at: string | null }
         Insert: { id?: string; operator_id: string; file_name: string; file_sha256: string; format: string; mode: string; outcome?: string; rows_submitted?: number; rows_succeeded?: number; rows_failed?: number; rows_skipped?: number; idempotency_key: string; created_at?: string; completed_at?: string | null }
         Update: { id?: string; operator_id?: string; file_name?: string; file_sha256?: string; format?: string; mode?: string; outcome?: string; rows_submitted?: number; rows_succeeded?: number; rows_failed?: number; rows_skipped?: number; idempotency_key?: string; created_at?: string; completed_at?: string | null }
+        Relationships: []
       }
       import_errors: {
         Row: { id: string; batch_id: string; row_number: number; column_name: string | null; error_code: string; message: string; raw_value: string | null; created_at: string }
         Insert: { id?: string; batch_id: string; row_number: number; column_name?: string | null; error_code: string; message: string; raw_value?: string | null; created_at?: string }
         Update: { id?: string; batch_id?: string; row_number?: number; column_name?: string | null; error_code?: string; message?: string; raw_value?: string | null; created_at?: string }
+        Relationships: []
       }
       operational_notes: {
         Row: { id: string; order_id: string; author_id: string; body: string; visibility: string; created_at: string }
         Insert: { id?: string; order_id: string; author_id: string; body: string; visibility?: string; created_at?: string }
         Update: { id?: string; order_id?: string; author_id?: string; body?: string; visibility?: string; created_at?: string }
+        Relationships: []
       }
       order_assignments: {
         Row: { id: string; order_id: string; kind: string; sales_representative_id: string | null; department_id: string | null; user_id: string | null; valid_from: string; valid_to: string | null; actor_id: string | null; reason: string | null; created_at: string }
         Insert: { id?: string; order_id: string; kind: string; sales_representative_id?: string | null; department_id?: string | null; user_id?: string | null; valid_from?: string; valid_to?: string | null; actor_id?: string | null; reason?: string | null; created_at?: string }
         Update: { id?: string; order_id?: string; kind?: string; sales_representative_id?: string | null; department_id?: string | null; user_id?: string | null; valid_from?: string; valid_to?: string | null; actor_id?: string | null; reason?: string | null; created_at?: string }
+        Relationships: []
       }
       order_stage_events: {
         Row: { seq: number; id: string; order_id: string; event_type: string; effective_at: string; recorded_at: string; actor_id: string | null; actor_role: string; department_id: string | null; previous_values: Json | null; new_values: Json | null; reason: string | null; notes: string | null; idempotency_key: string | null; corrects_event_id: string | null; import_batch_id: string | null }
         Insert: { seq?: number; id?: string; order_id: string; event_type: string; effective_at: string; recorded_at?: string; actor_id?: string | null; actor_role: string; department_id?: string | null; previous_values?: Json | null; new_values?: Json | null; reason?: string | null; notes?: string | null; idempotency_key?: string | null; corrects_event_id?: string | null; import_batch_id?: string | null }
         Update: { seq?: number; id?: string; order_id?: string; event_type?: string; effective_at?: string; recorded_at?: string; actor_id?: string | null; actor_role?: string; department_id?: string | null; previous_values?: Json | null; new_values?: Json | null; reason?: string | null; notes?: string | null; idempotency_key?: string | null; corrects_event_id?: string | null; import_batch_id?: string | null }
+        Relationships: []
       }
       order_stage_snapshots: {
         Row: { id: string; order_id: string; stage: string; entered_event_id: string; entered_at: string; exited_event_id: string | null; exited_at: string | null; outcome: string; department_id: string | null; sla_setting_id: string | null; target_seconds: number | null; warning_seconds: number | null; calendar_id: string | null; calendar_mode: string | null; created_at: string }
         Insert: { id?: string; order_id: string; stage: string; entered_event_id: string; entered_at: string; exited_event_id?: string | null; exited_at?: string | null; outcome?: string; department_id?: string | null; sla_setting_id?: string | null; target_seconds?: number | null; warning_seconds?: number | null; calendar_id?: string | null; calendar_mode?: string | null; created_at?: string }
         Update: { id?: string; order_id?: string; stage?: string; entered_event_id?: string; entered_at?: string; exited_event_id?: string | null; exited_at?: string | null; outcome?: string; department_id?: string | null; sla_setting_id?: string | null; target_seconds?: number | null; warning_seconds?: number | null; calendar_id?: string | null; calendar_mode?: string | null; created_at?: string }
+        Relationships: []
       }
       order_status_history: {
         Row: { id: string; order_id: string; domain: string; from_value: string | null; to_value: string | null; event_id: string; effective_at: string; recorded_at: string; actor_id: string | null }
         Insert: { id?: string; order_id: string; domain: string; from_value?: string | null; to_value?: string | null; event_id: string; effective_at: string; recorded_at?: string; actor_id?: string | null }
         Update: { id?: string; order_id?: string; domain?: string; from_value?: string | null; to_value?: string | null; event_id?: string; effective_at?: string; recorded_at?: string; actor_id?: string | null }
+        Relationships: []
       }
       orders: {
         Row: { id: string; order_number: string; external_source: string | null; external_reference: string | null; customer_name: string; customer_phone: string; sales_representative_id: string; submitted_at: string; registered_at: string | null; order_received_at: string; expected_collection_at: string | null; warehouse_status: string | null; delivery_status: string; delivery_confirmation_status: string; payment_status: string; order_status: string; responsible_department_id: string | null; delay_reason: string | null; order_description: string; order_type: string | null; order_amount: string | null; currency: string; notes: string | null; additional_info: Json; source: string; import_batch_id: string | null; import_row_number: number | null; created_by: string; created_at: string; updated_at: string; row_version: number; archived_at: string | null }
         Insert: { id?: string; order_number?: string; external_source?: string | null; external_reference?: string | null; customer_name: string; customer_phone: string; sales_representative_id: string; submitted_at?: string; registered_at?: string | null; order_received_at: string; expected_collection_at?: string | null; warehouse_status?: string | null; delivery_status?: string; delivery_confirmation_status?: string; payment_status?: string; order_status?: string; responsible_department_id?: string | null; delay_reason?: string | null; order_description: string; order_type?: string | null; order_amount?: string | null; currency?: string; notes?: string | null; additional_info?: Json; source?: string; import_batch_id?: string | null; import_row_number?: number | null; created_by: string; created_at?: string; updated_at?: string; row_version?: number; archived_at?: string | null }
         Update: { id?: string; order_number?: string; external_source?: string | null; external_reference?: string | null; customer_name?: string; customer_phone?: string; sales_representative_id?: string; submitted_at?: string; registered_at?: string | null; order_received_at?: string; expected_collection_at?: string | null; warehouse_status?: string | null; delivery_status?: string; delivery_confirmation_status?: string; payment_status?: string; order_status?: string; responsible_department_id?: string | null; delay_reason?: string | null; order_description?: string; order_type?: string | null; order_amount?: string | null; currency?: string; notes?: string | null; additional_info?: Json; source?: string; import_batch_id?: string | null; import_row_number?: number | null; created_by?: string; created_at?: string; updated_at?: string; row_version?: number; archived_at?: string | null }
+        Relationships: []
       }
       payment_confirmations: {
         Row: { id: string; order_id: string; action: string; actor_id: string; at: string; reason: string | null; amount: string | null; currency: string | null; method: string | null; evidence_ref: string | null; event_id: string }
         Insert: { id?: string; order_id: string; action: string; actor_id: string; at?: string; reason?: string | null; amount?: string | null; currency?: string | null; method?: string | null; evidence_ref?: string | null; event_id: string }
         Update: { id?: string; order_id?: string; action?: string; actor_id?: string; at?: string; reason?: string | null; amount?: string | null; currency?: string | null; method?: string | null; evidence_ref?: string | null; event_id?: string }
+        Relationships: []
       }
       payments: {
         Row: { id: string; order_id: string; kind: string; amount: string; currency: string; received_at: string; reference: string | null; reverses_payment_id: string | null; recorded_by: string; recorded_at: string; reason: string | null }
         Insert: { id?: string; order_id: string; kind?: string; amount: string; currency: string; received_at: string; reference?: string | null; reverses_payment_id?: string | null; recorded_by: string; recorded_at?: string; reason?: string | null }
         Update: { id?: string; order_id?: string; kind?: string; amount?: string; currency?: string; received_at?: string; reference?: string | null; reverses_payment_id?: string | null; recorded_by?: string; recorded_at?: string; reason?: string | null }
+        Relationships: []
       }
       profiles: {
         Row: { id: string; full_name: string; role: string; department_id: string | null; active: boolean; created_at: string; updated_at: string }
         Insert: { id: string; full_name: string; role: string; department_id?: string | null; active?: boolean; created_at?: string; updated_at?: string }
         Update: { id?: string; full_name?: string; role?: string; department_id?: string | null; active?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
       }
       sales_representatives: {
         Row: { id: string; name: string; code: string | null; profile_id: string | null; active: boolean; created_at: string; updated_at: string }
         Insert: { id?: string; name: string; code?: string | null; profile_id?: string | null; active?: boolean; created_at?: string; updated_at?: string }
         Update: { id?: string; name?: string; code?: string | null; profile_id?: string | null; active?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
       }
       sla_settings: {
         Row: { id: string; department_id: string; stage: string; order_type: string | null; target_value: string; unit: string; warning_threshold_pct: string | null; effective_from: string; active: boolean; responsible_department_id: string; calendar_id: string | null; supersedes_id: string | null; created_by: string | null; created_at: string }
         Insert: { id?: string; department_id: string; stage: string; order_type?: string | null; target_value: string; unit: string; warning_threshold_pct?: string | null; effective_from: string; active?: boolean; responsible_department_id: string; calendar_id?: string | null; supersedes_id?: string | null; created_by?: string | null; created_at?: string }
         Update: { id?: string; department_id?: string; stage?: string; order_type?: string | null; target_value?: string; unit?: string; warning_threshold_pct?: string | null; effective_from?: string; active?: boolean; responsible_department_id?: string; calendar_id?: string | null; supersedes_id?: string | null; created_by?: string | null; created_at?: string }
+        Relationships: []
       }
     }
     Views: {
-      v_current_valid_events: { Row: { seq: number | null; id: string | null; order_id: string | null; event_type: string | null; effective_at: string | null; recorded_at: string | null; actor_id: string | null; actor_role: string | null; department_id: string | null; previous_values: Json | null; new_values: Json | null; reason: string | null; notes: string | null; idempotency_key: string | null; corrects_event_id: string | null; import_batch_id: string | null } }
-      v_order_milestones: { Row: { order_id: string | null; registered_at: string | null; warehouse_received_at: string | null; preparation_started_at: string | null; preparation_completed_at: string | null; ready_at: string | null; handover_at: string | null; delivered_at: string | null; verified_at: string | null; payment_confirmed_at: string | null; first_completed_at: string | null; latest_completed_at: string | null } }
-      v_orders_current: { Row: { id: string | null; order_number: string | null; external_source: string | null; external_reference: string | null; customer_name: string | null; customer_phone: string | null; sales_representative_id: string | null; submitted_at: string | null; registered_at: string | null; order_received_at: string | null; expected_collection_at: string | null; warehouse_status: string | null; delivery_status: string | null; delivery_confirmation_status: string | null; payment_status: string | null; order_status: string | null; responsible_department_id: string | null; delay_reason: string | null; order_description: string | null; order_type: string | null; order_amount: string | null; currency: string | null; notes: string | null; additional_info: Json | null; source: string | null; import_batch_id: string | null; import_row_number: number | null; created_by: string | null; created_at: string | null; updated_at: string | null; row_version: number | null; archived_at: string | null; sales_representative_name: string | null; responsible_department_code: string | null; responsible_department_name: string | null; is_open: boolean | null; pending_delivery_confirmation: boolean | null; pending_payment_confirmation: boolean | null } }
+      activity_logs_api: { Row: { id: string | null; actor_id: string | null; action: string | null; entity: string | null; entity_id: string | null; detail: Json | null; at: string | null }; Relationships: [] }
+      delivery_confirmations_api: { Row: { id: string | null; order_id: string | null; action: string | null; actor_id: string | null; at: string | null; reason: string | null; event_id: string | null }; Relationships: [] }
+      import_batches_api: { Row: { id: string | null; operator_id: string | null; file_name: string | null; file_sha256: string | null; format: string | null; mode: string | null; outcome: string | null; rows_submitted: number | null; rows_succeeded: number | null; rows_failed: number | null; rows_skipped: number | null; idempotency_key: string | null; created_at: string | null; completed_at: string | null }; Relationships: [] }
+      import_errors_api: { Row: { id: string | null; batch_id: string | null; row_number: number | null; column_name: string | null; error_code: string | null; message: string | null; raw_value: string | null; created_at: string | null }; Relationships: [] }
+      operational_notes_api: { Row: { id: string | null; order_id: string | null; author_id: string | null; body: string | null; visibility: string | null; created_at: string | null }; Relationships: [] }
+      order_assignments_api: { Row: { id: string | null; order_id: string | null; kind: string | null; sales_representative_id: string | null; department_id: string | null; user_id: string | null; valid_from: string | null; valid_to: string | null; actor_id: string | null; reason: string | null; created_at: string | null }; Relationships: [] }
+      order_events_api: { Row: { id: string | null; seq: number | null; order_id: string | null; event_type: string | null; effective_at: string | null; recorded_at: string | null; actor_id: string | null; actor_role: string | null; department_id: string | null; previous_values: Json | null; new_values: Json | null; reason: string | null; corrects_event_id: string | null }; Relationships: [] }
+      order_stage_snapshots_api: { Row: { id: string | null; order_id: string | null; stage: string | null; entered_at: string | null; exited_at: string | null; outcome: string | null; department_id: string | null; target_seconds: number | null; warning_seconds: number | null; calendar_mode: string | null }; Relationships: [] }
+      order_status_history_api: { Row: { id: string | null; order_id: string | null; domain: string | null; from_value: string | null; to_value: string | null; event_id: string | null; effective_at: string | null; recorded_at: string | null; actor_id: string | null }; Relationships: [] }
+      orders_api: { Row: { id: string | null; order_number: string | null; customer_name: string | null; customer_phone: string | null; sales_representative_id: string | null; sales_representative_name: string | null; submitted_at: string | null; registered_at: string | null; order_received_at: string | null; expected_collection_at: string | null; warehouse_status: string | null; delivery_status: string | null; delivery_confirmation_status: string | null; payment_status: string | null; order_status: string | null; responsible_department_id: string | null; responsible_department_code: string | null; responsible_department_name: string | null; delay_reason: string | null; order_description: string | null; order_type: string | null; order_amount: string | null; currency: string | null; notes: string | null; additional_info: Json | null; external_source: string | null; external_reference: string | null; source: string | null; created_by: string | null; created_at: string | null; updated_at: string | null; row_version: number | null; archived_at: string | null }; Relationships: [] }
+      payment_confirmations_api: { Row: { id: string | null; order_id: string | null; action: string | null; actor_id: string | null; at: string | null; reason: string | null; amount: string | null; currency: string | null; method: string | null; evidence_ref: string | null; event_id: string | null }; Relationships: [] }
+      payments_api: { Row: { id: string | null; order_id: string | null; kind: string | null; amount: string | null; currency: string | null; received_at: string | null; reference: string | null; reverses_payment_id: string | null; recorded_by: string | null; recorded_at: string | null; reason: string | null }; Relationships: [] }
+      profiles_api: { Row: { id: string | null; full_name: string | null; role: string | null; department_id: string | null; active: boolean | null }; Relationships: [] }
+      v_current_valid_events: { Row: { seq: number | null; id: string | null; order_id: string | null; event_type: string | null; effective_at: string | null; recorded_at: string | null; actor_id: string | null; actor_role: string | null; department_id: string | null; previous_values: Json | null; new_values: Json | null; reason: string | null; notes: string | null; idempotency_key: string | null; corrects_event_id: string | null; import_batch_id: string | null }; Relationships: [] }
+      v_order_milestones: { Row: { order_id: string | null; registered_at: string | null; warehouse_received_at: string | null; preparation_started_at: string | null; preparation_completed_at: string | null; ready_at: string | null; handover_at: string | null; delivered_at: string | null; verified_at: string | null; payment_confirmed_at: string | null; first_completed_at: string | null; latest_completed_at: string | null }; Relationships: [] }
+      v_orders_current: { Row: { id: string | null; order_number: string | null; external_source: string | null; external_reference: string | null; customer_name: string | null; customer_phone: string | null; sales_representative_id: string | null; submitted_at: string | null; registered_at: string | null; order_received_at: string | null; expected_collection_at: string | null; warehouse_status: string | null; delivery_status: string | null; delivery_confirmation_status: string | null; payment_status: string | null; order_status: string | null; responsible_department_id: string | null; delay_reason: string | null; order_description: string | null; order_type: string | null; order_amount: string | null; currency: string | null; notes: string | null; additional_info: Json | null; source: string | null; import_batch_id: string | null; import_row_number: number | null; created_by: string | null; created_at: string | null; updated_at: string | null; row_version: number | null; archived_at: string | null; sales_representative_name: string | null; responsible_department_code: string | null; responsible_department_name: string | null; is_open: boolean | null; pending_delivery_confirmation: boolean | null; pending_payment_confirmation: boolean | null }; Relationships: [] }
     }
+    Functions: {
+      // Service-role-only RPCs (see supabase/migrations/…06 and …07). Args mirror the SQL signatures.
+      transition_order: { Args: { p_order_id: string; p_command: string; p_actor_id: string; p_idempotency_key: string; p_expected_version?: number; p_effective_at?: string; p_reason?: string; p_payload?: Json }; Returns: Json }
+      add_operational_note: { Args: { p_order: string; p_actor: string; p_body: string; p_visibility: string; p_idempotency_key: string }; Returns: Json }
+      admin_upsert_profile: { Args: { p_actor: string; p_user: string; p_full_name: string; p_role: string; p_department?: string; p_active?: boolean }; Returns: Json }
+      authorize_export: { Args: { p_actor: string; p_resource: string; p_format: string; p_filters: Json; p_row_count: number }; Returns: Json }
+    }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
   }
 }

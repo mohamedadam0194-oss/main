@@ -43,12 +43,16 @@ describe('valid edges (full happy path)', () => {
 describe('invalid transitions are rejected clearly and change nothing', () => {
   const cases: [string, (id: string) => Promise<unknown>, string][] = [
     ['warehouse_receive before registration', (id) => run(c, id, 'warehouse_receive', A.warehouse), 'SO001'],
-    ['start from New', (id) => run(c, id, 'start_preparation', A.warehouse), 'SO001'],
-    ['mark_ready from New', (id) => run(c, id, 'mark_ready', A.warehouse), 'SO001'],
-    ['delivery from New', (id) => run(c, id, 'record_delivery', A.warehouse), 'SO001'],
+    ['start from New (administrator: state rule)', (id) => run(c, id, 'start_preparation', A.administrator), 'SO001'],
+    ['mark_ready from New (administrator: state rule)', (id) => run(c, id, 'mark_ready', A.administrator), 'SO001'],
+    ['delivery from New (administrator: state rule)', (id) => run(c, id, 'record_delivery', A.administrator), 'SO001'],
+    ['start from New by warehouse (out of scope)', (id) => run(c, id, 'start_preparation', A.warehouse), 'SO003'],
+    ['mark_ready from New by warehouse (out of scope)', (id) => run(c, id, 'mark_ready', A.warehouse), 'SO003'],
+    ['delivery from New by warehouse (out of scope)', (id) => run(c, id, 'record_delivery', A.warehouse), 'SO003'],
     ['verify before delivery', (id) => run(c, id, 'verify_delivery', A.sales_operations), 'SO001'],
-    ['payment before delivery (E01 guard)', (id) => run(c, id, 'confirm_payment', A.finance), 'SO001'],
-    ['reverse payment when none confirmed', (id) => run(c, id, 'reverse_payment', A.finance, { reason: 'x' }), 'SO001'],
+    ['payment before delivery (E01 guard, state rule)', (id) => run(c, id, 'confirm_payment', A.administrator), 'SO001'],
+    ['payment before delivery by Finance (out of scope)', (id) => run(c, id, 'confirm_payment', A.finance), 'SO003'],
+    ['reverse payment when none confirmed', (id) => run(c, id, 'reverse_payment', A.administrator, { reason: 'x' }), 'SO001'],
     ['reversal without reason', (id) => run(c, id, 'reverse_verification', A.sales_operations), 'SO004'],
     ['unknown command', (id) => run(c, id, 'teleport', A.administrator), 'SO003'],
     ['effective time in the future', (id) => run(c, id, 'register', A.sales_operations, { eff: '2999-01-01T00:00:00Z' }), 'SO004'],
@@ -80,9 +84,12 @@ describe('role authorisation parity (TS matrix == database)', () => {
     const id = await newOrder(c, A);
     const who: Record<string, string> = { administrator: A.administrator, sales_operations: A.sales_operations, sales: A.sales, warehouse: A.warehouse, finance: A.finance };
     for (const cmd of COMMANDS) for (const role of ROLES) {
-      const code = await errCode(run(c, id, cmd, who[role], { reason: 'r', payload: {} }));
+      let code = 'NO_ERROR', msg = '';
+      try { await run(c, id, cmd, who[role], { reason: 'r', payload: {} }); } catch (e) { code = (e as { code?: string }).code ?? 'NOCODE'; msg = (e as Error).message; }
       const allowed = COMMAND_ROLES[cmd].includes(role);
-      if (!allowed) expect(code, `${role}/${cmd}`).toBe('SO003'); else expect(code, `${role}/${cmd}`).not.toBe('SO003');
+      // role matrix: a disallowed role is always refused by role; an allowed role may still be refused by row scope or state, never by the role check
+      if (!allowed) { expect(code, `${role}/${cmd}`).toBe('SO003'); expect(msg).toMatch(/may not run/); }
+      else expect(msg, `${role}/${cmd}`).not.toMatch(/may not run/);
       // note: allowed calls may legitimately change state of this shared order; only authorisation is asserted
     }
   });
@@ -265,7 +272,7 @@ describe('corrections, department and delay reason', () => {
     expect((await c.query(`select responsible_department_id d from public.orders where id=$1`, [id])).rows[0].d).toBe(fin);
     expect(await errCode(run(c, id, 'reassign_department', A.sales_operations, { payload: { department_id: fin } }))).toBe('SO001');
     expect((await c.query(`select count(*)::int n from public.order_assignments where order_id=$1 and kind='department' and valid_to is null`, [id])).rows[0].n).toBe(1);
-    await run(c, id, 'set_delay_reason', A.warehouse, { reason: 'supplier delay' });
+    await run(c, id, 'set_delay_reason', A.sales_operations, { reason: 'supplier delay' });
     expect((await c.query(`select delay_reason from public.orders where id=$1`, [id])).rows[0].delay_reason).toBe('supplier delay');
   });
 });
@@ -304,7 +311,7 @@ describe('concurrency (two real connections)', () => {
     const id = await newOrder(c, A); await run(c, id, 'register', A.sales_operations);
     const v = (await snap(c, id)).o.row_version;
     const c1 = await connect(DB), c2 = await connect(DB);
-    const res = await Promise.allSettled([run(c1, id, 'set_delay_reason', A.sales_operations, { version: v, reason: 'A' }), run(c2, id, 'set_delay_reason', A.warehouse, { version: v, reason: 'B' })]);
+    const res = await Promise.allSettled([run(c1, id, 'set_delay_reason', A.sales_operations, { version: v, reason: 'A' }), run(c2, id, 'set_delay_reason', A.administrator, { version: v, reason: 'B' })]);
     await c1.end(); await c2.end();
     expect(res.filter((r) => r.status === 'fulfilled').length).toBe(1);
     expect(((res.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason as { code: string }).code).toBe('SO002');

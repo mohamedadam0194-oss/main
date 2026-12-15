@@ -99,3 +99,18 @@ export interface TransitionResult {
   order_id: string; command: string; order_status: string; warehouse_status: string | null; delivery_status: string;
   delivery_confirmation_status: string; payment_status: string; row_version: number; event_id: string; extra_event_ids: string[]; replayed: boolean;
 }
+
+/** Run one statement exactly as an API caller would: DB role anon/authenticated with a given auth.uid() and optional forged JWT claims. */
+export async function asApi(c: Client, dbRole: 'anon' | 'authenticated', uid: string | null, sql: string, params: unknown[] = [], claims?: object) {
+  await c.query('begin');
+  try {
+    await c.query(`set local role ${dbRole}`);
+    if (uid) await c.query(`select set_config('request.jwt.claim.sub', $1, true)`, [uid]);
+    if (claims) await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(claims)]);
+    const r = await c.query(sql, params as never[]);
+    return { rows: r.rows as Record<string, any>[], code: null as string | null, msg: '' }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  } catch (e) {
+    const err = e as { code?: string; message: string };
+    return { rows: [] as Record<string, any>[], code: err.code ?? 'ERR', msg: err.message }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  } finally { await c.query('rollback'); }
+}

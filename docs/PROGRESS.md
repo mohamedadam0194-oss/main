@@ -1,5 +1,16 @@
 # PROGRESS / HANDOFF
 
+## Session 4 — Part 04 (authentication and database permissions) — 2026-12-15
+**Part status:** database permissions coded and verified on local PostgreSQL 16; Next.js auth wiring coded and built, **no real Supabase login executed** (EA-01). Next: Part 05.
+**Changed paths:** supabase/migrations/…07_permissions.sql (new), …01/…02 (extensions moved to schema `extensions`), …06 (row-scope check `_so_in_scope`, NULL-safe; payment jsonb fix; completion fix); src/proxy.ts, src/lib/{auth/routes,supabase/*}.ts, src/server/{session,admin-users}.ts, src/app/{login,auth/signout,forbidden,(app)/layout,(app)/dashboard,(app)/admin/users}, src/app/page.tsx; scripts/check-bundle.ts, scripts/gen-db-types.ts (Relationships + Functions); tests/db/permissions.test.ts (65), tests/unit/auth-routes.test.ts (10), schema/transitions tests adapted; .env.example (names only); docs/db/PERMISSIONS.md, STATUS.md, REQUIREMENTS R04-01..05.
+**Database effects:** throwaway local DBs only. Supabase/Vercel untouched; nothing deployed.
+**Commands/outcomes:** `npm test` → 6 files, 161 tests passed (151 db+service, +10 auth unit), 0 failed, 0 skipped; `npm run typecheck`, `npm run lint` clean; `npm run build` succeeded; `npm run check:bundle` passed (13 client files) and a planted canary made it fail (negative control).
+**Defects found by tests and fixed:** (1) denied exports were not audited because the audit INSERT rolled back with the raising exception → function now returns allowed=false; (2) scope helper returned NULL for orders without department, which let unscoped actors reach the state check → now coalesces to false (out-of-scope = SO003, never leaks state); (3) view helper functions needed EXECUTE for authenticated; (4) extension functions were exposed in `public`.
+**Behaviour change to note:** Warehouse acting on an unregistered/out-of-scope order now gets SO003 instead of SO001 (tests updated, both cases covered).
+**Not verified / limits:** real Supabase Auth sign-in, cookie/JWT refresh, `getClaims` in proxy, PostgREST exposure of `*_api` views and `app_private`, Realtime exposure, service-role RPC calls from the admin action, first-administrator bootstrap (owner step in docs/db/PERMISSIONS.md). Field/row policies are OD-11 defaults, unconfirmed.
+**Unresolved:** EA-01; OD-11 (field visibility) and OD-04/05 confirmation.
+**Next:** Part 05 — six-page shell; first real Vercel deploy to sales-dashboard (needs env vars via settings, not chat).
+
 ## Session 3b — Part 03 (state machine and atomic updates) — 2026-12-15
 **Part status:** coded and verified on local PostgreSQL 16 (database layer + server-boundary unit tests). **Not exercised against Supabase** (EA-01). Next: Part 04.
 **Changed paths:** supabase/migrations/20261215000006_transition_service.sql (new: `transition_order`, `command_log`, lifecycle guard trigger, helpers; EXECUTE only for service_role); src/domain/transitions.ts (role/command matrix mirror); src/server/transition-service.ts (Zod + error mapping); tests/db/transitions.test.ts (43 tests), tests/unit/transition-service.test.ts (8), tests/db/helpers.ts, tests/db/schema.test.ts (adapted to guard); vitest.config.ts (alias); src/types/database.ts regenerated (24 relations); docs/db/STATE_MACHINE.md, docs/db/STATUS.md, docs/REQUIREMENTS.md (R03-01..07), docs/analysis/04 §4 evidence.

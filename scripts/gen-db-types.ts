@@ -26,11 +26,21 @@ async function main() {
   for (const [t, rs] of byTable) {
     const isView = rs[0].table_type === 'VIEW';
     const ty = (r: (typeof cols)[number]) => `${map[r.data_type] ?? 'unknown'}${r.is_nullable === 'YES' ? ' | null' : ''}`;
-    if (isView) { views.push(`      ${t}: { Row: { ${rs.map((r) => `${r.column_name}: ${ty(r)}`).join('; ')} } }`); continue; }
+    if (isView) { views.push(`      ${t}: { Row: { ${rs.map((r) => `${r.column_name}: ${ty(r)}`).join('; ')} }; Relationships: [] }`); continue; }
     const optional = (r: (typeof cols)[number]) => r.is_nullable === 'YES' || r.column_default !== null || r.identity_generation !== null || r.is_generated === 'ALWAYS';
-    out += `      ${t}: {\n        Row: { ${rs.map((r) => `${r.column_name}: ${ty(r)}`).join('; ')} }\n        Insert: { ${rs.map((r) => `${r.column_name}${optional(r) ? '?' : ''}: ${ty(r)}`).join('; ')} }\n        Update: { ${rs.map((r) => `${r.column_name}?: ${ty(r)}`).join('; ')} }\n      }\n`;
+    out += `      ${t}: {\n        Row: { ${rs.map((r) => `${r.column_name}: ${ty(r)}`).join('; ')} }\n        Insert: { ${rs.map((r) => `${r.column_name}${optional(r) ? '?' : ''}: ${ty(r)}`).join('; ')} }\n        Update: { ${rs.map((r) => `${r.column_name}?: ${ty(r)}`).join('; ')} }\n        Relationships: []\n      }\n`;
   }
-  out += `    }\n    Views: {\n${views.join('\n')}\n    }\n  }\n}\n`;
+  const fn = `    Functions: {
+      // Service-role-only RPCs (see supabase/migrations/…06 and …07). Args mirror the SQL signatures.
+      transition_order: { Args: { p_order_id: string; p_command: string; p_actor_id: string; p_idempotency_key: string; p_expected_version?: number; p_effective_at?: string; p_reason?: string; p_payload?: Json }; Returns: Json }
+      add_operational_note: { Args: { p_order: string; p_actor: string; p_body: string; p_visibility: string; p_idempotency_key: string }; Returns: Json }
+      admin_upsert_profile: { Args: { p_actor: string; p_user: string; p_full_name: string; p_role: string; p_department?: string; p_active?: boolean }; Returns: Json }
+      authorize_export: { Args: { p_actor: string; p_resource: string; p_format: string; p_filters: Json; p_row_count: number }; Returns: Json }
+    }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+`;
+  out += `    }\n    Views: {\n${views.join('\n')}\n    }\n${fn}  }\n}\n`;
   writeFileSync('src/types/database.ts', out);
   await dropDb(c, name);
   console.log(`wrote src/types/database.ts (${byTable.size} relations)`);

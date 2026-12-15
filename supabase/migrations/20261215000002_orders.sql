@@ -79,8 +79,8 @@ create index orders_phone_idx on public.orders (customer_phone);
 create index orders_created_by_idx on public.orders (created_by);
 create index orders_import_batch_idx on public.orders (import_batch_id) where import_batch_id is not null;
 create index orders_open_idx on public.orders (order_received_at) where order_status not in ('Completed','Cancelled') and archived_at is null;
-create index orders_customer_trgm on public.orders using gin (customer_name gin_trgm_ops);
-create index orders_number_trgm on public.orders using gin (order_number gin_trgm_ops);
+create index orders_customer_trgm on public.orders using gin (customer_name extensions.gin_trgm_ops);
+create index orders_number_trgm on public.orders using gin (order_number extensions.gin_trgm_ops);
 
 create or replace function public.tg_orders_guard() returns trigger language plpgsql as $$
 begin

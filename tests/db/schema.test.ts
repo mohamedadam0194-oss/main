@@ -16,7 +16,7 @@ const checkValues = async (table: string, col: string) => {
 };
 
 describe('fresh migration', () => {
-  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(6); });
+  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(7); });
   it('creates every required table', async () => {
     const need = ['orders','sales_representatives','profiles','delivery_confirmations','payment_confirmations','order_status_history','order_stage_events','operational_notes','activity_logs','departments','sla_settings','import_batches','import_errors','order_assignments','payments','order_stage_snapshots','app_settings','business_calendars'];
     const r = await c.query(`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE'`);
@@ -185,8 +185,13 @@ describe('secure by default', () => {
     expect(r.rows).toEqual([]);
   });
   it('grants nothing to anon/authenticated on tables, views or sequences', async () => {
-    const r = await c.query(`select grantee, table_name from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')`);
-    expect(r.rows).toEqual([]);
+    // Part 04: anon gets nothing; authenticated may only SELECT the *_api views and non-sensitive reference tables.
+    const r = await c.query(`select grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')`);
+    expect(r.rows.filter((x) => x.grantee === 'anon')).toEqual([]);
+    const auth = r.rows.filter((x) => x.grantee === 'authenticated');
+    expect(auth.every((x) => x.privilege_type === 'SELECT')).toBe(true);
+    const refs = ['departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings'];
+    for (const x of auth) expect(x.table_name.endsWith('_api') || refs.includes(x.table_name)).toBe(true);
     const s = await c.query(`select has_sequence_privilege('authenticated','public.order_number_seq','USAGE') u`);
     expect(s.rows[0].u).toBe(false);
   });

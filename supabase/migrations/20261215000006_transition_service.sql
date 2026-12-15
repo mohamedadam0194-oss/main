@@ -114,6 +114,23 @@ create or replace function public._so_has_valid(p_order uuid, p_type text) retur
   select exists (select 1 from public.v_current_valid_events where order_id = p_order and event_type = p_type);
 $$;
 
+
+-- Row scope (Part 04): which orders a role may act on. Authorisation by role is checked first, then scope.
+create or replace function public._so_in_scope(p_actor uuid, p_role text, p_order public.orders, p_command text) returns boolean language sql stable as $$
+  select coalesce(case
+    when p_role in ('administrator','sales_operations') then true
+    when p_role = 'warehouse' then
+      case when p_command = 'warehouse_receive' then true
+           when p_command in ('start_preparation','complete_preparation','mark_ready','record_handover','record_delivery','set_delay_reason') then
+             (p_order.responsible_department_id = (select id from public.departments where code = 'warehouse')
+              or exists (select 1 from public.order_assignments a where a.order_id = p_order.id and a.kind = 'user' and a.user_id = p_actor and a.valid_to is null))
+           else false end
+    when p_role = 'finance' then p_command in ('confirm_payment','reverse_payment')
+         and (p_order.delivery_status = 'Delivered' or exists (select 1 from public.payment_confirmations pc where pc.order_id = p_order.id))
+    when p_role = 'sales' then p_command = 'cancel'          -- ownership + New-only enforced inside the function
+    else false end, false);   -- NULL (e.g. order without department) must mean "not in scope", never "allowed"
+$$;
+
 -- ---------- the transition service ----------
 create or replace function public.transition_order(
   p_order_id uuid, p_command text, p_actor_id uuid, p_idempotency_key text,
@@ -137,6 +154,10 @@ begin
 
   select * into o from public.orders where id = p_order_id for update;      -- serialises all writers of this order
   if not found then perform public._so_fail('SO004', 'order not found'); end if;
+
+  if public._so_in_scope(p_actor_id, v_role, o, p_command) is not true then
+    perform public._so_fail('SO003', format('forbidden: order is outside the scope of role %s for %s', v_role, p_command));
+  end if;
 
   select * into cl from public.command_log where idempotency_key = p_idempotency_key;
   if found then
@@ -371,6 +392,7 @@ revoke all on function public._so_stage_close(uuid,text,uuid,timestamptz,text) f
 revoke all on function public._so_stage_reopen(uuid,text,uuid,timestamptz,uuid) from public, anon, authenticated;
 revoke all on function public._so_fail(text,text) from public, anon, authenticated;
 revoke all on function public._so_allowed(text,text) from public, anon, authenticated;
+revoke all on function public._so_in_scope(uuid,text,public.orders,text) from public, anon, authenticated;
 revoke all on function public._so_last_milestone(uuid) from public, anon, authenticated;
 revoke all on function public._so_has_valid(uuid,text) from public, anon, authenticated;
 grant execute on function public.transition_order(uuid, text, uuid, text, integer, timestamptz, text, jsonb) to service_role;
