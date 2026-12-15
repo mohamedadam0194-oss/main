@@ -12,6 +12,7 @@ import { DataTable } from '@/components/table/data-table';
 import { Toolbar } from '@/components/table/toolbar';
 import { parseListQuery } from '@/lib/list-query';
 import { columnsFor } from '@/server/orders-list';
+import { OrderForm } from '@/components/orders/order-form';
 
 vi.mock('server-only', () => ({}));
 
@@ -78,5 +79,25 @@ describe('table and toolbar', () => {
     expect(columnsFor('finance').map((c) => c.key)).not.toContain('customer_phone');
     expect(columnsFor('warehouse').map((c) => c.key)).not.toContain('order_amount');
     expect(columnsFor('administrator').map((c) => c.key)).toContain('order_amount');
+  });
+});
+
+describe('order form', () => {
+  const props = { action: async () => ({}), reps: [{ id: 'r1', name: 'Rep One' }], defaults: { receivedAt: '2026-06-01T09:00' }, hidden: {}, cancelHref: '/orders',
+    protectedStatuses: { order: 'New', warehouse: null, delivery: 'Not Delivered', confirmation: 'Pending Confirmation', payment: 'Pending', department: null } };
+  it('marks required fields, shows protected statuses as read-only text (no inputs for them)', () => {
+    const h = html(<OrderForm mode="create" canRegister {...props} />);
+    for (const n of ['repId', 'customerName', 'customerPhone', 'receivedAt', 'description']) expect(h).toMatch(new RegExp(`name="${n}"[^>]*required|required[^>]*name="${n}"`));
+    expect(h).toContain('Protected statuses'); expect(h).toContain('Pending Confirmation'); expect(h).toContain('Assigned when the warehouse receives the order');
+    for (const n of ['order_status', 'warehouse_status', 'delivery_status', 'payment_status', 'orderStatus', 'paymentStatus']) expect(h).not.toContain(`name="${n}"`);
+    expect(h).toContain('name="key"'); expect(h).not.toContain('Possible duplicate');
+  });
+  it('the Register-now option exists only for roles that may register', () => {
+    expect(html(<OrderForm mode="create" canRegister {...props} />)).toContain('name="register"');
+    expect(html(<OrderForm mode="create" canRegister={false} {...props} />)).not.toContain('name="register"');
+  });
+  it('edit mode asks for a reason and carries the version', () => {
+    const h = html(<OrderForm mode="edit" canRegister={false} {...props} hidden={{ orderId: 'o1', version: '3' }} />);
+    expect(h).toContain('Reason for change'); expect(h).toContain('name="version" value="3"'); expect(h).toContain('Save changes');
   });
 });

@@ -13,13 +13,14 @@ export const ORDER_COLUMNS: ColumnDef[] = [
   { key: 'customer_phone', label: 'Phone', defaultVisible: false },
   { key: 'sales_representative_name', label: 'Sales rep' },
   { key: 'order_received_at', label: 'Received', sortable: true },
-  { key: 'expected_collection_at', label: 'Expected collection', sortable: true, defaultVisible: false },
+  { key: 'expected_collection_at', label: 'Expected collection', sortable: true },
   { key: 'order_status', label: 'Order status', sortable: true },
   { key: 'warehouse_status', label: 'Warehouse' },
   { key: 'delivery_status', label: 'Delivery' },
   { key: 'delivery_confirmation_status', label: 'Delivery confirmation' },
   { key: 'payment_status', label: 'Payment' },
   { key: 'responsible_department_name', label: 'Department' },
+  { key: 'sla_status', label: 'SLA status', virtual: true },
   { key: 'order_amount', label: 'Amount', sortable: true, defaultVisible: false },
   { key: 'updated_at', label: 'Last update', sortable: true },
 ];
@@ -32,11 +33,13 @@ export interface OrderRow { id: string; [k: string]: unknown }
 export interface OrderList { rows: OrderRow[]; total: number; error: boolean }
 
 export async function listOrders(db: SupabaseClient<Database>, q: ListQuery, scope: Scope, statusColumn: string): Promise<OrderList> {
-  const cols = Array.from(new Set(['id', 'row_version', 'order_status', ...q.columns]));
+  const cols = Array.from(new Set(['id', 'row_version', 'order_status', ...q.columns.filter((k) => !ORDER_COLUMNS.find((c) => c.key === k)?.virtual)]));
   let query = db.from('orders_api').select(cols.join(','), { count: 'exact' });
   if (scope === 'delivered') query = query.eq('delivery_status', 'Delivered');
   if (scope === 'pending') query = query.in('order_status', [...OPEN_STATES]);
   if (q.status) query = query.eq(statusColumn, q.status);
+  if (q.rep) query = query.eq('sales_representative_id', q.rep);
+  if (q.dept) query = query.eq('responsible_department_id', q.dept);
   if (q.q) {
     const t = safeSearchTerm(q.q);
     if (t) query = query.or(`order_number.ilike.%${t}%,customer_name.ilike.%${t}%,order_description.ilike.%${t}%`);

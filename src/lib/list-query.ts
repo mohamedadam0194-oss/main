@@ -3,7 +3,7 @@ import { DATE_PRESETS, presetRange, customRange, type DateRange } from './date-p
 
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 
-export interface ColumnDef { key: string; label: string; sortable?: boolean; defaultVisible?: boolean }
+export interface ColumnDef { key: string; label: string; sortable?: boolean; defaultVisible?: boolean; virtual?: boolean }
 
 const emptyToUndef = (v: unknown) => (v === '' ? undefined : v);
 const raw = z.object({
@@ -13,6 +13,8 @@ const raw = z.object({
   sort: z.preprocess(emptyToUndef, z.string().max(40).optional()),
   dir: z.preprocess(emptyToUndef, z.enum(['asc', 'desc']).catch('desc')).default('desc'),
   status: z.preprocess(emptyToUndef, z.string().max(40).optional()),
+  rep: z.preprocess(emptyToUndef, z.string().uuid().optional().catch(undefined)),
+  dept: z.preprocess(emptyToUndef, z.string().uuid().optional().catch(undefined)),
   range: z.preprocess(emptyToUndef, z.enum(DATE_PRESETS).optional().catch(undefined)),
   from: z.preprocess(emptyToUndef, z.string().max(10).optional()),
   to: z.preprocess(emptyToUndef, z.string().max(10).optional()),
@@ -21,7 +23,7 @@ const raw = z.object({
 export type RawParams = Record<string, string | string[] | undefined>;
 
 export interface ListQuery {
-  q?: string; page: number; size: number; sort: string; dir: 'asc' | 'desc'; status?: string;
+  q?: string; page: number; size: number; sort: string; dir: 'asc' | 'desc'; status?: string; rep?: string; dept?: string;
   range?: (typeof DATE_PRESETS)[number]; from?: string; to?: string; columns: string[]; dateRange: DateRange | null; rangeError?: string;
 }
 
@@ -39,7 +41,7 @@ export function parseListQuery(params: RawParams, columns: ColumnDef[], opts: { 
   if (r.range === 'custom') { dateRange = customRange(r.from ?? '', r.to ?? ''); if (!dateRange) rangeError = 'Enter a valid start and end date (start must not be after end).'; }
   else if (r.range) dateRange = presetRange(r.range, opts.now);
   const status = r.status && (!opts.statusValues || opts.statusValues.includes(r.status)) ? r.status : undefined;
-  return { q: r.q, page: r.page, size: r.size, sort, dir: r.dir, status, range: r.range, from: r.from, to: r.to, columns: columns.map((c) => c.key).filter((k) => visible.includes(k)), dateRange, rangeError };
+  return { q: r.q, page: r.page, size: r.size, sort, dir: r.dir, status, rep: r.rep, dept: r.dept, range: r.range, from: r.from, to: r.to, columns: columns.map((c) => c.key).filter((k) => visible.includes(k)), dateRange, rangeError };
 }
 
 /** PostgREST `or`/`ilike` filter values must not contain syntax characters. Strip them rather than escape (search is best-effort text). */

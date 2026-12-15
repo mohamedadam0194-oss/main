@@ -3,8 +3,9 @@ import { DATE_PRESETS, PRESET_LABELS } from '@/lib/date-presets';
 import { PAGE_SIZES, type ColumnDef, type ListQuery } from '@/lib/list-query';
 
 /** Plain GET form: filters live in the URL (shareable, survives drill-down and Back). Submitting resets to page 1. */
-export function Toolbar({ base, query, columns, statusLabel, statusValues }: {
-  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel: string; statusValues: readonly string[];
+export interface Option { id: string; name: string }
+export function Toolbar({ base, query, columns, statusLabel, statusValues, reps, depts }: {
+  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel: string; statusValues: readonly string[]; reps?: Option[]; depts?: Option[];
 }) {
   const input = 'rounded border border-gray-400 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
   return (
@@ -18,6 +19,14 @@ export function Toolbar({ base, query, columns, statusLabel, statusValues }: {
             <option value="">All</option>{statusValues.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
+        {reps && reps.length > 0 && (
+          <label className="flex flex-col gap-1 text-xs font-medium">Sales rep
+            <select name="rep" defaultValue={query.rep ?? ''} className={input}><option value="">All</option>{reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+          </label>)}
+        {depts && depts.length > 0 && (
+          <label className="flex flex-col gap-1 text-xs font-medium">Department
+            <select name="dept" defaultValue={query.dept ?? ''} className={input}><option value="">All</option>{depts.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+          </label>)}
         <label className="flex flex-col gap-1 text-xs font-medium">Received date
           <select name="range" defaultValue={query.range ?? ''} className={input}>
             <option value="">Any time</option>{DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}

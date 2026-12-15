@@ -21,6 +21,8 @@ Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe te
 | OD-15 | Retire legacy `index.html`? | keep until parity sign-off | P02 |
 | OD-16 | UI language/direction | English LTR with i18n structure (existing app is Arabic RTL) | P05 |
 | OD-17 | Denominator cohort: “delivered by cutoff” vs “ever delivered” | by cutoff (point-in-time), alternative selectable | KPI-04–06 |
+| OD-19 | Duplicate handling at creation | Confirmed = same external source+reference: never created, cannot be overridden. Suspected = same normalised phone digits + customer name + received day (Cairo) + description, excluding cancelled orders: blocked unless the user ticks “different order” and gives a reason (recorded as duplicate_overridden with the matches). Sales are told a match exists but not given other owners’ order numbers | P06 |
+| OD-20 | Who may create/edit | Create: administrator, sales_operations (can register in the same step), sales (own rep only, unregistered submission). Edit: admin always (reason required for completed/cancelled); sales_ops until completed/cancelled; sales own order only while New and unregistered; reassigning the rep needs a reason and is not available to Sales | P06 |
 | OD-18 | Order types (needed for SLA applicability): list of types, or none | `orders.order_type` nullable free text; SLA rule with NULL type applies to all | P09 |
 
 ## Safe technical choices (made)

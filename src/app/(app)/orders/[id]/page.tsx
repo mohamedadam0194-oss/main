@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getSessionProfile } from '@/server/session';
 import { safeBack } from '@/lib/auth/routes';
 import { availableActions } from '@/domain/available-commands';
+import { canEditOrder } from '@/domain/edit-rules';
 import { EVENT_LABELS } from '@/domain/event-labels';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ErrorState, PageHeader, TableSkeleton, EmptyState } from '@/components/ui/states';
@@ -46,7 +47,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   return (
     <>
       <p className="mb-2 text-sm"><Link href={back} prefetch={false} className="text-blue-800 underline">← Back to list</Link></p>
-      <PageHeader title={`Order ${order.order_number}`} />
+      <PageHeader title={`Order ${order.order_number}`}>
+        {canEditOrder(me.role, order) && <Link href={`/orders/${id}/edit`} prefetch={false} className="rounded border border-blue-800 px-3 py-1.5 text-sm font-medium text-blue-900">Edit order</Link>}
+      </PageHeader>
       <section aria-labelledby="st" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
         <h2 id="st" className="mb-3 font-semibold">Statuses</h2>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-5">

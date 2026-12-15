@@ -8,7 +8,7 @@ export const PRESET_LABELS: Record<DatePreset, string> = {
 };
 
 /** Offset (ms) of `tz` from UTC at instant `t`. */
-function offsetAt(t: number, tz: string): number {
+export function offsetAt(t: number, tz: string): number {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
     .formatToParts(new Date(t)).filter((x) => x.type !== 'literal').map((x) => [x.type, Number(x.value)]));
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(t / 1000) * 1000;
@@ -52,4 +52,24 @@ export function customRange(from: string, to: string, tz = BUSINESS_TZ): DateRan
   if (!valid(a) || !valid(b)) return null;
   const r = { from: zonedMidnight(+a[1], +a[2], +a[3], tz), to: zonedMidnight(+b[1], +b[2], +b[3] + 1, tz) };
   return r.from < r.to ? r : null;
+}
+
+/** Value of an <input type="datetime-local"> ('YYYY-MM-DDTHH:mm', business timezone) -> UTC ISO string. Null if malformed or not a real time. */
+export function localInputToIso(v: string, tz = BUSINESS_TZ): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(v);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const probe = new Date(guess);
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() !== mo - 1 || probe.getUTCDate() !== d || h > 23 || mi > 59) return null;
+  let t = guess - offsetAt(guess, tz);
+  t = guess - offsetAt(t, tz);
+  return new Date(t).toISOString();
+}
+/** UTC ISO -> value for <input type="datetime-local"> in the business timezone ('' when empty). */
+export function isoToLocalInput(iso: string | null | undefined, tz = BUSINESS_TZ): string {
+  if (!iso) return '';
+  const x = new Date(iso); if (Number.isNaN(x.getTime())) return '';
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(x).filter((q) => q.type !== 'literal').map((q) => [q.type, q.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }

@@ -78,11 +78,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P06 Registration/management (Stage 4; sec 3,8,13)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R06-01 | Order form (all fields incl. optional amount; protected statuses as controlled values) | src/app/orders | F01 F03 | PLANNED |  |
-| R06-02 | Table columns: id, customer, rep, dates, 4 statuses, dept, SLA, last update | src/app/orders | F10 | PLANNED |  |
-| R06-03 | Create/edit/detail/timeline/history/notes/search/filters | src | F03 | PLANNED |  |
-| R06-04 | Duplicate rules incl. concurrent submissions; suspected vs confirmed | SQL + domain | F02 | PLANNED |  |
-| R06-05 | Client + server validation; creator/time recorded | Zod | invalid date tests | PLANNED |  |
+| R06-01 | Order form (all fields incl. optional amount; protected statuses as controlled values) | src/components/orders/order-form.tsx, orders/new | render tests (required fields, protected statuses read-only, no status inputs), DB tests (no status params) | CODED-UNVERIFIED in a browser/against Supabase; DB function VERIFIED (local PG16) | warehouse/delivery/confirmation/payment/department shown read-only |
+| R06-02 | Table columns: id, customer, rep, dates, 4 statuses, dept, SLA, last update | src/server/orders-list.ts | render + parsing tests | CODED-UNVERIFIED against real data; SLA column shows "Not configured" until P09 (no invented SLA) | rep/department/status/date filters added |
+| R06-03 | Create/edit/detail/timeline/history/notes/search/filters | create_order/update_order, orders/new, orders/[id]/edit | 52+ DB tests: create, edit, version conflicts, history order, search + reopen from a NEW connection, scoped reads | VERIFIED at database level (local PG16); UI NOT exercised signed-in | import/export links PENDING (P10) |
+| R06-04 | Duplicate rules incl. concurrent submissions; suspected vs confirmed | migration …08 (fingerprint, advisory locks, unique index) | tests: confirmed (ext ref, also via unique index), suspected normalisation, override+reason, cross-owner masking, 3 race scenarios x5 rounds | VERIFIED (local PG16) | rules are OD-19 defaults, owner-unconfirmed |
+| R06-05 | Client + server validation; creator/time recorded | src/lib/order-input.ts (shared Zod), _so_validate_order | 12 invalid-input DB cases, 30+ schema unit cases, creator/time asserted | VERIFIED (schema + DB); client-side blocking in a browser NOT exercised | dates entered in Cairo time |
 
 ### P07 Warehouse/pending (Stage 4; sec 5,8,13,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

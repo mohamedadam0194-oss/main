@@ -19,6 +19,7 @@ const CELLS: Record<string, Cell> = {
   order_status: badge('order_status'), warehouse_status: badge('warehouse_status'), delivery_status: badge('delivery_status'),
   delivery_confirmation_status: badge('delivery_confirmation_status'), payment_status: badge('payment_status'),
   order_received_at: (r) => formatDateTime(r.order_received_at as string), expected_collection_at: (r) => formatDateTime(r.expected_collection_at as string),
+  sla_status: () => <span className="text-gray-600" title="SLA targets are configured in Part 09">Not configured</span>,
   updated_at: (r) => formatDateTime(r.updated_at as string), order_amount: (r) => formatMoney(r.order_amount as string),
 };
 
@@ -30,13 +31,17 @@ async function Content({ base, scope, searchParams, emptyText, extra }: { base: 
   const query = parseListQuery(params, columns, { defaultSort: 'updated_at', statusValues: ORDER_STATUSES });
   const retry = hrefWith(base, params, {});
   const db = await createClient();
-  const res = await listOrders(db, query, scope, 'order_status');
-  const filtered = Boolean(query.q || query.status || query.dateRange);
+  const [res, repsRes, deptsRes] = await Promise.all([
+    listOrders(db, query, scope, 'order_status'),
+    db.from('sales_representatives').select('id, name').order('name'),
+    db.from('departments').select('id, name').order('name'),
+  ]);
+  const filtered = Boolean(query.q || query.status || query.rep || query.dept || query.dateRange);
   const statusValues = scope === 'pending' ? OPEN_STATES : ORDER_STATUSES;
   return (
     <>
       {extra}
-      <Toolbar base={base} query={query} columns={columns} statusLabel="Order status" statusValues={statusValues} />
+      <Toolbar base={base} query={query} columns={columns} statusLabel="Order status" statusValues={statusValues} reps={repsRes.data ?? []} depts={deptsRes.data ?? []} />
       {res.error ? <ErrorState title="Orders could not be loaded" retryHref={retry} />
         : res.rows.length === 0 ? <EmptyState title={filtered ? 'No orders match these filters' : emptyText}>{filtered ? 'Try widening the date range or clearing the search.' : undefined}</EmptyState>
         : <DataTable base={base} params={params} columns={columns} query={query} rows={res.rows} total={res.total} cells={CELLS}
