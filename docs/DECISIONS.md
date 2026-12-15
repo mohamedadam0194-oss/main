@@ -21,6 +21,7 @@ Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe te
 | OD-15 | Retire legacy `index.html`? | keep until parity sign-off | P02 |
 | OD-16 | UI language/direction | English LTR with i18n structure (existing app is Arabic RTL) | P05 |
 | OD-17 | Denominator cohort: “delivered by cutoff” vs “ever delivered” | by cutoff (point-in-time), alternative selectable | KPI-04–06 |
+| OD-18 | Order types (needed for SLA applicability): list of types, or none | `orders.order_type` nullable free text; SLA rule with NULL type applies to all | P09 |
 
 ## Safe technical choices (made)
 ST-01 Stack per Part 00 (Next.js App Router, strict TS, Tailwind, Supabase, Zod, Recharts, SheetJS-compatible/ExcelJS, PapaParse, Vitest, Playwright).
@@ -44,3 +45,7 @@ ST-08 Local SQL tests on PostgreSQL 16 for constraints/migrations; RLS/Auth/Real
 
 ## Optional improvements (not committed)
 OP-01 Arabic/RTL UI. OP-02 Email/WhatsApp notifications on delay. OP-03 Barcode scan at handover. OP-04 Scheduled report email. OP-05 Delivery proof photo/signature. OP-06 Customer master table.
+
+ST-09 (Part 02) Migrations are forward-only, versioned by timestamp; status/event vocabularies stored as text+CHECK and mirrored in src/domain/status.ts (test enforces equality). NULL-safe CHECKs via coalesce. No ON DELETE CASCADE. SLA versions immutable (new row per change).
+ST-10 Vercel team `riwaq-smart` project `sales-dashboard` (prj_Zl4GOXb4Wo9dNJaOq0ePDURRco0y) chosen by owner as the preprod app project (EA-03 partially resolved); production project still to be decided.
+ST-11 Legacy single-file app moved to legacy/index.html (git mv, history kept); not retired.

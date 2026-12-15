@@ -36,14 +36,14 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P02 Schema/migrations (Stage 2; sec 3,7,8,9,12)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R02-01 | Tables: orders, sales_representatives, profiles, delivery_confirmations, payment_confirmations, order_status_history, order_stage_events, operational_notes, activity_logs, departments, sla_settings, import_batches, import_errors | supabase/migrations/* | fresh+upgrade migration run | PLANNED | needs preprod Supabase |
-| R02-02 | Extra tables: assignments, payments, config history, stage snapshots, import refs | supabase/migrations/* | same | PLANNED | needs preprod Supabase |
-| R02-03 | orders columns incl. generated unique order_number, phone as text, optional amount, currency | migration | uniqueness test | PLANNED | needs preprod Supabase |
-| R02-04 | External reference separate from generated ID | migration | uniqueness test | PLANNED | needs preprod Supabase |
-| R02-05 | Events for all lifecycle/reversal/cancel/reassign/correction types with effective+recorded time | migration + event dictionary | timestamp preservation test | PLANNED | needs preprod Supabase |
-| R02-06 | Indexes (search, refs, dates, statuses, departments, rep IDs); views without duplicated facts | migration | query plans | PLANNED | needs preprod Supabase |
-| R02-07 | Secure new tables from creation (RLS enabled) | migration | RLS-on check | PLANNED | needs preprod Supabase |
-| R02-08 | Generated TS DB types; ER diagram; migration list; applied vs written status | src/types/database.ts, docs/db/ | tsc | PLANNED | needs preprod Supabase |
+| R02-01 | Tables: orders, sales_representatives, profiles, delivery_confirmations, payment_confirmations, order_status_history, order_stage_events, operational_notes, activity_logs, departments, sla_settings, import_batches, import_errors | supabase/migrations/* | fresh+upgrade migration run | VERIFIED (local PG16; not on Supabase) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-02 | Extra tables: assignments, payments, config history, stage snapshots, import refs | supabase/migrations/* | same | VERIFIED (local PG16; not on Supabase) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-03 | orders columns incl. generated unique order_number, phone as text, optional amount, currency | migration | uniqueness test | VERIFIED (local PG16; not on Supabase) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-04 | External reference separate from generated ID | migration | uniqueness test | VERIFIED (local PG16; not on Supabase) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-05 | Events for all lifecycle/reversal/cancel/reassign/correction types with effective+recorded time | migration + event dictionary | timestamp preservation test | VERIFIED (local PG16; not on Supabase) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-06 | Indexes (search, refs, dates, statuses, departments, rep IDs); views without duplicated facts | migration | query plans | CODED/UNVERIFIED (indexes exist; query plans/perf in P22) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-07 | Secure new tables from creation (RLS enabled) | migration | RLS-on check | VERIFIED (local: RLS enabled+forced, no grants; role behaviour in P04) | applying to Supabase preprod BLOCKED (EA-01) |
+| R02-08 | Generated TS DB types; ER diagram; migration list; applied vs written status | src/types/database.ts, docs/db/ | tsc | VERIFIED (types generated from local PG, tsc passes; ER+status docs written) | applying to Supabase preprod BLOCKED (EA-01) |
 
 ### P03 State machine (Stage 2; sec 4,5,8,9)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

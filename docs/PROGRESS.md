@@ -1,5 +1,15 @@
 # PROGRESS / HANDOFF
 
+## Session 3 — Part 02 (relational schema and migrations) — 2026-12-15
+**Branch:** claude/tender-keller-i18wq5. **Part status:** written + verified on local PostgreSQL 16 only; **NOT applied to Supabase** (no access, EA-01).
+**Changed paths:** supabase/migrations/20261215000001..05_*.sql (5 migrations); src/domain/status.ts; src/types/database.ts (generated, 23 relations); scripts/gen-db-types.ts; tests/db/{helpers,schema.test,upgrade.test}.ts, tests/db/stub_supabase.sql; docs/db/ER.md, docs/db/STATUS.md; Next.js 16 scaffold (package.json, src/app, tsconfig strict, eslint, tailwind); index.html moved to legacy/index.html (git mv). Docs: REQUIREMENTS (R02-01..08), DECISIONS (OD-18, ST-09..11).
+**Database effects:** only throwaway local test databases (created and dropped by tests). Supabase preprod/production untouched. Vercel project sales-dashboard only read (no deployments, no env vars, no changes).
+**Commands/outcomes:** `npm test` → 2 files, 31 tests passed, 0 failed, 0 skipped (fresh migration, upgrade 1-3→4-5 with data/timestamp preservation, uniqueness, invalid FKs, contradictory status combinations, append-only events, RLS enabled/forced, no anon/authenticated grants, TS vocab == DB CHECKs). `npm run typecheck` clean; `npm run lint` clean; `npm run build` succeeded (default template page only).
+**Defects found and fixed this part (by the tests):** (1) CHECK evaluating to NULL let `Preparing` with NULL warehouse_status through → check wrapped in coalesce(...,false); (2) TRUNCATE not blocked on leaf append-only tables → statement triggers added in migration 5.
+**Not tested / limits:** Supabase Auth, real RLS policies (none yet; deny-by-default), Realtime, PostgREST exposure, query plans/perf (P22), migration on Supabase (blocked). Stub `auth.users` only emulates the table.
+**Unresolved:** EA-01 (Supabase preprod credentials via secure env settings), OD-01..18 defaults in force, OD-18 order types. Vercel: project chosen (sales-dashboard) but not Git-linked and not deployed; first meaningful deploy planned after Part 05 shell (default template is not deployed).
+**Next:** Part 03 — State machine and atomic updates (R03-01). Can proceed on local PG16 (transition SQL function + concurrency/failure tests); Supabase-specific verification stays blocked.
+
 ## Session 2 — Part 01 (business analysis & architecture) — 2026-12-11
 **Mode:** single part. Parts 01–24 text received; only Part 01 executed. No application code written (per Part 01).
 **Changed paths (docs only):** docs/REQUIREMENTS.md (rewritten as ledger, 79 rows), docs/DECISIONS.md (rewritten: OD-01..17, ST-01..08, EA-01..06, OP-01..06), docs/analysis/01-business-rules.md, 02-architecture.md, 03-kpi-dictionary.md, 04-roadmap-acceptance-glossary.md. `index.html` untouched.
