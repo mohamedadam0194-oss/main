@@ -48,13 +48,13 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P03 State machine (Stage 2; sec 4,5,8,9)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R03-01 | Five independent status domains with allowed-combination CHECKs | migration+src/domain/state | unit+DB test | PLANNED | needs preprod Supabase |
-| R03-02 | Single transition service (transactional RPC); invalid direct writes blocked | SQL fn + server action | invalid-skip tests | PLANNED | needs preprod Supabase |
-| R03-03 | Completion derived; recalculated on confirm/reverse; delivery≠payment | SQL fn | F08,F09,E01,E02 | PLANNED | needs preprod Supabase |
-| R03-04 | Reopen preserves completion events | SQL fn | E03,E04 | PLANNED | needs preprod Supabase |
-| R03-05 | Cancellation rules and exceptional corrections | SQL fn | E05 | PLANNED | needs preprod Supabase |
-| R03-06 | Row lock/version/idempotency; state+event+audit+snapshot in one tx | SQL fn | E07,E13, repeat requests | PLANNED | needs preprod Supabase |
-| R03-07 | Clear rejection errors | server boundary | E11 | PLANNED | needs preprod Supabase |
+| R03-01 | Five independent status domains with allowed-combination CHECKs | migration+src/domain/state | unit+DB test | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-02 | Single transition service (transactional RPC); invalid direct writes blocked | SQL fn + server action | invalid-skip tests | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-03 | Completion derived; recalculated on confirm/reverse; delivery≠payment | SQL fn | F08,F09,E01,E02 | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-04 | Reopen preserves completion events | SQL fn | E03,E04 | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-05 | Cancellation rules and exceptional corrections | SQL fn | E05 | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-06 | Row lock/version/idempotency; state+event+audit+snapshot in one tx | SQL fn | E07,E13, repeat requests | VERIFIED (local PG16) | not exercised via Supabase RPC (EA-01) |
+| R03-07 | Clear rejection errors | server boundary | E11 | VERIFIED (local PG16 + unit) | not exercised via Supabase RPC (EA-01) |
 
 ### P04 Auth/permissions (Stage 2; sec 9,11,12)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

@@ -30,6 +30,11 @@ export interface Database {
         Insert: { calendar_id: string; weekday: number; start_time: string; end_time: string }
         Update: { calendar_id?: string; weekday?: number; start_time?: string; end_time?: string }
       }
+      command_log: {
+        Row: { idempotency_key: string; order_id: string; command: string; actor_id: string; result: Json; created_at: string }
+        Insert: { idempotency_key: string; order_id: string; command: string; actor_id: string; result: Json; created_at?: string }
+        Update: { idempotency_key?: string; order_id?: string; command?: string; actor_id?: string; result?: Json; created_at?: string }
+      }
       delivery_confirmations: {
         Row: { id: string; order_id: string; action: string; actor_id: string; at: string; reason: string | null; event_id: string }
         Insert: { id?: string; order_id: string; action: string; actor_id: string; at?: string; reason?: string | null; event_id: string }

@@ -6,4 +6,5 @@
 | 3 | 20261215000003_events_confirmations.sql | yes | yes | NO | no |
 | 4 | 20261215000004_sla_imports.sql | yes | yes | NO | no |
 | 5 | 20261215000005_views.sql | yes | yes | NO | no |
+| 6 | 20261215000006_transition_service.sql | yes | yes | NO | no |
 Local test harness uses a stub of `auth.users`/roles (tests/db/stub_supabase.sql): constraint, trigger, index and grant behaviour is real PostgreSQL; **Supabase Auth, RLS policy behaviour, Realtime and PostgREST exposure are not tested**. Run: `npm run test:db` (needs local Postgres + `TEST_DATABASE_URL`, default `postgres://tester:tester@localhost:5432/postgres`, a throwaway local role). Regenerate types: `npm run gen:types` (output from local PG; replace with `supabase gen types` on preprod).

@@ -91,3 +91,18 @@ Each E-case must assert DB integrity **and** immutable history.
 - **Cohort** the fixed eligible set used on both sides of a rate. **Throughput** events in period regardless of cohort. **As-of** state at a cutoff. **N/A** unreliable/undefined; **zero** a valid count of none; **empty** no rows.
 - **Idempotency key** client token making retries safe. **Row version** optimistic-lock counter. **RLS** Postgres row-level security.
 - **Preprod** nonproduction Supabase/Vercel; **production** release environment kept separate.
+
+## 4. Acceptance evidence so far (updated Part 03; local PostgreSQL 16, database layer only — UI/Supabase/E2E not yet exercised)
+| ID | State | Evidence |
+|---|---|---|
+| F02 | partial | order_number uniqueness (tests/db/schema.test.ts); UI part pending (P06) |
+| F04 | DB layer verified | transitions.test.ts "valid edges", "invalid transitions" |
+| F08, F09 | DB layer verified | "both confirmation orders", completion only with delivered + both confirmations |
+| E01, E02 | DB layer verified (payment-before-delivery rejected; both orders complete once) | transitions.test.ts |
+| E03, E04 | DB layer verified (history preserved, opposite field unchanged, re-completion) | transitions.test.ts |
+| E05 | DB layer verified | cancellation during preparation |
+| E07 | DB layer verified (lost update, concurrent writers) | concurrency tests |
+| E09, E10 | function-level role denial verified; RLS/API-level denial pending P04 | role parity test |
+| E11 | verified | invalid transitions |
+| E13 | verified | injected failure rolls back state, events, history, snapshots, command log |
+All other F/E/D items remain PLANNED. F19 pending until P23.

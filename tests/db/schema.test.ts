@@ -16,7 +16,7 @@ const checkValues = async (table: string, col: string) => {
 };
 
 describe('fresh migration', () => {
-  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(5); });
+  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(6); });
   it('creates every required table', async () => {
     const need = ['orders','sales_representatives','profiles','delivery_confirmations','payment_confirmations','order_status_history','order_stage_events','operational_notes','activity_logs','departments','sla_settings','import_batches','import_errors','order_assignments','payments','order_stage_snapshots','app_settings','business_calendars'];
     const r = await c.query(`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE'`);
@@ -62,15 +62,18 @@ describe('orders constraints', () => {
     await expectFail(c, `delete from public.sales_representatives where id = $1`, [f.repId], /foreign key|violates/i);
     await expectFail(c, `delete from public.profiles where id = $1`, [f.uid], /foreign key|violates/i);
   });
-  it('rejects contradictory status combinations', async () => {
+  it('rejects contradictory status combinations (CHECK is the second line of defence behind the lifecycle guard)', async () => {
     const o = (await insertOrder(c, f)).rows[0];
+    await c.query(`select set_config('app.transition_fn','on',false)`);   // bypass guard to exercise the CHECK itself
     await expectFail(c, `update public.orders set payment_status='Confirmed' where id=$1`, [o.id], /orders_status_combination/);
     await expectFail(c, `update public.orders set delivery_status='Delivered' where id=$1`, [o.id], /orders_status_combination/);
     await expectFail(c, `update public.orders set order_status='Completed' where id=$1`, [o.id], /orders_status_combination/);
     await expectFail(c, `update public.orders set order_status='Preparing' where id=$1`, [o.id], /orders_status_combination/);
+    await c.query(`select set_config('app.transition_fn','off',false)`);
   });
   it('accepts every valid combination, including both confirmation orders', async () => {
     const o = (await insertOrder(c, f)).rows[0];
+    await c.query(`select set_config('app.transition_fn','on',false)`);
     const set = (s: string) => c.query(`update public.orders set ${s} where id=$1`, [o.id]);
     await set(`order_status='Pending Preparation', warehouse_status='Pending Preparation'`);
     await set(`order_status='Preparing', warehouse_status='Preparing'`);
@@ -82,6 +85,7 @@ describe('orders constraints', () => {
     const p = (await c.query(`select * from public.orders where id=$1`, [o.id])).rows[0];
     expect(p.payment_status).toBe('Confirmed'); expect(p.delivery_confirmation_status).toBe('Pending Confirmation');
     await expectFail(c, `update public.orders set delivery_confirmation_status='Confirmed' where id=$1`, [o.id], /orders_status_combination/); // Delivered + both confirmed needs Completed
+    await c.query(`select set_config('app.transition_fn','off',false)`);
   });
   it('blocks delete, immutable columns and bumps row_version', async () => {
     const o = (await insertOrder(c, f)).rows[0];
