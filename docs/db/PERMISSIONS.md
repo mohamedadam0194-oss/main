@@ -10,7 +10,7 @@
 - Extensions are installed in schema `extensions`, not `public`, so no extension functions are exposed.
 
 ## Row scope
-administrator, sales_operations: all. sales: orders of their own rep. warehouse: warehouse department or open user assignment. finance: Delivered orders or orders with a payment confirmation.
+administrator, sales_operations: all. sales: orders of their own rep. warehouse: warehouse department, open user assignment, or a registered order still in New (waiting for warehouse receipt; Part 07). finance: Delivered orders or orders with a payment confirmation.
 
 ## Field masks (OD-11 defaults, owner-unconfirmed)
 Phone hidden from finance. Amount hidden from warehouse. Notes/additional info/external refs: admin, sales_ops (notes and additional info also sales). Event old/new values hidden from warehouse. payments_api: admin+finance. activity_logs and profile administration: admin only.

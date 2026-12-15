@@ -23,6 +23,8 @@ Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe te
 | OD-17 | Denominator cohort: “delivered by cutoff” vs “ever delivered” | by cutoff (point-in-time), alternative selectable | KPI-04–06 |
 | OD-19 | Duplicate handling at creation | Confirmed = same external source+reference: never created, cannot be overridden. Suspected = same normalised phone digits + customer name + received day (Cairo) + description, excluding cancelled orders: blocked unless the user ticks “different order” and gives a reason (recorded as duplicate_overridden with the matches). Sales are told a match exists but not given other owners’ order numbers | P06 |
 | OD-20 | Who may create/edit | Create: administrator, sales_operations (can register in the same step), sales (own rep only, unregistered submission). Edit: admin always (reason required for completed/cancelled); sales_ops until completed/cancelled; sales own order only while New and unregistered; reassigning the rep needs a reason and is not available to Sales | P06 |
+| OD-21 | Time rules before SLA exists (P09) | Waiting = elapsed clock time since the current stage began. Overdue = expected collection date passed while not delivered. Approaching = due within 24 h. Long wait = more than 48 h in the current stage. Delayed queue = delay reason recorded OR collection overdue | P07 |
+| OD-22 | Warehouse visibility of registered work | Warehouse sees registered orders still in New (to receive them), plus its department's orders and open user assignments; never unregistered submissions | P07 |
 | OD-18 | Order types (needed for SLA applicability): list of types, or none | `orders.order_type` nullable free text; SLA rule with NULL type applies to all | P09 |
 
 ## Safe technical choices (made)

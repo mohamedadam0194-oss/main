@@ -21,6 +21,7 @@ create or replace function app_private.order_visible_for(p_uid uuid, o public.or
     when 'sales_operations' then true
     when 'sales' then exists (select 1 from public.sales_representatives r where r.id = o.sales_representative_id and r.profile_id = p_uid)
     when 'warehouse' then o.responsible_department_id = (select id from public.departments where code = 'warehouse')
+                          or (o.order_status = 'New' and o.registered_at is not null)   -- registered work waiting for warehouse receipt (Part 07)
                           or exists (select 1 from public.order_assignments a where a.order_id = o.id and a.kind = 'user' and a.user_id = p_uid and a.valid_to is null)
     when 'finance' then o.delivery_status = 'Delivered' or exists (select 1 from public.payment_confirmations pc where pc.order_id = o.id)
     else false end, false)

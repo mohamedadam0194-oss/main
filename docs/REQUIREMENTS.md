@@ -87,10 +87,10 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P07 Warehouse/pending (Stage 4; sec 5,8,13,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R07-01 | Page 4 with 7 queues over same records; overlaps distinct count | views + page | F04 queue movement | PLANNED |  |
-| R07-02 | Columns incl. waiting, delay duration, SLA, delay reason | page |  | PLANNED |  |
-| R07-03 | Actions: receipt, start, complete, ready, handover, delivery; separate timestamps/users | server actions | F04 F13 | PLANNED |  |
-| R07-04 | Reassignment, notes, delay reasons, overdue/approaching, long-wait, filters, sort | page | E06 | PLANNED |  |
+| R07-01 | Page 4 with 7 queues over same records; overlaps distinct count | migration …09 (pending_queue_api, pending_queue_counts_api), src/components/orders/pending-page.tsx | 24 DB tests: one order followed through every queue, both pending checks in either order, cancellation during preparation, reversed delivery, unique total vs overlapping queues, no duplicate rows | VERIFIED at database level (local PG16); page rendering signed-in NOT exercised | |
+| R07-02 | Columns incl. waiting, delay duration, SLA, delay reason | pending-page + view columns | DB tests (waiting/long-wait/delay seconds, stage clock restart), unit tests (duration format, filters) | PARTIAL: waiting and delay VERIFIED at DB level; **SLA status column shows "Not configured" — real SLA values arrive in P09** | elapsed clock time only until P09 |
+| R07-03 | Actions: receipt, start, complete, ready, handover, delivery; separate timestamps/users | availableActions, runCommand, ActionButton | DB: UI offer == DB acceptance for 5 roles x 12 commands x 9 stages; stage times and actors logged separately; actual-time entry; render tests for the dialog | DB behaviour VERIFIED; buttons/dialogs NOT exercised in a browser or against Supabase | |
+| R07-04 | Reassignment, notes, delay reasons, overdue/approaching, long-wait, filters, sort | detail page actions, pending filters | DB tests (delay reason -> Delayed, overdue/approaching split, long wait, waiting sort), parsing tests | PARTIAL: overdue/approaching are based on the *expected collection date*, long wait on >48 h in stage (OD-21) until SLA exists in P09; reassign + delay + notes actions on detail page UNVERIFIED in browser | |
 
 ### P08 Delivered checklist/Finance (Stage 4; sec 4,5,8,11)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

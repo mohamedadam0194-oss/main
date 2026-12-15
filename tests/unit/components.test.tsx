@@ -13,6 +13,7 @@ import { Toolbar } from '@/components/table/toolbar';
 import { parseListQuery } from '@/lib/list-query';
 import { columnsFor } from '@/server/orders-list';
 import { OrderForm } from '@/components/orders/order-form';
+import { ActionButton } from '@/components/orders/action-button';
 
 vi.mock('server-only', () => ({}));
 
@@ -100,4 +101,19 @@ describe('order form', () => {
     const h = html(<OrderForm mode="edit" canRegister={false} {...props} hidden={{ orderId: 'o1', version: '3' }} />);
     expect(h).toContain('Reason for change'); expect(h).toContain('name="version" value="3"'); expect(h).toContain('Save changes');
   });
+});
+
+describe('action dialog', () => {
+  const base = { action: async () => ({}), label: 'Start preparation', fields: { orderId: 'o1', command: 'start_preparation', version: '2' }, reasonRequired: false, destructive: false };
+  it('is a labelled modal dialog with hidden ids, an idempotency key slot and Cancel/Confirm', () => {
+    const h = html(<ActionButton {...base} />);
+    expect(h).toContain('<dialog'); expect(h).toMatch(/aria-labelledby="[^"]+-t"/); expect(h).toContain('name="orderId" value="o1"'); expect(h).toContain('name="version" value="2"'); expect(h).toContain('name="key"');
+    expect(h).toContain('Cancel'); expect(h).toContain('Confirm'); expect(h).not.toContain('name="reason"'); expect(h).not.toContain('name="effectiveAt"');
+  });
+  it('shows the actual-time field only for time-bearing actions, a department chooser only for reassignment, and a labelled required reason', () => {
+    expect(html(<ActionButton {...base} allowActualTime />)).toContain('name="effectiveAt"');
+    const d = html(<ActionButton {...base} departments={[{ id: 'd1', name: 'Finance' }]} />); expect(d).toContain('name="departmentId"'); expect(d).toContain('Finance');
+    const r = html(<ActionButton {...base} reasonRequired reasonLabel="Delay reason" />); expect(r).toContain('Delay reason'); expect(r).toMatch(/name="reason"[^>]*required|required[^>]*name="reason"/);
+  });
+  it('destructive actions are visually and textually distinct', () => { expect(html(<ActionButton {...base} destructive />)).toContain('may reopen the order'); });
 });

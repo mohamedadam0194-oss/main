@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { getSessionProfile } from '@/server/session';
 import { safeBack } from '@/lib/auth/routes';
-import { availableActions } from '@/domain/available-commands';
+import { availableActions, type OrderState } from '@/domain/available-commands';
 import { canEditOrder } from '@/domain/edit-rules';
 import { EVENT_LABELS } from '@/domain/event-labels';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -23,13 +23,15 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   if (!z.string().uuid().safeParse(id).success) notFound();
   const me = await getSessionProfile(); if (!me) redirect('/login');
   const db = await createClient();
-  const [o, ev, notes, dc, pc, asg] = await Promise.all([
+  const [o, ev, notes, dc, pc, asg, ms, depts] = await Promise.all([
     db.from('orders_api').select('*').eq('id', id).maybeSingle(),
     db.from('order_events_api').select('*').eq('order_id', id).order('seq'),
     db.from('operational_notes_api').select('*').eq('order_id', id).order('created_at'),
     db.from('delivery_confirmations_api').select('*').eq('order_id', id).order('at'),
     db.from('payment_confirmations_api').select('*').eq('order_id', id).order('at'),
     db.from('order_assignments_api').select('*').eq('order_id', id).is('valid_to', null),
+    db.from('order_milestones_api').select('*').eq('order_id', id).maybeSingle(),
+    db.from('departments').select('id, name').eq('active', true).order('name'),
   ]);
   if (o.error || ev.error) return <ErrorState title="This order could not be loaded" retryHref={`/orders/${id}`} />;
   const order = o.data;
@@ -39,7 +41,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const names = new Map<string, string>();
   if (ids.size) { const p = await db.from('profiles_api').select('id, full_name').in('id', [...ids]); for (const r of p.data ?? []) if (r.id) names.set(r.id, r.full_name ?? '—'); }
   const who = (x: string | null | undefined) => (x ? names.get(x) ?? 'Unknown user' : '—');
-  const actions = availableActions(order as never, me.role);
+  const m = ms.data;
+  const actions = availableActions({ ...(order as never as OrderState), preparation_completed_at: m?.preparation_completed_at ?? null, handover_at: m?.handover_at ?? null }, me.role);
+  const otherDepts = (depts.data ?? []).filter((d) => d.id !== order.responsible_department_id);
   const noteVis = me.role === 'administrator' || me.role === 'sales_operations' ? ['internal', 'sales', 'warehouse', 'finance'] : [me.role];
   const canSeeAssignments = me.role === 'administrator' || me.role === 'sales_operations';
   const responsible = (asg.data ?? []).filter((a) => a.kind === 'user').map((a) => who(a.user_id));
@@ -69,11 +73,21 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         </dl>
         {order.order_description && <p className="mt-3 text-sm">{order.order_description}</p>}
       </section>
+      {m && (
+        <section aria-labelledby="mt" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+          <h2 id="mt" className="mb-3 font-semibold">Stage times</h2>
+          <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {dl('Registered', formatDateTime(m.registered_at))}{dl('Received by warehouse', formatDateTime(m.warehouse_received_at))}{dl('Preparation started', formatDateTime(m.preparation_started_at))}
+            {dl('Preparation completed', formatDateTime(m.preparation_completed_at))}{dl('Ready for collection', formatDateTime(m.ready_at))}{dl('Customer handover', formatDateTime(m.handover_at))}
+            {dl('Delivery recorded', formatDateTime(m.delivered_at))}{dl('Delivery verified', formatDateTime(m.verified_at))}{dl('Payment confirmed', formatDateTime(m.payment_confirmed_at))}
+          </dl>
+          <p className="mt-2 text-xs text-gray-600">Each time is the actual time of the event; who recorded it, and when, is in the timeline below.</p>
+        </section>)}
       <section aria-labelledby="ac" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
         <h2 id="ac" className="mb-3 font-semibold">Actions</h2>
         {actions.length === 0 ? <p className="text-sm text-gray-700">No actions are available to you for this order in its current state.</p> : (
           <div className="flex flex-wrap items-center gap-2">
-            {actions.map((a) => <ActionButton key={a.command} action={runCommand} label={a.label} reasonRequired={a.reason} destructive={a.destructive} fields={{ orderId: id, command: a.command, version: String(order.row_version) }} />)}
+            {actions.map((a) => <ActionButton key={a.command} action={runCommand} label={a.label} reasonRequired={a.reason} destructive={a.destructive} allowActualTime={a.timeBearing} reasonLabel={a.reasonLabel} departments={a.needsDepartment ? otherDepts : undefined} fields={{ orderId: id, command: a.command, version: String(order.row_version) }} />)}
           </div>)}
       </section>
       <div className="grid gap-6 lg:grid-cols-2">

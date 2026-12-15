@@ -20,3 +20,13 @@ export function formatNumber(v: number | string | null | undefined): string {
 export function formatMoney(v: number | string | null | undefined, currency = 'EGP'): string {
   const n = formatNumber(v); return n === EMPTY ? EMPTY : `${n} ${currency}`;
 }
+
+/** Elapsed time as "2d 3h", "5h 12m", "14m" or "<1m". Null/negative shows an em dash (never "0"). */
+export function formatDuration(seconds: number | string | null | undefined): string {
+  if (seconds === null || seconds === undefined || seconds === '') return EMPTY;
+  const n = Number(seconds); if (!Number.isFinite(n) || n < 0) return EMPTY;
+  const m = Math.floor(n / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (d > 0) return `${d}d ${h % 24}h`;
+  if (h > 0) return `${h}h ${m % 60}m`;
+  return m > 0 ? `${m}m` : '<1m';
+}

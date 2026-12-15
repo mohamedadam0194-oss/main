@@ -4,7 +4,7 @@ import { createDb, dropDb, applyMigrations, seedActors, newOrder, run, errCode, 
 
 const DB = 'sales_ops_permissions_test';
 let c: Client; let A: Actors; let O: Record<'o1' | 'o2' | 'o3' | 'o4' | 'o5', string>;
-const API_VIEWS = ['orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
+const API_VIEWS = ['pending_queue_api','pending_queue_counts_api','order_milestones_api','orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
 const BASE = ['orders','order_stage_events','order_status_history','order_stage_snapshots','delivery_confirmations','payment_confirmations','payments','order_assignments','operational_notes','activity_logs','profiles','import_batches','import_errors','command_log'];
 const ROLE_KEYS = ['administrator','sales_operations','sales','warehouse','finance'] as const;
 
@@ -59,14 +59,15 @@ describe('row scope per role (orders_api)', () => {
     expect(await seen(A.sales2)).toEqual(idsOf('o2','o4'));
     expect((await asApi(c, 'authenticated', A.sales, `select id from public.orders_api where id=$1`, [O.o2])).rows).toEqual([]);
   });
-  it('warehouse sees only warehouse-assigned work', async () => {
-    expect(await seen(A.warehouse)).toEqual(idsOf('o2','o3','o4'));
+  it('warehouse sees its department’s work plus registered orders waiting for receipt, never unregistered submissions', async () => {
+    // o5 is registered and still New (reassigned to finance before receipt): warehouse must be able to see it in order to receive it. o1 is unregistered: invisible.
+    expect(await seen(A.warehouse)).toEqual(idsOf('o2','o3','o4','o5'));
   });
   it('warehouse gains visibility through an explicit user assignment, and loses it when closed', async () => {
-    await c.query(`insert into public.order_assignments (order_id, kind, user_id, actor_id) values ($1,'user',$2,$3)`, [O.o5, A.warehouse, A.administrator]);
+    await c.query(`insert into public.order_assignments (order_id, kind, user_id, actor_id) values ($1,'user',$2,$3)`, [O.o1, A.warehouse, A.administrator]);
+    expect(await seen(A.warehouse)).toEqual(idsOf('o1','o2','o3','o4','o5'));
+    await c.query(`update public.order_assignments set valid_to=now() where order_id=$1 and kind='user'`, [O.o1]);
     expect(await seen(A.warehouse)).toEqual(idsOf('o2','o3','o4','o5'));
-    await c.query(`update public.order_assignments set valid_to=now() where order_id=$1 and kind='user'`, [O.o5]);
-    expect(await seen(A.warehouse)).toEqual(idsOf('o2','o3','o4'));
   });
   it('finance sees only delivered / payment-related orders', async () => {
     expect(await seen(A.finance)).toEqual(idsOf('o3','o4'));

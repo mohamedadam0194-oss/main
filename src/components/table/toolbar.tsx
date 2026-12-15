@@ -4,8 +4,9 @@ import { PAGE_SIZES, type ColumnDef, type ListQuery } from '@/lib/list-query';
 
 /** Plain GET form: filters live in the URL (shareable, survives drill-down and Back). Submitting resets to page 1. */
 export interface Option { id: string; name: string }
-export function Toolbar({ base, query, columns, statusLabel, statusValues, reps, depts }: {
-  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel: string; statusValues: readonly string[]; reps?: Option[]; depts?: Option[];
+export interface ExtraSelect { name: string; label: string; value: string | undefined; options: { value: string; label: string }[] }
+export function Toolbar({ base, query, columns, statusLabel, statusValues, reps, depts, extraSelects }: {
+  base: string; query: ListQuery; columns: ColumnDef[]; statusLabel?: string; statusValues?: readonly string[]; reps?: Option[]; depts?: Option[]; extraSelects?: ExtraSelect[];
 }) {
   const input = 'rounded border border-gray-400 bg-white px-2 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700';
   return (
@@ -14,11 +15,16 @@ export function Toolbar({ base, query, columns, statusLabel, statusValues, reps,
         <label className="flex flex-col gap-1 text-xs font-medium">Search
           <input name="q" type="search" defaultValue={query.q ?? ''} placeholder="Order, customer or description" className={`${input} w-64`} />
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium">{statusLabel}
-          <select name="status" defaultValue={query.status ?? ''} className={input}>
-            <option value="">All</option>{statusValues.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
+        {statusLabel && statusValues && (
+          <label className="flex flex-col gap-1 text-xs font-medium">{statusLabel}
+            <select name="status" defaultValue={query.status ?? ''} className={input}>
+              <option value="">All</option>{statusValues.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>)}
+        {(extraSelects ?? []).map((x) => (
+          <label key={x.name} className="flex flex-col gap-1 text-xs font-medium">{x.label}
+            <select name={x.name} defaultValue={x.value ?? ''} className={input}><option value="">All</option>{x.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+          </label>))}
         {reps && reps.length > 0 && (
           <label className="flex flex-col gap-1 text-xs font-medium">Sales rep
             <select name="rep" defaultValue={query.rep ?? ''} className={input}><option value="">All</option>{reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>

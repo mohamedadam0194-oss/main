@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseListQuery, safeSearchTerm, hrefWith, type ColumnDef } from '@/lib/list-query';
-import { formatDateTime, formatDate, formatNumber, formatMoney, EMPTY } from '@/lib/format';
+import { QUEUES, WARNINGS } from '@/domain/queues';
+import { formatDateTime, formatDuration, formatDate, formatNumber, formatMoney, EMPTY } from '@/lib/format';
 import { PRIMARY_PAGES, isActive } from '@/lib/nav';
 import { toneFor } from '@/domain/status-style';
 
@@ -56,4 +57,22 @@ describe('navigation and status tones', () => {
     expect(toneFor('Completed')).toBe('green'); expect(toneFor('Confirmed')).toBe('green'); expect(toneFor('Pending Confirmation')).toBe('yellow');
     expect(toneFor('Preparing')).toBe('blue'); expect(toneFor('Cancelled')).toBe('gray'); expect(toneFor('Preparing', true)).toBe('red'); expect(toneFor(null)).toBe('gray');
   });
+});
+
+describe('queue and warning filters', () => {
+  const opt2 = { defaultSort: 'order_number', now: new Date('2026-12-15T10:00:00Z') };
+  it('accepts every defined queue and warning, ignores anything else', () => {
+    for (const q of QUEUES) expect(parseListQuery({ queue: q.key }, cols, opt2).queue).toBe(q.key);
+    for (const w of WARNINGS) expect(parseListQuery({ warn: w.key }, cols, opt2).warn).toBe(w.key);
+    expect(parseListQuery({ queue: "x'; drop", warn: 'nope' }, cols, opt2)).toMatchObject({ queue: undefined, warn: undefined });
+    expect(parseListQuery({ rep: 'not-a-uuid', dept: '' }, cols, opt2)).toMatchObject({ rep: undefined, dept: undefined });
+  });
+  it('there are exactly seven queues with distinct flags', () => {
+    expect(QUEUES.map((q) => q.label)).toEqual(['New Orders', 'Pending Warehouse Preparation', 'Preparing', 'Ready for Collection', 'Delayed Orders', 'Pending Delivery Confirmation', 'Pending Payment Confirmation']);
+    expect(new Set(QUEUES.map((q) => q.flag)).size).toBe(7);
+  });
+});
+describe('formatDuration', () => {
+  it.each([[0, '<1m'], [59, '<1m'], [60, '1m'], [3599, '59m'], [3600, '1h 0m'], [5 * 3600 + 12 * 60, '5h 12m'], [86400, '1d 0h'], [2 * 86400 + 3 * 3600, '2d 3h']])('%s s -> %s', (s, want) => { expect(formatDuration(s)).toBe(want); });
+  it('missing or invalid shows an em dash', () => { for (const v of [null, undefined, '', 'x', -5]) expect(formatDuration(v as never)).toBe('—'); expect(formatDuration('90')).toBe('1m'); });
 });
