@@ -8,6 +8,7 @@
 **Defects found and fixed this part (by the tests):** (1) CHECK evaluating to NULL let `Preparing` with NULL warehouse_status through → check wrapped in coalesce(...,false); (2) TRUNCATE not blocked on leaf append-only tables → statement triggers added in migration 5.
 **Not tested / limits:** Supabase Auth, real RLS policies (none yet; deny-by-default), Realtime, PostgREST exposure, query plans/perf (P22), migration on Supabase (blocked). Stub `auth.users` only emulates the table.
 **Unresolved:** EA-01 (Supabase preprod credentials via secure env settings), OD-01..18 defaults in force, OD-18 order types. Vercel: project chosen (sales-dashboard) but not Git-linked and not deployed; first meaningful deploy planned after Part 05 shell (default template is not deployed).
+**Incident (resolved):** copying the create-next-app scaffold also copied its `.git`, which replaced this repo's git config (lost `origin`) and put commits on a stray `main`. Remote re-added, branch rebuilt on top of Part 01 (0194233) with the same content, stray branch deleted; history verified intact. Lesson: copy scaffolds without dotfiles `.git`.
 **Next:** Part 03 — State machine and atomic updates (R03-01). Can proceed on local PG16 (transition SQL function + concurrency/failure tests); Supabase-specific verification stays blocked.
 
 ## Session 2 — Part 01 (business analysis & architecture) — 2026-12-11
