@@ -8,12 +8,14 @@ import { listPending, getQueueCounts, PENDING_COLUMNS } from '@/server/pending-l
 import { DataTable, type Cell } from '@/components/table/data-table';
 import { Toolbar } from '@/components/table/toolbar';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { EmptyState, ErrorState, PageHeader, PendingModule, TableSkeleton } from '@/components/ui/states';
+import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/ui/states';
 import { ActionButton } from '@/components/orders/action-button';
 import { runCommand } from '@/app/(app)/orders/[id]/actions';
 import { QUEUES, WARNINGS } from '@/domain/queues';
 import { availableActions, WORKFLOW_COMMANDS, type OrderState } from '@/domain/available-commands';
 import { formatDateTime, formatDuration } from '@/lib/format';
+import { AutoRefresh } from '@/components/ui/auto-refresh';
+import { SLA_LABELS, SLA_TONES, stageLabel, type SlaClass } from '@/domain/sla';
 import type { Role } from '@/domain/status';
 
 const TONE_CARD = 'rounded-lg border bg-white p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
@@ -35,7 +37,15 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
     order_status: function StatusCell(r) { return <span className="flex flex-wrap items-center gap-1"><StatusBadge status={r.order_status as string} />{r.newly_registered ? <span className="rounded bg-blue-50 px-1.5 text-xs text-blue-900">newly registered</span> : null}</span>; },
     order_received_at: (r) => formatDateTime(r.order_received_at as string), expected_collection_at: (r) => formatDateTime(r.expected_collection_at as string),
     waiting_seconds: (r) => formatDuration(r.waiting_seconds as number), delay_seconds: (r) => formatDuration(r.delay_seconds as number | null),
-    sla_status: () => <span className="text-gray-600" title="SLA targets are configured in Part 09">Not configured</span>,
+    sla_status: function SlaCell(r) {
+      const k = ((r.sla_class as string) || 'unavailable') as SlaClass;
+      return (
+        <span className="flex flex-col gap-1">
+          <StatusBadge status={SLA_LABELS[k]} tone={SLA_TONES[k]} />
+          {k !== 'unavailable' && <span className="text-xs text-gray-700">{stageLabel(String(r.sla_stage))} · due {formatDateTime(r.sla_deadline_at as string)} <span className="text-gray-600">({r.sla_calendar_mode === 'working' ? 'working hours' : 'elapsed time'})</span></span>}
+        </span>
+      );
+    },
     warnings: function WarnCell(r) {
       const w = WARNINGS.filter((x) => r[x.flag]);
       return w.length === 0 ? '—' : <span className="flex flex-col gap-1">{w.map((x) => <StatusBadge key={x.key} status={x.label} tone={x.key === 'overdue' ? 'red' : 'yellow'} />)}</span>;
@@ -63,6 +73,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
           </ul>
           <p className="mt-2 text-xs text-gray-700">Queues are filters over the same orders, so their sum can exceed the unique total: {counts.both_checks_pending} order{counts.both_checks_pending === 1 ? ' is' : 's are'} waiting for <em>both</em> confirmations, and delayed orders also stay in their stage queue.
             {' '}{counts.new_registered} of {counts.new_orders} new order{counts.new_orders === 1 ? ' is' : 's are'} registered and waiting for warehouse receipt.</p>
+          <p className="mt-1 text-xs text-gray-700">SLA: <strong>{counts.sla_breached}</strong> breached, <strong>{counts.sla_approaching}</strong> approaching, <strong>{counts.sla_within}</strong> within, <strong>{counts.sla_unavailable}</strong> without a configured target.</p>
           <p className="mt-1 flex flex-wrap gap-2 text-xs">
             {WARNINGS.map((w) => <Link key={w.key} prefetch={false} href={hrefWith('/pending', params, { warn: query.warn === w.key ? null : w.key, page: 1 })} aria-current={query.warn === w.key ? 'true' : undefined}
               className={`rounded border px-2 py-0.5 ${query.warn === w.key ? 'border-blue-700 bg-blue-50 font-semibold' : 'border-gray-300'}`}>{w.label}: {warnCount[w.key] ?? 0}</Link>)}
@@ -85,7 +96,8 @@ export function PendingPage({ searchParams }: { searchParams: Promise<RawParams>
   return (
     <>
       <PageHeader title="Pending Orders" />
-      <div className="mb-4"><PendingModule part="Part 09">Waiting time is elapsed clock time. SLA targets, business-hours rules and the SLA status column arrive with Part 09; until then “overdue” means the expected collection date has passed, and “long wait” means more than 48 h in the current stage.</PendingModule></div>
+      <p className="mb-4 text-sm text-gray-700">“Waiting in stage” is elapsed clock time since the stage began. <strong>SLA status</strong> comes from the targets configured in System settings (working hours and holidays only where a calendar is configured) and is recalculated automatically as time passes. <strong>Collection overdue</strong> compares the expected collection date and is separate from the SLA deadline. “Collection due soon” and “Long wait” appear only when their windows are set in System settings. This page refreshes every minute.</p>
+      <AutoRefresh seconds={60} />
       <Suspense fallback={<TableSkeleton />}><Content searchParams={searchParams} /></Suspense>
     </>
   );

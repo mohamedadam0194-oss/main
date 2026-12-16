@@ -12,7 +12,9 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { ErrorState, PageHeader, TableSkeleton, EmptyState } from '@/components/ui/states';
 import { ActionButton } from '@/components/orders/action-button';
 import { NoteForm } from '@/components/orders/note-form';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { formatDateTime, formatMoney, formatDuration } from '@/lib/format';
+import { SLA_LABELS, SLA_TONES, stageLabel, type SlaClass } from '@/domain/sla';
+import { AutoRefresh } from '@/components/ui/auto-refresh';
 import { runCommand, addNote } from './actions';
 
 export const metadata = { title: 'Order detail' };
@@ -23,7 +25,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   if (!z.string().uuid().safeParse(id).success) notFound();
   const me = await getSessionProfile(); if (!me) redirect('/login');
   const db = await createClient();
-  const [o, ev, notes, dc, pc, asg, ms, depts] = await Promise.all([
+  const [o, ev, notes, dc, pc, asg, ms, depts, sla] = await Promise.all([
     db.from('orders_api').select('*').eq('id', id).maybeSingle(),
     db.from('order_events_api').select('*').eq('order_id', id).order('seq'),
     db.from('operational_notes_api').select('*').eq('order_id', id).order('created_at'),
@@ -32,6 +34,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     db.from('order_assignments_api').select('*').eq('order_id', id).is('valid_to', null),
     db.from('order_milestones_api').select('*').eq('order_id', id).maybeSingle(),
     db.from('departments').select('id, name').eq('active', true).order('name'),
+    db.from('sla_stage_status_api').select('*').eq('order_id', id).order('entered_at'),
   ]);
   if (o.error || ev.error) return <ErrorState title="This order could not be loaded" retryHref={`/orders/${id}`} />;
   const order = o.data;
@@ -83,6 +86,19 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </dl>
           <p className="mt-2 text-xs text-gray-600">Each time is the actual time of the event; who recorded it, and when, is in the timeline below.</p>
         </section>)}
+      <section aria-labelledby="sl" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+        <h2 id="sl" className="mb-3 font-semibold">SLA by stage</h2>
+        {sla.error ? <p className="text-sm text-red-800">SLA details could not be loaded.</p> : (sla.data ?? []).length === 0 ? <p className="text-sm text-gray-700">No SLA stages have started for this order yet.</p> : (
+          <div className="overflow-x-auto"><table className="min-w-full text-left text-sm">
+            <thead className="text-xs uppercase text-gray-600"><tr><th scope="col" className="pr-4">Stage</th><th scope="col" className="pr-4">Started</th><th scope="col" className="pr-4">Ended</th><th scope="col" className="pr-4">Target</th><th scope="col" className="pr-4">Elapsed</th><th scope="col" className="pr-4">Deadline</th><th scope="col">Status</th></tr></thead>
+            <tbody>{(sla.data ?? []).map((r) => { const k = ((r.sla_class as string) || 'unavailable') as SlaClass; return (
+              <tr key={r.snapshot_id} className="border-t border-gray-100"><td className="py-1 pr-4">{stageLabel(String(r.stage))}</td><td className="pr-4">{formatDateTime(r.entered_at)}</td><td className="pr-4">{r.is_open ? 'In progress' : formatDateTime(r.exited_at)}</td>
+                <td className="pr-4">{r.target_seconds ? formatDuration(r.target_seconds) : '—'} <span className="text-xs text-gray-600">({r.time_basis})</span></td><td className="pr-4">{formatDuration(r.elapsed_seconds)}</td><td className="pr-4">{formatDateTime(r.deadline_at)}</td>
+                <td><StatusBadge status={SLA_LABELS[k]} tone={SLA_TONES[k]} /></td></tr>); })}</tbody>
+          </table></div>)}
+        <p className="mt-2 text-xs text-gray-600">Targets are copied when each stage starts, so later changes to the settings never alter these rows. The SLA deadline is separate from the expected collection date.</p>
+        <AutoRefresh seconds={60} />
+      </section>
       <section aria-labelledby="ac" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
         <h2 id="ac" className="mb-3 font-semibold">Actions</h2>
         {actions.length === 0 ? <p className="text-sm text-gray-700">No actions are available to you for this order in its current state.</p> : (

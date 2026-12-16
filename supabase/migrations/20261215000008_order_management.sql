@@ -116,6 +116,7 @@ begin
       'expected_collection_at', o.expected_collection_at, 'order_amount', o.order_amount), 'create:' || p_idempotency_key)
   returning id into v_ev;
 
+  perform public._so_stage_open(o.id, 'registration', v_ev, v_now, null);   -- the registration SLA clock starts at submission (Part 09)
   if v_total > 0 then
     perform public._so_event(o.id, 'duplicate_overridden', v_now, v_now, p_actor, prof.role, null, null, jsonb_build_object('matches', v_matches), btrim(p_override_reason));
   end if;

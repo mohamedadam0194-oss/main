@@ -13,7 +13,7 @@ export const QUEUE_KEYS = QUEUES.map((q) => q.key) as unknown as readonly [Queue
 
 export const WARNINGS = [
   { key: 'overdue', flag: 'collection_overdue', label: 'Collection overdue' },
-  { key: 'approaching', flag: 'collection_approaching', label: 'Collection due within 24 h' },
-  { key: 'long_wait', flag: 'long_wait', label: 'Waiting more than 48 h in this stage' },
+  { key: 'approaching', flag: 'collection_approaching', label: 'Collection due soon' },
+  { key: 'long_wait', flag: 'long_wait', label: 'Long wait in stage' },
 ] as const;
 export type WarningKey = (typeof WARNINGS)[number]['key'];

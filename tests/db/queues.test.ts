@@ -10,6 +10,9 @@ const QUEUES = ['q_new', 'q_pending_preparation', 'q_preparing', 'q_ready', 'q_d
 
 beforeAll(async () => {
   c = await createDb(DB); await applyMigrations(c); A = await seedActors(c);
+  // Part 09: warning windows are configuration, not code. Without these two settings the approaching / long-wait warnings are simply off.
+  await c.query(`select public.admin_set_setting($1,'collection_approaching_hours',24,'test configuration')`, [A.administrator]);
+  await c.query(`select public.admin_set_setting($1,'long_wait_hours',48,'test configuration')`, [A.administrator]);
   WH = (await c.query(`select id from public.departments where code='warehouse'`)).rows[0].id; FIN = (await c.query(`select id from public.departments where code='finance'`)).rows[0].id;
 });
 afterAll(async () => { await dropDb(c, DB); });

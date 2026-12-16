@@ -11,4 +11,5 @@
 | 8 | 20261215000008_order_management.sql | yes | yes | NO | no |
 | 9 | 20261215000009_pending_queues.sql | yes | yes | NO | no |
 | 10 | 20261215000010_delivered_sections.sql | yes | yes | NO | no |
+| 11 | 20261215000011_sla.sql | yes | yes | NO | no |
 Local test harness uses a stub of `auth.users`/roles (tests/db/stub_supabase.sql): constraint, trigger, index and grant behaviour is real PostgreSQL; **Supabase Auth, RLS policy behaviour, Realtime and PostgREST exposure are not tested**. Run: `npm run test:db` (needs local Postgres + `TEST_DATABASE_URL`, default `postgres://tester:tester@localhost:5432/postgres`, a throwaway local role). Regenerate types: `npm run gen:types` (output from local PG; replace with `supabase gen types` on preprod).

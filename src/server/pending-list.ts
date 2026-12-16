@@ -21,7 +21,7 @@ export const PENDING_COLUMNS: ColumnDef[] = [
   { key: 'actions', label: 'Actions', virtual: true },
 ];
 const ALWAYS = ['id', 'row_version', 'order_status', 'warehouse_status', 'delivery_status', 'delivery_confirmation_status', 'payment_status', 'registered_at',
-  'responsible_department_code', 'preparation_completed_at', 'handover_at', 'newly_registered', 'collection_overdue', 'collection_approaching', 'long_wait', 'q_delayed'];
+  'responsible_department_code', 'preparation_completed_at', 'handover_at', 'newly_registered', 'collection_overdue', 'collection_approaching', 'long_wait', 'q_delayed', 'sla_class', 'sla_stage', 'sla_deadline_at', 'sla_calendar_mode', 'sla_target_seconds', 'sla_elapsed_seconds'];
 
 export interface PendingList { rows: OrderRow[]; total: number; error: boolean }
 
@@ -42,7 +42,8 @@ export async function listPending(db: SupabaseClient<Database>, q: ListQuery): P
 }
 
 export interface QueueCounts { total_unique: number; new_orders: number; new_registered: number; pending_preparation: number; preparing: number; ready_for_collection: number;
-  delayed: number; pending_delivery_confirmation: number; pending_payment: number; both_checks_pending: number; collection_overdue: number; collection_approaching: number; long_wait: number }
+  delayed: number; pending_delivery_confirmation: number; pending_payment: number; both_checks_pending: number; collection_overdue: number; collection_approaching: number; long_wait: number;
+  sla_breached: number; sla_approaching: number; sla_within: number; sla_unavailable: number }
 
 export async function getQueueCounts(db: SupabaseClient<Database>): Promise<QueueCounts | null> {
   const { data, error } = await db.from('pending_queue_counts_api').select('*').maybeSingle();

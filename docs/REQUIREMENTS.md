@@ -104,9 +104,9 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P09 SLA (Stage 4; sec 5,9,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R09-01 | Admin SLA settings (6 stage targets by dept/stage/order type; unit, effective, active, owner, warning) | settings page + sla_settings | boundary tests | PLANNED |  |
-| R09-02 | Versioned targets/calendars preserved at stage entry | stage snapshots | mid-stage change test | PLANNED |  |
-| R09-03 | 5 SLA classes; unavailable when unconfigured; dept/stage performance; time-driven refresh | domain + views | overdue-without-edit test | PLANNED |  |
+| R09-01 | Admin SLA settings (6 stage targets by dept/stage/order type; unit, effective, active, owner, warning) | migration …11 (admin_save_sla_rule, admin_set_sla_active, admin_save_calendar, admin_set_setting), src/app/(app)/admin/settings | 25 DB tests (authorisation, 11 invalid-rule cases, versioning/immutability, audit, calendars) + schema/parser unit tests | VERIFIED at DB level; settings page and forms NOT exercised signed-in | no business target is hardcoded; none is seeded |
+| R09-02 | Versioned targets/calendars preserved at stage entry | _so_stage_open, snapshot guard, calendar lock | mid-stage change keeps the open stage, later stages/orders use the new version, back-dated entry uses the version in force then, closed stages keep theirs | VERIFIED (local PG16) | |
+| R09-03 | 5 SLA classes; unavailable when unconfigured; dept/stage performance; time-driven refresh | sla_intervals/sla_stage_status_api/sla_performance_api, pending + analytics + detail, AutoRefresh | exact boundaries (db + TS twin on a grid), working-hours arithmetic (overnight, weekend, holiday, split shift, inverse deadline), missing/inactive/future rules, broken calendar, order becoming overdue with no write | VERIFIED at DB level; auto-refresh component render-tested only, NOT observed in a browser | Part 12 KPIs will reuse these views |
 
 ### P10 Excel/CSV (Stage 4; sec 3,7,17,18)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

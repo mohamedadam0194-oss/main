@@ -4,7 +4,7 @@ import { createDb, dropDb, applyMigrations, seedActors, newOrder, run, errCode, 
 
 const DB = 'sales_ops_permissions_test';
 let c: Client; let A: Actors; let O: Record<'o1' | 'o2' | 'o3' | 'o4' | 'o5', string>;
-const API_VIEWS = ['delivered_queue_api','delivered_queue_counts_api','pending_queue_api','pending_queue_counts_api','order_milestones_api','orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
+const API_VIEWS = ['sla_stage_status_api','sla_performance_api','delivered_queue_api','delivered_queue_counts_api','pending_queue_api','pending_queue_counts_api','order_milestones_api','orders_api','order_events_api','order_status_history_api','order_stage_snapshots_api','delivery_confirmations_api','payment_confirmations_api','payments_api','order_assignments_api','operational_notes_api','profiles_api','activity_logs_api','import_batches_api','import_errors_api'];
 const BASE = ['orders','order_stage_events','order_status_history','order_stage_snapshots','delivery_confirmations','payment_confirmations','payments','order_assignments','operational_notes','activity_logs','profiles','import_batches','import_errors','command_log'];
 const ROLE_KEYS = ['administrator','sales_operations','sales','warehouse','finance'] as const;
 
@@ -146,8 +146,8 @@ describe('direct table access and writes are impossible for API roles', () => {
     expect(g.filter((x) => x.grantee === 'authenticated').map((x) => x.table_name).sort()).toEqual([...API_VIEWS, 'departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings'].sort());
     const fn = (await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prorettype <> 'trigger'::regtype
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))`)).rows;
-    // only the five view helpers in the non-exposed app_private schema may be executable (Postgres checks view functions as the caller)
-    expect(fn.map((x) => x.proname).sort()).toEqual(['app_role','can_see_amount','can_see_internal','can_see_phone','order_visible'].sort());
+    // only the view helpers in the non-exposed app_private schema may be executable (Postgres checks view functions as the caller): the five access helpers plus the Part 09 SLA clock helpers
+    expect(fn.map((x) => x.proname).sort()).toEqual(['add_working_seconds','app_role','can_see_amount','can_see_internal','can_see_phone','order_visible','setting_number','sla_classify','sla_deadline','sla_elapsed','working_seconds'].sort());
     const seq = await c.query(`select has_sequence_privilege('authenticated','public.order_number_seq','USAGE') u`); expect(seq.rows[0].u).toBe(false);
   });
   it('every base table keeps RLS enabled and forced; no table is published to Realtime', async () => {

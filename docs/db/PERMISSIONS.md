@@ -15,6 +15,9 @@ administrator, sales_operations: all. sales: orders of their own rep. warehouse:
 ## Field masks (OD-11 defaults, owner-unconfirmed)
 Phone hidden from finance. Amount hidden from warehouse. Notes/additional info/external refs: admin, sales_ops (notes and additional info also sales). Event old/new values hidden from warehouse. payments_api: admin+finance. activity_logs and profile administration: admin only.
 
+## SLA views (Part 09)
+`sla_stage_status_api` and `sla_performance_api` (and the rebuilt `pending_queue_api`) are scoped by `order_visible` and expose no customer, phone or amount columns. SLA rules, calendars and warning windows are readable by any signed-in user (non-sensitive configuration, `ref_read`) but writable only through the administrator-only service-role functions `admin_save_sla_rule`, `admin_set_sla_active`, `admin_save_calendar`, `admin_set_setting` (all audited). The SLA clock helpers in `app_private` are executable by `authenticated` only because Postgres checks view functions as the caller.
+
 ## Guards
 `profiles_guard` blocks role/status/id changes by signed-in users; `admin_upsert_profile` keeps at least one active administrator and audits every change. Denied exports are audited (function returns `allowed=false` so the audit row commits; the server must answer 403).
 
