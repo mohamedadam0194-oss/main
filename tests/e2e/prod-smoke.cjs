@@ -2,6 +2,7 @@
 // Production smoke test. Usage:  BASE=https://<production-url> node tests/e2e/prod-smoke.cjs
 // Part 1 (always): signed-out checks over plain HTTPS - headers, redirects, unauthenticated API refusals, static assets, no secrets in the page.
 // Part 2 (only if SMOKE_EMAIL and SMOKE_PASSWORD are set in YOUR shell - never paste them anywhere else): signs in with a real test user in a browser, loads the main pages, signs out.
+// Behind an HTTPS proxy (e.g. the cloud agent): run with NODE_USE_ENV_PROXY=1 and NODE_EXTRA_CA_CERTS=<proxy CA bundle> so Node's fetch uses it.
 // Exit code 0 only if every executed check passed. A skipped part is reported as SKIPPED, never as a pass. Output contains no cookies, tokens or credentials.
 const BASE = (process.env.BASE || '').replace(/\/$/, '');
 if (!/^https?:\/\//.test(BASE)) { console.error('Set BASE to the full URL, e.g. BASE=https://example.vercel.app'); process.exit(2); }

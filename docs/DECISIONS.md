@@ -138,5 +138,5 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-91 Pages skip metric families they never read** (`kpi_segments p_skip`, migration 25): Warehouse, Delivery, Finance, Efficiency skip bn/bo; a static test guards the list.
 - **OD-90 Benchmarks are local only**; Supabase-hosted latency is unmeasured.
 - **OD-92 Production data target**: reuse Supabase project `arjxezuvfvsljtscgwni` as production, or create a separate production project (Part 00 keeps preprod and production separate). No default taken; nothing was changed.
-- **OD-93 Stable URL and protection**: the `.vercel.app` URLs sit behind Vercel Authentication. Choose a custom domain, turn protection off for production, or allow a protection-bypass link for smoke tests. No default taken.
+- **OD-93 Stable URL**: the production `.vercel.app` alias is publicly reachable (verified live); choose whether to keep it or attach a custom domain. Preview URLs are protected. No default taken.
 
