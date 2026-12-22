@@ -12,7 +12,7 @@ export interface DeptDelay { code: string; name: string; n: number }
 export interface Point { bucket: string; values: Record<string, number>; rate: number | null }
 export interface RepRow { rep_id: string | null; name: string; received: number; delivered: number; completed: number; cohort: number; cohort_delivered: number }
 export interface SeriesPayload { axes: Partial<Record<Grain, string[]>>; rows: { key: string; bucket: string; segment: string; n: number }[] }
-export interface MoneyPayload { visible: boolean; currencies: { currency: string; confirmed_amount: number | string; confirmed_with_amount: number; pending_amount: number | string; pending_with_amount: number }[]; confirmed_without_amount?: number; pending_without_amount?: number }
+export interface MoneyPayload { visible: boolean; receipts_visible?: boolean; currencies: { currency: string; confirmed_amount: number | string; confirmed_with_amount: number; pending_amount: number | string; pending_with_amount: number }[]; confirmed_without_amount?: number; pending_without_amount?: number }
 
 function display(kind: 'count' | 'rate', v: number | null) { return v === null ? 'N/A' : kind === 'rate' ? pct(v) : v.toLocaleString('en-US'); }
 

@@ -34,7 +34,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const db = await createClient(); const ids = res.rows.map((r) => r.order_id);
   const { data: info } = ids.length ? await db.from('orders_api').select('id, customer_name, sales_representative_name, order_status, expected_collection_at').in('id', ids) : { data: [] };
   const byId = new Map((info ?? []).map((o) => [o.id, o])); const pages = Math.max(1, Math.ceil(res.total / SIZE));
-  const isAmount = metric === 'order_value'; const showValue = res.rows.some((r) => r.value_seconds !== null);
+  const isAmount = ['order_value', 'fin_value', 'fin_receipt', 'fin_balance'].includes(metric); const showValue = res.rows.some((r) => r.value_seconds !== null);
   return (
     <>
       <p className="mb-1 text-sm"><Link href={back} className="text-blue-800 underline">← Back to {fromAnalytics ? 'analytics' : 'the dashboard'}</Link></p>

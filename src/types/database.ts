@@ -184,6 +184,8 @@ export interface Database {
       kpi_histogram: { Args: { p_actor: string; p_specs: Json; p_edges: number[]; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_rep_counts: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_drilldown_value: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_v_from: number; p_v_to?: number | null; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
+      kpi_finance_money: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_collections_series: { Args: { p_actor: string; p_bucket: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_drilldown: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       authorize_export: { Args: { p_actor: string; p_resource: string; p_format: string; p_filters: Json; p_row_count: number }; Returns: Json }
     }

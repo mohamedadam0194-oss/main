@@ -3,7 +3,7 @@ import { GRAINS, type Grain } from './config';
 import type { RawParams } from '../list-query';
 
 /** The query parameters that define a dashboard view; every link out of the dashboard carries them, so a drill-down always uses the same period, filters and mode as the number it explains. */
-export const VIEW_KEYS = ['range', 'from', 'to', 'compare', 'range2', 'from2', 'to2', 'rep', 'dept', 'warehouse', 'delivery', 'verification', 'payment', 'sla', 'basis', 'include_cancelled', 'mode', 'grain', 'reps', 'rank', 'src'] as const;
+export const VIEW_KEYS = ['range', 'from', 'to', 'compare', 'range2', 'from2', 'to2', 'rep', 'dept', 'warehouse', 'delivery', 'verification', 'payment', 'sla', 'basis', 'include_cancelled', 'mode', 'grain', 'reps', 'rank', 'src', 'ccy'] as const;
 export function viewParams(raw: RawParams): URLSearchParams {
   const u = new URLSearchParams(); for (const k of VIEW_KEYS) { const v = raw[k]; const s = Array.isArray(v) ? (k === 'reps' ? v.join(',') : v[0]) : v; if (s) u.set(k, s); } return u;
 }

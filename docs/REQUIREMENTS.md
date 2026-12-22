@@ -160,8 +160,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P16 Finance analytics (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R16-01 | Confirmed/pending counts, rates, timings, trends, overdue, aging | page 5 |  | PLANNED |  |
-| R16-02 | Real-amount collections only; value vs receipts vs balance | page 5 | missing vs zero amounts | PLANNED |  |
+| R16-01 | Confirmed/pending counts, rates, timings, trends, overdue, aging | migration 18 (`kpi_fin_rows`, `kpi_members_fin`), src/lib/analytics/finance.ts, finance-analytics.tsx | sets/values vs oracle (4 ranges × 2 modes × 4 filters, 110 random orders with reversals, repeats, missing/zero amounts); status partition = payment_confirmation counts; overdue Unavailable without a target; render tests | VERIFIED locally; not run against Supabase | signed-in page not opened (EA-01) |
+| R16-02 | Real-amount collections only; value vs receipts vs balance | `kpi_finance_money`, `kpi_collections_series` | hand-calculated 14-order scenario (zero vs missing, reversed before/after cutoff, repeated, partial ledger receipts, other-currency ledger, overpaid, currency mismatch, variance); totals per currency = oracle sums; series = Intl bucketing; real-workflow reconciliation to orders.payment_status | VERIFIED locally | OD-55…60 are defaults pending owner approval (allocation rules) |
+| R16-03 | Money restricted to authorised users (amounts, details, exports, live updates) | `kpi_members_all` gate, role flags, existing masked views | crafted drill/stats/histogram for 5 roles; kpi_finance_money/collections/kpi_money by role; API roles refused; sync_events columns carry no money | VERIFIED at database level | export files for finance reports arrive with Part 19 |
+| R16-04 | Reconcile displayed totals to underlying valid records | same | tests/db/finance-refresh.test.ts (confirm → reverse → reconfirm vs an independent sum) | VERIFIED locally | |
+| R16-05 | Live updates and layout | Part 11 signals; stacked money rows | signals heard by finance/administrator only; Playwright 360–1280 (28 checks) incl. money section | VERIFIED (database level; static render) | Realtime in a browser NOT verified |
 
 ### P17 Efficiency (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

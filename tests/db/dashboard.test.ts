@@ -100,7 +100,7 @@ describe('hand-calculated dashboard scenarios', () => {
     expect(Number(by.USD.confirmed_amount)).toBe(70); expect(by.USD.confirmed_with_amount).toBe(1);                                                      // only the latest non-reversed record of m3
     expect(Number(by.EGP.pending_amount)).toBe(400); expect(by.EGP.pending_with_amount).toBe(1); expect(Number(by.USD.pending_amount)).toBe(100);       // m4 (EGP) and m5 (USD); m6 has no amount
     expect(money.confirmed_without_amount).toBe(1); expect(money.pending_without_amount).toBe(1);
-    const wh = (await c.query(`select public.kpi_money($1,$2,$3,'{}'::jsonb,'asof') as r`, [A.warehouse, yr(y).from, yr(y).to])).rows[0].r; expect(wh).toEqual({ visible: false, currencies: [] });   // amounts are masked from the warehouse
+    const wh = (await c.query(`select public.kpi_money($1,$2,$3,'{}'::jsonb,'asof') as r`, [A.warehouse, yr(y).from, yr(y).to])).rows[0].r; expect(wh).toEqual({ visible: false, receipts_visible: false, currencies: [] });   // amounts are masked from the warehouse
     expect((await c.query(`select public.kpi_money($1,$2,$3,'{}'::jsonb,'asof') as r`, [A.administrator, yr(2060).from, yr(2060).to])).rows[0].r.currencies).toEqual([]);     // nothing in range: no invented zeros
   });
   it('series: zero-filled axes, Cairo midnight boundaries, Sunday weeks, months', async () => {

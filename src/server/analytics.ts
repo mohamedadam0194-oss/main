@@ -59,3 +59,18 @@ export const loadWd = cache(async (actor: string, from: string, to: string, filt
   return { seg, stats, series, seriesStats, hist, reps };
 });
 export const wdArgs = (q: KpiQuery, grain: Grain) => [q.period.from.toISOString(), q.period.to.toISOString(), JSON.stringify(rpcFilters(q.filters)), q.mode, grain] as const;
+
+// ---- Finance analytics (Part 16) ----
+import { AGE_EDGES, FIN_STAT_SPECS, FIN_HIST_SPECS, type FinMoney, type CollectionsPayload } from '@/lib/analytics/finance';
+export interface FinRaw { seg: SegmentsPayload | null; stats: StatsPayload | null; series: SeriesPayload | null; hist: HistPayload | null; money: FinMoney | null; colDay: CollectionsPayload | null; colMonth: CollectionsPayload | null; colGrain: CollectionsPayload | null }
+export const finSeriesSpecs = (grain: Grain) => [{ key: 'ev_day', metric: 'payment_events', segments: ['confirmed'], bucket: 'day' }, { key: 'ev_month', metric: 'payment_events', segments: ['confirmed'], bucket: 'month' }, { key: 'rate', metric: 'trend_payment_rate', segments: ['numerator', 'denominator'], bucket: grain }];
+/** Finance section: seven database calls, one per-request cache. Money functions release only what the verified user's role may see. */
+export const loadFinance = cache(async (actor: string, from: string, to: string, filters: string, mode: string, grain: Grain): Promise<FinRaw> => {
+  const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
+  const [seg, stats, series, hist, money, colDay, colMonth] = await Promise.all([
+    call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: FIN_STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: finSeriesSpecs(grain) }),
+    call<HistPayload>('kpi_histogram', { ...base, p_specs: FIN_HIST_SPECS, p_edges: AGE_EDGES }), call<FinMoney>('kpi_finance_money', base),
+    call<CollectionsPayload>('kpi_collections_series', { ...base, p_bucket: 'day' }), call<CollectionsPayload>('kpi_collections_series', { ...base, p_bucket: 'month' }),
+  ]);
+  return { seg, stats, series, hist, money, colDay, colMonth, colGrain: null };
+});

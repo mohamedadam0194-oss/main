@@ -2,7 +2,9 @@
  *  It replays each order's events in sequence as a small state machine, whereas the SQL looks events up with "latest valid" queries — two different
  *  ways of getting to the same truth. Tests compare the sets of contributing orders and the measured values, metric by metric and segment by segment. */
 export interface FxEvent { type: string; eff: string; rec?: string; corrects?: number }
-export interface FxOrder { key: string; received: string; created?: string; submitted?: string; expected?: string | null; rep: 'a' | 'b'; dept?: 'wh' | 'fin' | null; events: FxEvent[]; amount?: number | null; currency?: string }
+export interface FxOrder { key: string; received: string; created?: string; submitted?: string; expected?: string | null; rep: 'a' | 'b'; dept?: 'wh' | 'fin' | null; events: FxEvent[]; amount?: number | null; currency?: string;
+  /** payment confirmation records, each tied to one of this order's events by index (the record's time is that event's recorded time) */ confirmations?: { event: number; amount?: number | null; currency?: string | null }[];
+  /** receipts ledger rows (public.payments); `reverses` is the index of the receipt row a reversal row cancels */ ledger?: { kind: 'receipt' | 'reversal'; amount: number; currency: string; at: string; reverses?: number }[] }
 export interface OracleFilters { rep?: 'a' | 'b'; dept?: 'wh' | 'fin'; warehouse?: string; delivery?: string; verification?: string; payment?: string; basis?: string; include_cancelled?: boolean }
 type Milestones = { reg: number | null; whr: number | null; ps: number | null; pd: number | null; ready: number | null; hand: number | null; del: number | null; ver: number | null; paid: number | null; canc: number | null };
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
@@ -209,4 +211,50 @@ export function statsOf(values: Iterable<number | null>) {
   const v = [...values].filter((x): x is number => x !== null).sort((a, b) => a - b); if (!v.length) return { measured: 0, min: null, avg: null, median: null, max: null } as const;
   const mid = (v.length - 1) / 2; const lo = Math.floor(mid), hi = Math.ceil(mid);
   return { measured: v.length, min: v[0], avg: v.reduce((a, b) => a + b, 0) / v.length, median: v[lo] + (v[hi] - v[lo]) * (mid - lo), max: v[v.length - 1] };
+}
+
+export interface FinOut { sets: Sets; money: { orderValue: Map<string, { total: number; n: number }>; receipts: Map<string, { total: number; n: number }>; pending: Map<string, { total: number; n: number }>; balance: Map<string, { total: number; n: number }>; ledger: Map<string, { total: number; n: number }> } }
+/** Oracle for the finance sets and money totals (migration 18), replayed from fixture descriptions: in-force record = latest confirmed record before the cutoff, only while the order is paid as of the cutoff. */
+export function oracleFin(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}, now = Date.now()): FinOut {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to; const clock = mode === 'current' ? now : to;
+  const sets: Sets = new Map(); const add = (m: string, sg: string, key: string, v: number | null = null) => { const k = `${m}|${sg}`; if (!sets.has(k)) sets.set(k, new Map()); sets.get(k)!.set(key, v); };
+  const money = { orderValue: new Map(), receipts: new Map(), pending: new Map(), balance: new Map(), ledger: new Map() } as FinOut['money'];
+  const bump = (m: Map<string, { total: number; n: number }>, ccy: string, amt: number) => { const e = m.get(ccy) ?? { total: 0, n: 0 }; e.total += amt; e.n++; m.set(ccy, e); };
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue; const m = milestonesAt(o, cutoff); const occy = o.currency ?? 'EGP'; const oamt = o.amount === undefined ? null : o.amount;
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    if (m.canc !== null) continue; const inR = (t: number | null) => t !== null && t >= from && t < to; const k = o.key;
+    // in-force confirmation record
+    let rec: { amount: number | null; ccy: string | null } | null = null;
+    if (m.paid !== null) { let best = -1; let bestAt = -Infinity; (o.confirmations ?? []).forEach((c, i) => { const e = o.events[c.event]; if (e.type !== 'payment_confirmed') return; const at = ms(e.rec ?? e.eff); if (at < cutoff && at >= bestAt) { best = i; bestAt = at; } }); if (best >= 0) { const c = o.confirmations![best]; rec = { amount: c.amount ?? null, ccy: c.amount === null || c.amount === undefined ? null : (c.currency ?? occy) }; } }
+    const reversedNow = m.paid === null && o.events.some((e) => e.type === 'payment_reversed' && ms(e.rec ?? e.eff) < cutoff);
+    let net = 0, other = false; for (const l of o.ledger ?? []) { if (!(ms(l.at) < cutoff)) continue; if (l.currency === occy) net += l.kind === 'receipt' ? l.amount : -l.amount; else other = true; }
+    if (inR(m.del)) {
+      add('fin_status', m.paid !== null ? 'confirmed' : reversedNow ? 'reversed' : m.ver !== null ? 'pending_verified' : 'pending_unverified', k);
+      if (oamt === null) add('fin_value', 'missing', k); else { add('fin_value', 'recorded', k, oamt); bump(money.orderValue, occy, oamt); }
+    }
+    if (inR(m.paid)) {
+      add('fin_confirmed', 'orders', k); add('fin_confirmed', m.ver === null ? 'verification_pending' : 'verification_confirmed', k);
+      if (rec?.amount === null || rec === null) add('fin_receipt', 'missing', k); else { add('fin_receipt', 'recorded', k, rec.amount); bump(money.receipts, rec.ccy!, rec.amount); if (rec.ccy !== occy) add('fin_receipt', 'currency_mismatch', k, rec.amount); else if (oamt !== null && rec.amount !== oamt) add('fin_receipt', 'variance', k, rec.amount - oamt); }
+    }
+    if (m.del !== null && m.paid === null) {
+      const age = clock >= m.del ? (clock - m.del) / 1000 : null; add('fin_pending', 'orders', k, age); add('fin_pending', m.ver === null ? 'verification_pending' : 'verification_confirmed', k, age);
+      if (oamt !== null) bump(money.pending, occy, oamt);
+      if (oamt === null) add('fin_balance', 'missing', k); else if (other || net < 0) add('fin_balance', 'unsupported', k); else { const bal = Math.max(oamt - net, 0); add('fin_balance', 'recorded', k, bal); bump(money.balance, occy, bal); if (net > oamt) add('fin_balance', 'overpaid', k, net - oamt); }
+    }
+    if ((o.ledger ?? []).some((l) => ms(l.at) >= from && ms(l.at) < to && ms(l.at) < cutoff)) { add('fin_ledger', 'orders', k); const per = new Map<string, number>(); for (const l of o.ledger!) if (ms(l.at) >= from && ms(l.at) < to && ms(l.at) < cutoff) per.set(l.currency, (per.get(l.currency) ?? 0) + (l.kind === 'receipt' ? l.amount : -l.amount)); for (const [ccy, v] of per) { const e = money.ledger.get(ccy) ?? { total: 0, n: 0 }; e.total += v; e.n++; money.ledger.set(ccy, e); } }
+  }
+  return { sets, money };
+}
+/** Adds amounts, confirmation records and ledger rows to fixtures: some order amounts missing, a genuine zero, mixed currencies, records with and without amounts, partial receipts and reversals. */
+export function withFinance(orders: FxOrder[], seed: number): FxOrder[] {
+  const r = rng(seed); return orders.map((o, i) => {
+    const out: FxOrder = { ...o, amount: i % 7 === 0 ? null : i % 11 === 0 ? 0 : 100 + Math.floor(r() * 900), currency: i % 5 === 0 ? 'USD' : 'EGP' };
+    out.confirmations = o.events.flatMap((e, idx) => (e.type === 'payment_confirmed' ? [{ event: idx, amount: r() < 0.2 ? null : r() < 0.1 ? 0 : r() < 0.5 ? out.amount : 50 + Math.floor(r() * 800), currency: r() < 0.1 ? (out.currency === 'USD' ? 'EGP' : 'USD') : out.currency }] : []));
+    out.confirmations = out.confirmations.map((c) => ({ ...c, currency: c.amount === null ? null : c.currency }));
+    const led: NonNullable<FxOrder['ledger']> = []; if (r() < 0.35) { const base = Date.parse(o.received); const n = 1 + Math.floor(r() * 3); for (let j = 0; j < n; j++) led.push({ kind: 'receipt', amount: 20 + Math.floor(r() * 300), currency: r() < 0.1 ? (out.currency === 'USD' ? 'EGP' : 'USD') : (out.currency ?? 'EGP'), at: iso(base + Math.floor((5 + r() * 40) * D)) }); if (r() < 0.3) led.push({ kind: 'reversal', amount: led[0].amount, currency: led[0].currency, at: iso(Date.parse(led[0].at) + Math.floor(r() * 5 * D)), reverses: 0 }); }
+    out.ledger = led; return out;
+  });
 }

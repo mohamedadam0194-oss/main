@@ -94,3 +94,12 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-52 Delivered late vs overdue now** are separate measures with separate sets and charts; a reversed delivery is overdue, not late.
 - **OD-53 Delay bins** < 1 h, 1–6 h, 6–24 h, 1–3 days, 3–7 days, 7+ days.
 - **OD-54 Median** is reported beside min/mean/max (linear interpolation).
+
+## Part 16 decisions (Finance analytics) — defaults pending owner approval of the money rules
+- **OD-55 Three quantities.** Order value (entered on the order), confirmed receipts (amount on Finance’s in-force confirmation record) and outstanding balance (order value less ledger receipts, unconfirmed delivered orders only) are separate figures with separate labels and are never added to each other.
+- **OD-56 Allocation.** A payment confirmation settles the whole order (no partial settlement); partial receipts are recorded in the `payments` ledger and only reduce the balance of an order that is not yet confirmed (OD-06). A smaller receipt on a confirmed order is a variance, never a collectible balance.
+- **OD-57 Currency.** Totals per currency; a receipt is reported in the currency of its record; a record whose currency differs from the order’s is flagged; a ledger in a different currency makes the balance unsupported.
+- **OD-58 Reversal.** A receipt exists only while the latest valid confirmation event is not reversed, as of the cutoff (as-of mode) or now (current); repeated confirmations count once, at the latest record.
+- **OD-59 Missing vs zero.** Missing amounts are counted and listed, never summed as zero; a recorded 0 is a genuine zero; totals state coverage; with no amounts at all, totals are suppressed.
+- **OD-60 Visibility.** Order values: roles that may see amounts. Confirmed receipts, balance, ledger and collections: administrator and finance (as `payment_confirmations_api` / `payments_api` already enforce). Warehouse: no money.
+- **OD-61 Overdue payment confirmation** = open delivery → payment stage past its SLA target; Unavailable without a target; orders delivered before a target existed are not classified.
