@@ -1,5 +1,12 @@
 # PROGRESS / HANDOFF
 
+## Session 24 — Part 24 (Final audit and handover) — 2026-12-22
+**Part status:** audit done; **the system is NOT complete.** See docs/HANDOVER.md.
+**Result:** F/E: 26 verified locally, 6 partial (F10, F14, F15, F17, F20, E12), 1 blocked (F19), 0 failed. D01–D22: D17 verified (docs), D18 verified (local), D19 and D20 not met, the other 18 partial (never run signed in / against Supabase / on production). First unresolved requirement: **F10**; root cause EA-01 (Supabase has migrations 1–13 of 25, no server key in Vercel, no test users, production URL serves a Part 10 build).
+**Evidence:** final run 53 files, 984 passed, 0 failed, 0 skipped (a first run with PostgreSQL stopped after a worker restart showed 417 passed/566 skipped/1 failed and was discarded and repeated after restarting the cluster); tsc, eslint, build, bundle scan clean; local smokes 52/52 and 17/17; CSP probe clean.
+**Changed paths:** docs/HANDOVER.md (new), docs/ACCEPTANCE.md (regenerated), docs/REQUIREMENTS.md (R24-01, R11-03 corrected), docs/PROGRESS.md.
+**Unresolved:** OD-19…93; owner actions in HANDOVER.md §5 (apply migrations 14–25, roll/enter the server key, test users, production target/URL, redeploy, signed-in acceptance, Supabase backup facts, performance target).
+
 ## Session 23 — Part 23 (Production deployment and smoke tests) — 2026-12-22
 **Part status:** **BLOCKED. No production deployment, migration, variable or protection change was made.** F19 remains blocked; nothing is claimed verified on production.
 **Why:** (1) Supabase has migrations 1–13, the code needs 1–25; (2) `SUPABASE_SERVICE_ROLE_KEY` is not set in Vercel (the exposed key must be rolled and entered by the owner); (3) no production Supabase project / data-target decision (OD-92); (4) no signed-in test users (EA-01); (5) the deployed build is Part 10 and cannot be replaced until 1–3 are done. The agent network first blocked `*.vercel.app`; the owner then allowed the production host and a live signed-out request worked.

@@ -120,7 +120,7 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 |---|---|---|---|---|---|
 | R11-01 | Real publications, scoped subscriptions, permission-aware refetch or safe invalidation | migration …13 (sync_events + RLS + triggers), SyncProvider, src/lib/realtime/core.ts | 12 DB tests: who hears what through the whole workflow incl. leaving a scope, notes/assignments/config/imports/role changes, no business data, no forged writes, only sync_events published | VERIFIED at DB level (local PG16 with a stub publication); **real Realtime delivery NOT exercised** | tables are deliberately not published (OD-26) |
 | R11-02 | Cleanup, reconnect, resync after missed events, error handling, de-dup, ordering | src/lib/realtime/core.ts | 13 fake-timer tests (burst debounce, duplicates, out-of-order, rate limit, session signal, bounded memory, drop→offline→replay, failure = refresh, hidden tab, online/offline, stop cleanup) + indicator render test | VERIFIED (unit); browser lifecycle NOT observed | |
-| R11-03 | Re-wire/retest dashboards and reports after P13–P19 | all later pages are server components, so SyncProvider refreshes them with no per-page code | retest each when built | PENDING (pages do not exist yet; page-level wiring is automatic but unverified) | retest in P13–P19 |
+| R11-03 | Re-wire/retest dashboards and reports after P13–P19 | all later pages are server components, so SyncProvider refreshes them with no per-page code | retest each when built | CODED-UNVERIFIED (all pages sit under the app shell that hosts SyncProvider, so server pages refresh on a signal; never observed in a browser)| retest in P13–P19 |
 | R11-04 | Multi-user, multi-role test; disconnect, change, reconnect, compare IDs/counts/financial visibility; record latency | tests/db/realtime.test.ts | 3 emulated clients (Sales Ops, Finance, Sales): offline client catches up to exactly the authorised ids; Finance sees payment amount, Sales Ops does not; Finance never sees phones; poll visibility < 500 ms DB-side | PARTIAL: emulation over the real policies; **actual Realtime latency not measured, no real second browser** | |
 
 ### P12 KPI engine (Stage 6; sec 2,6,16)
@@ -221,6 +221,6 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P24 Final audit (Stage 9; sec 15,17,18)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R24-01 | Reconcile F01–F20, E01–E13, D01–D22; final quality report | docs/FINAL_REPORT.md | audit | PLANNED |  |
+| R24-01 | Reconcile F01–F20, E01–E13, D01–D22; final quality review; handover | docs/HANDOVER.md, docs/ACCEPTANCE.md | final run 984/984, tsc, eslint, build, bundle scan, local smokes; F/E individually (26 verified locally, 6 partial, 1 blocked); D01–D22 individually (1 verified-docs, 1 verified-local, 17 partial, 2 not met) | DONE as an audit — **the system is not complete**; first unresolved item F10; root cause EA-01 | Owner actions in HANDOVER.md §5 |
 
 Total ledger rows: 79 (P01 rows are documentation-only; granular field/chart/action rows are added per part at start of that part, as each part's schema/UI is designed).
