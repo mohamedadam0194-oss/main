@@ -85,3 +85,12 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-45 Rep delivery rate** uses the same received cohort as the dashboard table; averages in totals are weighted by n.
 - **OD-46 Selection** is limited to 12 representatives; charts draw the six highest by volume, the table and data tables show all.
 - **OD-47 Custom comparison** takes any second period (preset or dates) and uses the same rules as the previous-period comparison.
+
+## Part 15 decisions (Warehouse and delivery analytics) — defaults pending owner confirmation
+- **OD-48 Preparation time** = preparation start → ready for collection (as in KPI-09), measured for orders that became ready in the period; the separate “preparation completed” event is not used as an endpoint. **Wait before preparation** = warehouse receipt → preparation start.
+- **OD-49 Warehouse stages** are awaiting receipt → awaiting start → preparing → awaiting collection; an open order belongs to the stage of its latest event (so an order with no registration record but a ready time is still counted). Ready-to-delivery time is the customer-side wait that OD-08 assigns to the warehouse.
+- **OD-50 Longest waits** are ranked by mean completed time in stage (and, separately, by the oldest open order); sample sizes are shown.
+- **OD-51 Delayed in the warehouse** = open order in a warehouse stage past its expected collection date or over an SLA target; its delay duration is time since the expected date (SLA-only delays have no duration and are not in the distribution).
+- **OD-52 Delivered late vs overdue now** are separate measures with separate sets and charts; a reversed delivery is overdue, not late.
+- **OD-53 Delay bins** < 1 h, 1–6 h, 6–24 h, 1–3 days, 3–7 days, 7+ days.
+- **OD-54 Median** is reported beside min/mean/max (linear interpolation).

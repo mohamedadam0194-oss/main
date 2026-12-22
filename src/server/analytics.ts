@@ -32,3 +32,30 @@ export async function loadSales(actor: string, q: KpiQuery, grain: Grain, charte
   return { sales, series, repOptions: (reps.data ?? []).map((r) => ({ id: r.id, name: r.name })), deptOptions: (depts.data ?? []).map((d) => ({ id: d.id, name: d.name })) };
 }
 export type { SeriesPayload };
+
+// ---- Warehouse and delivery analytics (Part 15) ----
+import { cache } from 'react';
+import type { StatsPayload, SeriesStatsPayload, HistPayload, RepCount } from '@/lib/analytics/stats';
+import { BIN_EDGES } from '@/lib/analytics/stats';
+import { WH_STAT_SPECS } from '@/lib/analytics/warehouse';
+import { DEL_STAT_SPECS, REP_SPECS } from '@/lib/analytics/delivery';
+
+export interface WdRaw { seg: SegmentsPayload | null; stats: StatsPayload | null; series: SeriesPayload | null; seriesStats: SeriesStatsPayload | null; hist: HistPayload | null; reps: RepCount[] | null }
+const STAT_SPECS = [...WH_STAT_SPECS, ...DEL_STAT_SPECS.filter((d) => !WH_STAT_SPECS.some((w) => w.key === d.key))];
+export function wdCountSpecs(grain: Grain) {
+  return [{ key: 'del_day', metric: 'delivered', segments: ['orders'], bucket: 'day' }, { key: 'del_week', metric: 'delivered', segments: ['orders'], bucket: 'week' }, { key: 'del_month', metric: 'delivered', segments: ['orders'], bucket: 'month' },
+    { key: 'recv', metric: 'wh_received', segments: ['orders'], bucket: grain }, { key: 'ready', metric: 'wh_ready', segments: ['orders'], bucket: grain }, { key: 'ver', metric: 'verification_events', segments: ['confirmed'], bucket: grain }];
+}
+export const wdMeanSpecs = (grain: Grain) => [{ key: 'prep', metric: 'avg_preparation', segment: 'valid_pairs', bucket: grain }, { key: 'verif', metric: 'avg_verification', segment: 'valid_pairs', bucket: grain }, { key: 'wait', metric: 'wh_wait', segment: 'valid_pairs', bucket: grain }];
+export const HIST_SPECS = [{ key: 'delay', metric: 'wh_delayed', segment: 'orders' }, { key: 'late', metric: 'on_time_delivery', segment: 'late' }, { key: 'over', metric: 'delayed', segment: 'past_deadline' }];
+
+/** One round of database calls shared by the Warehouse and Delivery sections (per-request cache, keyed by primitives, so both sections cost the same six calls). */
+export const loadWd = cache(async (actor: string, from: string, to: string, filters: string, mode: string, grain: Grain): Promise<WdRaw> => {
+  const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
+  const [seg, stats, series, seriesStats, hist, reps] = await Promise.all([
+    call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: wdCountSpecs(grain) }),
+    call<SeriesStatsPayload>('kpi_series_stats', { ...base, p_specs: wdMeanSpecs(grain) }), call<HistPayload>('kpi_histogram', { ...base, p_specs: HIST_SPECS, p_edges: BIN_EDGES }), call<RepCount[]>('kpi_rep_counts', { ...base, p_specs: REP_SPECS }),
+  ]);
+  return { seg, stats, series, seriesStats, hist, reps };
+});
+export const wdArgs = (q: KpiQuery, grain: Grain) => [q.period.from.toISOString(), q.period.to.toISOString(), JSON.stringify(rpcFilters(q.filters)), q.mode, grain] as const;

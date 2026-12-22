@@ -160,3 +160,53 @@ export function oracleSalesSets(orders: FxOrder[], range: { from: string; to: st
   }
   return out;
 }
+
+/** Oracle for the warehouse sets (migration 17), replayed from fixture descriptions. Values are seconds (null for sets without a value). */
+export function oracleWhSets(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}, now = Date.now()): Sets {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to; const clock = mode === 'current' ? now : to;
+  const out: Sets = new Map(); const add = (m: string, sg: string, key: string, v: number | null = null) => { const k = `${m}|${sg}`; if (!out.has(k)) out.set(k, new Map()); out.get(k)!.set(key, v); };
+  const sec = (a: number, b: number) => (b - a) / 1000;
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue; const m = milestonesAt(o, cutoff); const expected = o.expected ? ms(o.expected) : null;
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    if (m.canc !== null) continue; const inR = (t: number | null) => t !== null && t >= from && t < to; const k = o.key;
+    if (inR(m.whr)) { add('wh_received', 'orders', k); add('wh_completion', 'denominator', k); if (m.ready !== null) add('wh_completion', 'numerator', k);
+      if (m.reg === null) add('wh_receipt', 'missing', k); else if (m.whr! < m.reg) add('wh_receipt', 'invalid_pairs', k); else add('wh_receipt', 'valid_pairs', k, sec(m.reg, m.whr!)); }
+    if (inR(m.ready)) add('wh_ready', 'orders', k);
+    if (inR(m.ps)) { if (m.whr === null) add('wh_wait', 'missing', k); else if (m.ps! < m.whr) add('wh_wait', 'invalid_pairs', k); else add('wh_wait', 'valid_pairs', k, sec(m.whr, m.ps!)); }
+    if (m.del === null && (m.ready !== null || m.ps !== null || m.whr !== null || m.reg !== null)) {
+      const stage = m.ready !== null ? 'awaiting_collection' : m.ps !== null ? 'preparing' : m.whr !== null ? 'awaiting_start' : 'awaiting_receipt'; const entered = (m.ready ?? m.ps ?? m.whr ?? m.reg)!;
+      if (entered < to) { add('wh_open', stage, k, clock >= entered ? sec(entered, clock) : null);
+        if (expected !== null && expected < clock) { const v = sec(expected, clock); add('wh_delayed', 'orders', k, v); add('wh_delayed', `in:${stage}`, k, v); } }
+    }
+  }
+  return out;
+}
+/** Warehouse-heavy random fixtures: skipped steps (missing endpoints), repeated stage events whose later record carries an EARLIER time, steps recorded out of order, late and overdue deliveries. */
+export function warehouseFixtures(seed: number, n: number): FxOrder[] {
+  const r = rng(seed); const orders: FxOrder[] = []; const base = Date.parse('2025-12-20T00:00:00Z');
+  for (let i = 0; i < n; i++) {
+    const received = base + Math.floor(r() * 45 * D); const created = received + Math.floor(r() * 2 * H);
+    const o: FxOrder = { key: `w${seed}-${i}`, received: iso(received), created: iso(created), expected: r() < 0.2 ? null : iso(received + (1 + Math.floor(r() * 5)) * D), rep: r() < 0.5 ? 'a' : 'b', dept: r() < 0.5 ? 'wh' : null, events: [] };
+    let t = created; const step = () => { t += Math.floor(r() * 20 * H) + 60_000; return t; }; const ev = (type: string, at: number) => o.events.push({ type, eff: iso(at), rec: iso(at) });
+    if (r() < 0.92) ev('order_registered', step());
+    if (r() < 0.85) { const at = step(); ev('warehouse_received', at); if (r() < 0.15) ev('warehouse_received', at - Math.floor(r() * 5 * H)); }   // repeated: the LATER record wins, even with an earlier time
+    if (r() < 0.8) { const at = step(); ev('preparation_started', at); if (r() < 0.12) ev('preparation_started', at + Math.floor(r() * 3 * H)); }
+    if (r() < 0.6) ev('preparation_completed', step());
+    if (r() < 0.75) { const at = r() < 0.1 ? t - Math.floor(r() * 30 * H) : step(); ev('ready_for_collection', at); }                 // sometimes ready BEFORE it started
+    if (r() < 0.5) ev('customer_handover', step());
+    if (r() < 0.65) { const at = step(); ev('delivery_recorded', at); if (r() < 0.12) ev('delivery_reversed', step()); if (r() < 0.2) ev('delivery_recorded', step());
+      if (r() < 0.7) ev('delivery_verified', step()); if (r() < 0.5) ev('payment_confirmed', step()); }
+    if (r() < 0.06) ev('order_cancelled', step());
+    orders.push(o);
+  }
+  return orders;
+}
+/** Summary statistics of a values map exactly as the SQL defines them (median = linear interpolation, percentile_cont(0.5)). */
+export function statsOf(values: Iterable<number | null>) {
+  const v = [...values].filter((x): x is number => x !== null).sort((a, b) => a - b); if (!v.length) return { measured: 0, min: null, avg: null, median: null, max: null } as const;
+  const mid = (v.length - 1) / 2; const lo = Math.floor(mid), hi = Math.ceil(mid);
+  return { measured: v.length, min: v[0], avg: v.reduce((a, b) => a + b, 0) / v.length, median: v[lo] + (v[hi] - v[lo]) * (mid - lo), max: v[v.length - 1] };
+}

@@ -150,8 +150,12 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P15 Warehouse/delivery analytics (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R15-01 | Warehouse metrics/charts incl. min/mean/max, longest waits | page 5 | event recompute | PLANNED |  |
-| R15-02 | Delivery metrics/charts; late vs overdue distinction | page 5 |  | PLANNED |  |
+| R15-01 | Warehouse metrics/charts incl. min/mean/max, longest waits | migration 17 (`kpi_members_wh`, `kpi_stats`, `kpi_series_stats`, `kpi_histogram`), src/lib/analytics/warehouse.ts, warehouse-analytics.tsx | sets/values vs oracle on warehouse-heavy fixtures (repeated, missing, out-of-order); min/mean/median/max reconciled in >100 non-empty cases; per-bucket means vs Intl bucketing; hand-calculated stages; cards = oracle = drill totals for all 8 date options | VERIFIED locally; not run against Supabase | signed-in page not opened (EA-01); OD-41/48 defaults |
+| R15-02 | Delivery metrics/charts; late vs overdue distinction | src/lib/analytics/delivery.ts, delivery-analytics.tsx | delivered/verified/unverified/late/overdue = oracle = drill; hand-calculated late vs overdue vs reversed; histograms = JS binning; rep counts = oracle | VERIFIED locally | |
+| R15-03 | Chart-to-order navigation (buckets, bins, stages, reps) | `kpi_drilldown_window`, `kpi_drilldown_value`, drill page `vf/vt/b/bg` | every histogram bin total = bin count; bucket windows = bar values; link tests | VERIFIED (data + markup) | browser clicks not exercised |
+| R15-04 | Filters and scope apply to every figure | same functions, actor-scoped | 4 filter sets vs oracle; Sales users sum to staff; warehouse role sees no amounts | VERIFIED locally | |
+| R15-05 | Live updates | Part 11 signals + scoped functions | tests/db/warehouse-delivery-refresh.test.ts: stage moves, signals, hidden users unchanged, reversal returns to overdue | VERIFIED at database level; Realtime in a browser NOT verified | EA-01 |
+| R15-06 | Layout | responsive cards/tables/charts, ≥ 24 px targets | Playwright 360/390/768/1280, 28 checks | VERIFIED on static render with production CSS | signed-in page not opened |
 
 ### P16 Finance analytics (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

@@ -37,8 +37,8 @@ export async function loadDashboard(actor: string, q: KpiQuery, grain: Grain): P
 export function dashboardCore(raw: DashboardRaw): DashboardCore { return { cards: buildCards(raw.a, raw.b), ops: buildOps(raw.a), deptDelays: buildDeptDelays(raw.a, raw.deptNames) }; }
 
 export interface DrillResult { total: number; rows: { order_id: string; order_number: string; value_seconds: number | null; at: string | null }[]; error: boolean }
-export async function loadDrill(actor: string, q: KpiQuery, metric: string, segment: string, page: number, size: number, window?: { from: Date; to: Date }): Promise<DrillResult> {
+export async function loadDrill(actor: string, q: KpiQuery, metric: string, segment: string, page: number, size: number, window?: { from: Date; to: Date }, valueWindow?: { from: number; to: number | null }): Promise<DrillResult> {
   const base = { p_actor: actor, p_metric: metric, p_segment: segment, ...iso(q.period), p_filters: rpcFilters(q.filters), p_mode: q.mode, p_limit: size, p_offset: (page - 1) * size };
-  const { data, error } = window ? await adminRpc().rpc('kpi_drilldown_window', { ...base, p_at_from: window.from.toISOString(), p_at_to: window.to.toISOString() }) : await adminRpc().rpc('kpi_drilldown', base);
+  const { data, error } = valueWindow ? await adminRpc().rpc('kpi_drilldown_value', { ...base, p_v_from: valueWindow.from, p_v_to: valueWindow.to }) : window ? await adminRpc().rpc('kpi_drilldown_window', { ...base, p_at_from: window.from.toISOString(), p_at_to: window.to.toISOString() }) : await adminRpc().rpc('kpi_drilldown', base);
   if (error) return { total: 0, rows: [], error: true }; return { ...(data as Omit<DrillResult, 'error'>), error: false };
 }

@@ -49,10 +49,20 @@ export const KNOWN_DRILL: Record<string, string> = {
   'on_time_delivery|numerator': 'Delivered on time', 'on_time_delivery|late': 'Delivered late', 'on_time_delivery|denominator': 'Deliveries with a deadline', 'on_time_delivery|excluded_no_deadline': 'Deliveries without a deadline',
   'payment_events|confirmed': 'Payments confirmed in the period', 'verification_events|confirmed': 'Deliveries verified in the period',
   'trend_delivery_rate|numerator': 'Cohort delivered', 'trend_delivery_rate|denominator': 'Cohort received', 'trend_payment_rate|numerator': 'Cohort payment confirmed', 'trend_payment_rate|denominator': 'Cohort delivered',
-  'delayed|past_deadline': 'Delayed: past expected collection date', 'delayed|sla_breach': 'Delayed: SLA breached',
+  'delayed|past_deadline': 'Overdue now: open past the expected collection date', 'delayed|sla_breach': 'Delayed: SLA breached',
+  'wh_received|orders': 'Received by the warehouse', 'wh_ready|orders': 'Ready for collection in the period', 'wh_completion|denominator': 'Received by the warehouse (cohort)', 'wh_completion|numerator': 'Received and ready by period end',
+  'wh_open|awaiting_receipt': 'Awaiting warehouse receipt', 'wh_open|awaiting_start': 'Pending preparation', 'wh_open|preparing': 'Preparing', 'wh_open|awaiting_collection': 'Ready for collection (awaiting delivery)',
+  'wh_delayed|orders': 'Delayed in the warehouse', 'wh_receipt|valid_pairs': 'Registration → warehouse receipt (valid pairs)', 'wh_receipt|invalid_pairs': 'Receipt recorded before registration', 'wh_receipt|missing': 'No registration recorded',
+  'wh_wait|valid_pairs': 'Wait before preparation (valid pairs)', 'wh_wait|invalid_pairs': 'Start recorded before receipt', 'wh_wait|missing': 'Started without a warehouse receipt',
+  'avg_preparation|valid_pairs': 'Preparation time (valid pairs)', 'avg_preparation|invalid_pairs': 'Ready recorded before start', 'avg_preparation|missing': 'Ready without a preparation start',
+  'avg_delivery|valid_pairs': 'Ready → delivered (valid pairs)', 'avg_delivery|invalid_pairs': 'Delivered before ready', 'avg_delivery|missing': 'Delivered without a ready time',
+  'avg_verification|valid_pairs': 'Delivered → verified (valid pairs)', 'avg_verification|invalid_pairs': 'Verified before delivery', 'avg_verification|missing': 'Verified without a delivery',
+  'submitted|orders': 'Submitted orders', 'order_value|recorded': 'Orders with a recorded amount', 'order_value|missing': 'Orders with no amount recorded', 'sub_to_wh|valid_pairs': 'Submission → warehouse receipt (valid pairs)', 'sub_to_wh|invalid_pairs': 'Warehouse receipt before submission',
 };
+const OPS_STAGE: Record<string, string> = { awaiting_receipt: 'awaiting warehouse receipt', awaiting_start: 'pending preparation', preparing: 'preparing', awaiting_collection: 'ready for collection' };
 export function drillLabel(metric: string, segment: string, deptNames?: Record<string, string>): string {
   const k = `${metric}|${segment}`; if (KNOWN_DRILL[k]) return KNOWN_DRILL[k];
   if (metric === 'ops') { const o = OPS.find((x) => x.segment === segment); if (o) return o.label; if (segment.startsWith('delayed_dept:')) { const c = segment.slice(13); return `Delayed — ${deptNames?.[c] ?? (c === 'unassigned' ? 'Unassigned' : c)}`; } }
+  if (metric === 'wh_delayed' && segment.startsWith('in:')) return `Delayed in the warehouse — ${OPS_STAGE[segment.slice(3)] ?? segment.slice(3)}`;
   return `${metric} / ${segment}`;
 }

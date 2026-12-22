@@ -10,8 +10,8 @@ export function viewParams(raw: RawParams): URLSearchParams {
 export function dashboardHref(raw: RawParams, patch: Record<string, string | null> = {}): string {
   const u = viewParams(raw); for (const [k, v] of Object.entries(patch)) { if (v === null) u.delete(k); else u.set(k, v); } const s = u.toString(); return s ? `/dashboard?${s}` : '/dashboard';
 }
-export function drillHref(raw: RawParams, metric: string, segment: string, extra: { rep?: string; bucket?: string; grain?: Grain; src?: 'analytics' } = {}): string {
-  const u = viewParams(raw); if (extra.src) u.set('src', extra.src); u.set('metric', metric); u.set('segment', segment); if (extra.rep) u.set('rep', extra.rep); if (extra.bucket && extra.grain) { u.set('b', extra.bucket); u.set('bg', extra.grain); } return `/dashboard/drill?${u.toString()}`;
+export function drillHref(raw: RawParams, metric: string, segment: string, extra: { rep?: string; bucket?: string; grain?: Grain; src?: 'analytics'; vf?: number; vt?: number | null } = {}): string {
+  const u = viewParams(raw); if (extra.src) u.set('src', extra.src); u.set('metric', metric); u.set('segment', segment); if (extra.rep) u.set('rep', extra.rep); if (extra.bucket && extra.grain) { u.set('b', extra.bucket); u.set('bg', extra.grain); } if (extra.vf !== undefined) { u.set('vf', String(extra.vf)); if (extra.vt !== null && extra.vt !== undefined) u.set('vt', String(extra.vt)); } return `/dashboard/drill?${u.toString()}`;
 }
 /** A chart bucket as a half-open window in Africa/Cairo: midnight of its first local day up to midnight of the first day after it. */
 export function bucketWindow(bucket: string, grain: Grain): { from: Date; to: Date } | null {

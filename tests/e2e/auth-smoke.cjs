@@ -6,7 +6,7 @@
 const { chromium } = require('playwright') ;
 const AxeBuilder = require('@axe-core/playwright').default;
 const BASE = process.env.BASE || 'http://localhost:3100';
-const routes = ['/analytics?range=last_week&compare=previous&reps=3f2504e0-4f89-41d3-9a0c-0305e82c3301','/dashboard','/dashboard/drill?metric=received&segment=orders','/dashboard?range=last_week&compare=previous','/orders','/delivered','/pending','/analytics','/reports','/orders/00000000-0000-4000-8000-000000000000','/admin/users','/admin/settings'];
+const routes = ['/analytics?range=this_week&grain=week&compare=previous&reps=3f2504e0-4f89-41d3-9a0c-0305e82c3301','/dashboard','/dashboard/drill?metric=received&segment=orders','/dashboard?range=last_week&compare=previous','/orders','/delivered','/pending','/analytics','/reports','/orders/00000000-0000-4000-8000-000000000000','/admin/users','/admin/settings'];
 (async () => {
   const b = await chromium.launch();
   const out = [];

@@ -179,6 +179,11 @@ export interface Database {
       kpi_drilldown_window: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_at_from: string; p_at_to: string; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       kpi_sales_by_rep: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_rep_series: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string; p_reps?: string[] }; Returns: Json }
+      kpi_stats: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_series_stats: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_histogram: { Args: { p_actor: string; p_specs: Json; p_edges: number[]; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_rep_counts: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_drilldown_value: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_v_from: number; p_v_to?: number | null; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       kpi_drilldown: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       authorize_export: { Args: { p_actor: string; p_resource: string; p_format: string; p_filters: Json; p_row_count: number }; Returns: Json }
     }

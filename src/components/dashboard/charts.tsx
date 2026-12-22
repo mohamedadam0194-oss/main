@@ -118,3 +118,33 @@ export function StackedBars({ title, caption, rows, aLabel, bLabel }: { title: s
     </ChartFrame>
   );
 }
+
+/** A value (e.g. a mean duration) over time. Buckets with no measurements are gaps (N/A), never zero; the y axis labels come from `format`. */
+export function ValueLineChart({ title, caption, points, format, color = PAL.line }: { title: string; caption?: string; points: { label: string; value: number | null; n: number }[]; format: (v: number) => string; color?: string }) {
+  const W = 640, H = 200, L = 52, B = 26, T = 8; const n = points.length; const vals = points.map((p) => p.value).filter((v): v is number => v !== null); const max = Math.max(1, ...vals); const top = max * 1.1;
+  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i * (W - L - 8)) / (n - 1)); const y = (v: number) => T + (H - B - T) * (1 - v / top);
+  const segs: string[] = []; let cur = ''; points.forEach((p, i) => { if (p.value === null) { if (cur) segs.push(cur); cur = ''; } else cur += `${cur ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)} `; }); if (cur) segs.push(cur); const every = Math.max(1, Math.ceil(n / 10));
+  return (
+    <ChartFrame title={title} caption={caption} empty={n === 0 || vals.length === 0} table={{ head: ['Period', 'Mean', 'Orders measured'], rows: points.map((p) => [p.label, p.value === null ? 'N/A' : format(p.value), p.n]) }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${vals.length} of ${n} periods have a value`} className="h-auto w-full">
+        {[0, 0.25, 0.5, 0.75, 1].map((g) => <g key={g}><line x1={L} x2={W} y1={y(top * g)} y2={y(top * g)} stroke={PAL.grid} /><text x={L - 4} y={y(top * g) + 3} textAnchor="end" fontSize="10" fill={PAL.text}>{format(top * g)}</text></g>)}
+        {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth="2" />)}
+        {points.map((p, i) => p.value !== null && <circle key={i} cx={x(i)} cy={y(p.value)} r="3" fill={color}><title>{`${p.label}: ${format(p.value)} (n=${p.n})`}</title></circle>)}
+        {points.map((p, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill={PAL.text}>{p.label}</text>)}
+      </svg>
+    </ChartFrame>
+  );
+}
+
+const PART_COLORS = ['#1d4ed8', '#b45309', '#0f766e', '#7c3aed'];
+/** One bar split into several parts (a status distribution); every part has its count, share and link in text. */
+export function PartsBar({ title, caption, parts }: { title: string; caption?: string; parts: { label: string; n: number; href?: string }[] }) {
+  const t = parts.reduce((s, p) => s + p.n, 0);
+  return (
+    <ChartFrame title={title} caption={caption} empty={t === 0} table={{ head: ['Status', 'Orders', 'Share'], rows: parts.map((p) => [p.label, p.n, t ? `${((p.n / t) * 100).toFixed(1)}%` : 'N/A']) }}>
+      <div className="flex h-5 overflow-hidden rounded bg-gray-100" role="img" aria-label={parts.map((p) => `${p.label} ${p.n}`).join(', ')}>{parts.map((p, i) => <span key={p.label} style={{ width: `${(p.n / (t || 1)) * 100}%`, background: PART_COLORS[i % PART_COLORS.length] }} />)}</div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{parts.map((p, i) => <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
+        {p.href && p.n > 0 ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.n}</b> ({t ? ((p.n / t) * 100).toFixed(1) : 'N/A'}%)</li>)}</ul>
+    </ChartFrame>
+  );
+}
