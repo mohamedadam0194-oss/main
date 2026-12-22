@@ -51,7 +51,8 @@ create or replace function public.create_order(
   p_actor uuid, p_idempotency_key text, p_rep uuid, p_customer_name text, p_customer_phone text, p_received_at timestamptz,
   p_description text, p_expected_collection_at timestamptz default null, p_notes text default null, p_additional_info jsonb default '{}'::jsonb,
   p_amount numeric default null, p_order_type text default null, p_external_source text default null, p_external_reference text default null,
-  p_register boolean default false, p_override_duplicate boolean default false, p_override_reason text default null
+  p_register boolean default false, p_override_duplicate boolean default false, p_override_reason text default null,
+  p_import_batch uuid default null, p_import_row integer default null
 ) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   prof public.profiles%rowtype; r public.sales_representatives%rowtype; o public.orders%rowtype; v_fp text; v_now timestamptz := clock_timestamp();
@@ -104,16 +105,16 @@ begin
   end if;
 
   insert into public.orders (customer_name, customer_phone, sales_representative_id, submitted_at, order_received_at, expected_collection_at, order_description,
-      order_type, order_amount, notes, additional_info, source, created_by, external_source, external_reference)
+      order_type, order_amount, notes, additional_info, source, created_by, external_source, external_reference, import_batch_id, import_row_number)
   values (btrim(p_customer_name), btrim(p_customer_phone), p_rep, v_now, p_received_at, p_expected_collection_at, btrim(p_description),
       nullif(btrim(coalesce(p_order_type, '')), ''), p_amount, nullif(btrim(coalesce(p_notes, '')), ''), coalesce(p_additional_info, '{}'::jsonb),
-      case when prof.role = 'sales' then 'sales_submission' else 'manual' end, p_actor, p_external_source, p_external_reference)
+      case when p_import_batch is not null then 'import' when prof.role = 'sales' then 'sales_submission' else 'manual' end, p_actor, p_external_source, p_external_reference, p_import_batch, p_import_row)
   returning * into o;
 
   insert into public.order_stage_events (order_id, event_type, effective_at, recorded_at, actor_id, actor_role, new_values, idempotency_key)
   values (o.id, case when prof.role = 'sales' then 'order_submitted' else 'order_created' end, v_now, v_now, p_actor, prof.role,
     jsonb_build_object('customer_name', o.customer_name, 'sales_representative_id', o.sales_representative_id, 'order_received_at', o.order_received_at,
-      'expected_collection_at', o.expected_collection_at, 'order_amount', o.order_amount), 'create:' || p_idempotency_key)
+      'expected_collection_at', o.expected_collection_at, 'order_amount', o.order_amount) || case when p_import_batch is not null then jsonb_build_object('import_batch_id', p_import_batch, 'import_row', p_import_row) else '{}'::jsonb end, 'create:' || p_idempotency_key)
   returning id into v_ev;
 
   perform public._so_stage_open(o.id, 'registration', v_ev, v_now, null);   -- the registration SLA clock starts at submission (Part 09)
@@ -210,7 +211,7 @@ end $$;
 
 revoke all on function public._so_fingerprint(text,text,timestamptz,text) from public, anon, authenticated;
 revoke all on function public._so_validate_order(text,text,timestamptz,timestamptz,text,numeric,text,text,text) from public, anon, authenticated;
-revoke all on function public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text) from public, anon, authenticated;
+revoke all on function public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text,uuid,integer) from public, anon, authenticated;
 revoke all on function public.update_order(uuid,uuid,integer,jsonb,text,boolean,text) from public, anon, authenticated;
-grant execute on function public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text) to service_role;
+grant execute on function public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text,uuid,integer) to service_role;
 grant execute on function public.update_order(uuid,uuid,integer,jsonb,text,boolean,text) to service_role;

@@ -25,8 +25,8 @@ const ALWAYS = ['id', 'row_version', 'order_status', 'warehouse_status', 'delive
 
 export interface PendingList { rows: OrderRow[]; total: number; error: boolean }
 
-export async function listPending(db: SupabaseClient<Database>, q: ListQuery): Promise<PendingList> {
-  const cols = Array.from(new Set([...ALWAYS, ...q.columns.filter((k) => !PENDING_COLUMNS.find((c) => c.key === k)?.virtual)]));
+export async function listPending(db: SupabaseClient<Database>, q: ListQuery, extraSelect: string[] = []): Promise<PendingList> {
+  const cols = Array.from(new Set([...ALWAYS, ...extraSelect, ...q.columns.filter((k) => !PENDING_COLUMNS.find((c) => c.key === k)?.virtual)]));
   let query = db.from('pending_queue_api').select(cols.join(','), { count: 'exact' });
   const queue = QUEUES.find((x) => x.key === q.queue); if (queue) query = query.eq(queue.flag, true);
   const warn = WARNINGS.find((x) => x.key === q.warn); if (warn) query = query.eq(warn.flag, true);

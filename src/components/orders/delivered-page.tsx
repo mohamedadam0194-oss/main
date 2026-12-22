@@ -13,6 +13,7 @@ import { ActionButton } from '@/components/orders/action-button';
 import { runCommand } from '@/app/(app)/orders/[id]/actions';
 import { availableActions, type OrderState } from '@/domain/available-commands';
 import { formatDateTime, formatMoney } from '@/lib/format';
+import { ExportLinks } from '@/components/ui/export-links';
 import type { Role } from '@/domain/status';
 
 const KEYS = { pending: { page: 'ppage', sort: 'psort', dir: 'pdir' }, confirmed: { page: 'cpage', sort: 'csort', dir: 'cdir' } } as const;
@@ -95,6 +96,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   return (
     <>
       {counts && <p className="mb-3 text-sm" aria-live="polite">{counts.total} delivered order{counts.total === 1 ? '' : 's'}: <strong>{counts.pending_confirmation}</strong> awaiting verification, <strong>{counts.confirmed}</strong> verified. Payment: <strong>{counts.payment_pending}</strong> pending, <strong>{counts.payment_confirmed}</strong> confirmed. <span className="text-gray-700">(Verification and payment are independent.)</span></p>}
+      <div className="mb-3"><ExportLinks endpoint="/api/export/delivered" params={params} /></div>
       <Toolbar base="/delivered" query={pq} columns={[]} dateLabel="Delivery date" reps={reps.data ?? []}
         extraSelects={[{ name: 'payment', label: 'Payment', value: pq.payment, options: [{ value: 'Pending', label: 'Pending' }, { value: 'Confirmed', label: 'Confirmed' }] }]} />
       <SectionView section="pending" list={pl} params={params} query={pq} columns={PENDING_SECTION_COLUMNS} role={me.role as Role} retry={retry} filtered={filtered} />

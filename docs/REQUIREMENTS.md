@@ -111,9 +111,9 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P10 Excel/CSV (Stage 4; sec 3,7,17,18)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R10-01 | Template, header/format checks, mapping, typed preview, per-row errors, revalidate | src/features/import | valid/mixed/dup/retry | PLANNED |  |
-| R10-02 | Server revalidation, transactional/explicit outcome, counts, error report, batch history | SQL + action | E08 | PLANNED |  |
-| R10-03 | Export all filtered authorised rows; preserve IDs/phones/dates; formula-safe | export service | reopen+reconcile | PLANNED |  |
+| R10-01 | Template, header/format checks, mapping, typed preview, per-row errors, revalidate | src/lib/import/*, src/app/api/import/{template,preview,validate}, src/components/orders/import-wizard.tsx | 63 library tests (csv+xlsx parsing incl. BOM, delimiters, quotes, encodings, limits, damaged files, formulas, numeric phones, dates, amounts, mapping) + pipeline tests with real xlsx/csv buffers | VERIFIED (library + database level, both formats); wizard UI render-tested only, NOT exercised signed-in | |
+| R10-02 | Server revalidation, transactional/explicit outcome, counts, error report, batch history | migration …12 (import_orders_batch, import_history_api), commit route, history/batch pages | 27 DB tests + 6 pipeline tests: valid, mixed (both modes), duplicate (file/db/override), retry/replay, same-file block, races, failed transaction leaves nothing, DB revalidation of tampered rows, permissions | VERIFIED (local PG16); pages/downloads NOT exercised signed-in | all-or-nothing is the default |
+| R10-03 | Export all filtered authorised rows; preserve IDs/phones/dates; formula-safe | src/lib/export, src/server/export-service.ts, src/app/api/export/{orders,pending,delivered} | reopen + reconcile for 4 roles across pages (ids, counts, masks, phones, wall-clock dates, amounts), formula neutralisation, export→import round trip, concatenated-section paging, gate + audit | VERIFIED at library/DB level; routes build and answer 401 JSON signed out (browser smoke); real downloads NOT exercised signed-in | exports for history/finance resources belong to P19 |
 
 ### P11 Realtime (Stage 5; sec 10,11,15)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

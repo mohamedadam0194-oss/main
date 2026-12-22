@@ -27,6 +27,7 @@ Categories: **OD** owner decision (affects accuracy/authority) · **ST** safe te
 | OD-24 | SLA mechanics | See docs/analysis/05-sla-rules.md: stage entry/end, precedence (order type > department > newest effective date; newest inactive version = no rule), snapshot at entry, “days” only for elapsed rules, boundaries (elapsed == target is not a breach; approaching at >= warning), unavailable never counts as within | P09 |
 | OD-22 | Warehouse visibility of registered work | Warehouse sees registered orders still in New (to receive them), plus its department's orders and open user assignments; never unregistered submissions | P07 |
 | OD-23 | Payment evidence | Confirmation records optional amount (order currency), method and evidence reference exactly as entered; blank stays NULL. Amount/method/evidence visible to administrator and Finance only. No fixed method list, no default amount | P08 |
+| OD-25 | Import/export rules | See docs/analysis/06-import-export.md: xlsx+csv, 2 MB/2000 rows, Cairo time for undated times and date-only = 00:00, day-first dd/mm/yyyy, formulas rejected, numeric phone cells rejected, all-or-nothing default (valid-rows-only optional), only admin/Sales Ops import, same file cannot be imported twice unless forced, exports up to 50 000 rows via the caller’s scoped views | P10 |
 | OD-18 | Order types (needed for SLA applicability): list of types, or none | `orders.order_type` nullable free text; SLA rule with NULL type applies to all | P09 |
 
 ## Safe technical choices (made)

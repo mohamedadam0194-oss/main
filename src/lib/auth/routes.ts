@@ -39,3 +39,6 @@ export function safeBack(back: string | null | undefined, fallback = '/orders'):
   if (!back || !back.startsWith('/') || back.startsWith('//') || back.includes('\\') || /[\u0000-\u001f]/.test(back)) return fallback;
   return back;
 }
+
+/** API routes answer 401 JSON instead of redirecting to the login page. */
+export const isApiPath = (path: string) => path === '/api' || path.startsWith('/api/');

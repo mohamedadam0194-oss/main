@@ -59,7 +59,7 @@ select o.id, o.order_number, o.customer_name,
   case when app_private.can_see_internal(app_private.app_role()) then o.additional_info end as additional_info,
   case when app_private.app_role() in ('administrator','sales_operations') then o.external_source end as external_source,
   case when app_private.app_role() in ('administrator','sales_operations') then o.external_reference end as external_reference,
-  o.source, o.created_by, o.created_at, o.updated_at, o.row_version, o.archived_at
+  o.source, o.created_by, o.created_at, o.updated_at, o.row_version, o.archived_at, o.import_batch_id, o.import_row_number
 from public.orders o
 join public.sales_representatives r on r.id = o.sales_representative_id
 left join public.departments d on d.id = o.responsible_department_id

@@ -45,6 +45,12 @@ const routes = ['/dashboard','/orders','/delivered','/pending','/analytics','/re
     if (name === 'mobile') await page.screenshot({ path: (process.env.OUT || '.') + '/login-mobile.png' });
     await ctx.close();
   }
+  // API endpoints answer JSON 401 (not a redirect) when signed out, including cross-site POSTs
+  for (const [method, path, hdr] of [['GET', '/api/export/orders', {}], ['GET', '/api/export/pending?format=xlsx', {}], ['GET', '/api/export/delivered', {}], ['GET', '/api/import/template', {}], ['GET', '/api/import/00000000-0000-4000-8000-000000000000/errors', {}],
+    ['POST', '/api/import/preview', { Origin: 'https://evil.example' }], ['POST', '/api/import/validate', { Origin: BASE }], ['POST', '/api/import/commit', { Origin: BASE, 'Content-Type': 'application/json' }]]) {
+    const res = await fetch(BASE + path, { method, headers: hdr, body: method === 'POST' ? '{}' : undefined, redirect: 'manual' }); const ct = res.headers.get('content-type') || '';
+    out.push(['api', `${method} ${path} signed out`, res.status === 401 && ct.includes('json') ? 'PASS' : `FAIL ${res.status} ${ct}`]);
+  }
   await b.close();
   for (const r of out) console.log(r.join(' | '));
   const f = out.filter(r => r[2].startsWith('FAIL')).length; console.log(`TOTAL ${out.length} checks, ${out.length - f} pass, ${f} fail`);

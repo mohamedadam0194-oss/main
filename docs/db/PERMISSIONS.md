@@ -18,6 +18,9 @@ Phone hidden from finance. Amount hidden from warehouse. Notes/additional info/e
 ## SLA views (Part 09)
 `sla_stage_status_api` and `sla_performance_api` (and the rebuilt `pending_queue_api`) are scoped by `order_visible` and expose no customer, phone or amount columns. SLA rules, calendars and warning windows are readable by any signed-in user (non-sensitive configuration, `ref_read`) but writable only through the administrator-only service-role functions `admin_save_sla_rule`, `admin_set_sla_active`, `admin_save_calendar`, `admin_set_setting` (all audited). The SLA clock helpers in `app_private` are executable by `authenticated` only because Postgres checks view functions as the caller.
 
+## Import and export (Part 10)
+Imports: `import_orders_batch` (service role only) — administrators and Sales Operations; the operator id comes from the verified session; the database re-validates every row. History and row errors are visible to administrators and Sales Operations only (`import_history_api`, `import_errors_api`). Exports: read through the caller’s own session and the scoped `*_api` views (so scope and masks match the screen) after `authorize_export` allows the resource and audits it. API routes answer JSON 401 when signed out and reject cross-site state-changing requests (Origin check).
+
 ## Guards
 `profiles_guard` blocks role/status/id changes by signed-in users; `admin_upsert_profile` keeps at least one active administrator and audits every change. Denied exports are audited (function returns `allowed=false` so the audit row commits; the server must answer 403).
 

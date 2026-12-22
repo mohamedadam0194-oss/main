@@ -308,7 +308,7 @@ describe('search, scoped results, reopen in a new session, matching history', ()
 
 describe('function privileges', () => {
   it('only the service role can execute the order write functions', async () => {
-    for (const fn of ['public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text)', 'public.update_order(uuid,uuid,integer,jsonb,text,boolean,text)', 'public._so_validate_order(text,text,timestamptz,timestamptz,text,numeric,text,text,text)'])
+    for (const fn of ['public.create_order(uuid,text,uuid,text,text,timestamptz,text,timestamptz,text,jsonb,numeric,text,text,text,boolean,boolean,text,uuid,integer)', 'public.update_order(uuid,uuid,integer,jsonb,text,boolean,text)', 'public._so_validate_order(text,text,timestamptz,timestamptz,text,numeric,text,text,text)'])
       for (const [role, want] of [['anon', false], ['authenticated', false], ['service_role', fn.includes('_so_') ? false : true]] as const)
         expect((await c.query(`select has_function_privilege($1,$2,'execute') x`, [role, fn])).rows[0].x).toBe(want);
   });

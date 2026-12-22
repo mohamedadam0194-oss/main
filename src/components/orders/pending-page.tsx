@@ -15,6 +15,7 @@ import { QUEUES, WARNINGS } from '@/domain/queues';
 import { availableActions, WORKFLOW_COMMANDS, type OrderState } from '@/domain/available-commands';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import { AutoRefresh } from '@/components/ui/auto-refresh';
+import { ExportLinks } from '@/components/ui/export-links';
 import { SLA_LABELS, SLA_TONES, stageLabel, type SlaClass } from '@/domain/sla';
 import type { Role } from '@/domain/status';
 
@@ -80,6 +81,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
           </p>
         </section>
       ) : <div className="mb-4"><ErrorState title="Queue counts could not be loaded" retryHref={retry} /></div>}
+      <div className="mb-3"><ExportLinks endpoint="/api/export/pending" params={params} /></div>
       <Toolbar base="/pending" query={query} columns={columns} reps={reps.data ?? []} depts={depts.data ?? []}
         extraSelects={[
           { name: 'queue', label: 'Queue', value: query.queue, options: QUEUES.map((q) => ({ value: q.key, label: q.label })) },
