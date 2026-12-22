@@ -137,4 +137,6 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-89 Optimise the security boundary** (role resolved once per statement, migration 24): AUTHORISED by the owner's instruction "Optimise further"; done with per-role equivalence tests (the original function remains the rule for warehouse/finance). **Facts-once-per-request** and set-based bottleneck/history functions are NOT done (see docs/ops/PERFORMANCE.md).
 - **OD-91 Pages skip metric families they never read** (`kpi_segments p_skip`, migration 25): Warehouse, Delivery, Finance, Efficiency skip bn/bo; a static test guards the list.
 - **OD-90 Benchmarks are local only**; Supabase-hosted latency is unmeasured.
+- **OD-92 Production data target**: reuse Supabase project `arjxezuvfvsljtscgwni` as production, or create a separate production project (Part 00 keeps preprod and production separate). No default taken; nothing was changed.
+- **OD-93 Stable URL and protection**: the `.vercel.app` URLs sit behind Vercel Authentication. Choose a custom domain, turn protection off for production, or allow a protection-bypass link for smoke tests. No default taken.
 

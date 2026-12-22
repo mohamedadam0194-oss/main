@@ -1,5 +1,14 @@
 # PROGRESS / HANDOFF
 
+## Session 23 — Part 23 (Production deployment and smoke tests) — 2026-12-22
+**Part status:** **BLOCKED. No production deployment, migration, variable or protection change was made.** F19 remains blocked; nothing is claimed verified on production.
+**Why:** (1) Supabase has migrations 1–13, the code needs 1–25; (2) `SUPABASE_SERVICE_ROLE_KEY` is not set in Vercel (the exposed key must be rolled and entered by the owner); (3) no production Supabase project / data-target decision (OD-92); (4) the stable `.vercel.app` URLs are behind Vercel Authentication (OD-93); (5) no signed-in test users; (6) the agent network blocks `*.vercel.app`, so no live request to any deployment was possible.
+**Observed (read-only Vercel calls):** project `sales-dashboard`, hobby plan; latest production deployment READY but built from Part 10 (commit 2d8dba1); only the two public Supabase variables set; no custom domain.
+**Changed paths:** docs/ops/DEPLOYMENT.md (observed state, blockers, ordered steps, variable names, rollback, acceptance), tests/e2e/prod-smoke.cjs (signed-out HTTP checks always; signed-in browser checks only when the owner sets SMOKE_EMAIL/SMOKE_PASSWORD in their own shell), R23-01/02, OD-92/93.
+**Commands/outcomes:** smoke script rehearsed against a LOCAL production build: 17 passed, 0 failed, signed-in part SKIPPED — proves the script, not any deployment. Two curl requests to the Vercel alias were refused by the agent proxy (HTTP 403), reported as such. No test suite changes; last full run (Part 22): 984 passed, 0 failed, 0 skipped.
+**Unresolved:** OD-19…93; owner actions in docs/ops/DEPLOYMENT.md steps 1–5.
+**Next:** Part 24 (final audit and handover) can be run now and will list F19 and the signed-in items as unresolved; or complete the owner steps first and re-run Part 23.
+
 ## Session 22 — Part 22 (Performance and release readiness), incl. "Optimise further" — 2026-12-22
 **Part status:** benchmarks, three optimisation migrations (23–25) and docs done and VERIFIED locally. Lists and queues now meet a 3 s bar at 20,000 orders; **analytics and history snapshots still do not** (below). Not release-ready on analytics performance.
 **Changed paths:** migrations 20261215000023_kpi_facts_setbased.sql, …24_visibility_fast_path.sql, …25_segments_skip_groups.sql; supabase/preprod-apply.sql (1–25); src/server/analytics.ts (3 loaders pass `p_skip`), src/types/database.ts; scripts/perf/{seed.sql,bench.ts}; tests/db/{kpi-facts-equivalence,visibility-fast-path,segments-skip}.test.ts, tests/db/schema.test.ts (25 migrations); docs/ops/PERFORMANCE.md, docs/ACCEPTANCE.md (regenerated), R22-01/02, OD-88…91.

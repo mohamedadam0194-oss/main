@@ -215,8 +215,8 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P23 Production deploy (Stage 9; sec 10,11,12,14,15,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R23-01 | GitHub/Vercel/Supabase connected; env vars; migrations; auth redirects; Realtime | — | live checks | BLOCKED (EA-01..04) |  |
-| R23-02 | Verified stable production URL; six pages; roles; persistence; logs; mobile (F19) | — | smoke report | BLOCKED |  |
+| R23-01 | Production deployment prerequisites: connectors, env var names, migrations, protection, rollback | docs/ops/DEPLOYMENT.md, tests/e2e/prod-smoke.cjs | Vercel project/deployments/domains/variables read (read-only); smoke script rehearsed locally 17/17 signed-out | **BLOCKED**: DB at migrations 1–13 (code needs 1–25), `SUPABASE_SERVICE_ROLE_KEY` not set, no production Supabase decision, SSO protection on the stable URL, Vercel hosts unreachable from this environment | Owner actions listed in DEPLOYMENT.md (OD-92, OD-93) |
+| R23-02 | Verified stable production URL with a live request and an authenticated session; F19 only on success | — | none: no request to any deployment could be made; the existing production deployment is from Part 10 | **BLOCKED / NOT VERIFIED** (F19 stays blocked) | Needs steps 1–9 of docs/ops/DEPLOYMENT.md |
 
 ### P24 Final audit (Stage 9; sec 15,17,18)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
