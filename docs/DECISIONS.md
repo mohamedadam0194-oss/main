@@ -127,4 +127,7 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-79 Report export shape**: every family exports a Summary table (every figure on the analytics page with its n and an explicit state value / na / unavailable, never a zero for "not measured") and an Orders table (one row per section and contributing order). Excel carries both as sheets; CSV carries one (`part=summary|orders`). Durations are in seconds, rates in percent, money in the order currency, and different currencies are never added.
 - **OD-80 Export limit**: more than 50,000 matching rows is refused with 413 rather than truncated; the page says to narrow the filters.
 - **OD-81 Customer phone numbers are not part of any report or history export** (not needed for analysis; available from the order list export for roles that may see them).
+- **OD-82 Retention is indefinite**: no purge or archival job; orders archived not deleted. A legal deletion deadline, if any, is an owner decision needing a reviewed design.
+- **OD-83 Proposed (unconfirmed) recovery targets**: RPO ≤ 24 h without PITR, RTO ≤ 4 h; to be replaced by measured values after a real Supabase restore rehearsal.
+- **OD-84 Purge guards allow updates** on assignments and import batches (they legitimately change); only DELETE/TRUNCATE are blocked.
 

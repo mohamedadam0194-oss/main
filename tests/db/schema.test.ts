@@ -16,7 +16,7 @@ const checkValues = async (table: string, col: string) => {
 };
 
 describe('fresh migration', () => {
-  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(21); });
+  it('applies all migrations in order', () => { expect(migrationFiles().length).toBe(22); });
   it('creates every required table', async () => {
     const need = ['orders','sales_representatives','profiles','delivery_confirmations','payment_confirmations','order_status_history','order_stage_events','operational_notes','activity_logs','departments','sla_settings','import_batches','import_errors','order_assignments','payments','order_stage_snapshots','app_settings','business_calendars'];
     const r = await c.query(`select table_name from information_schema.tables where table_schema='public' and table_type='BASE TABLE'`);

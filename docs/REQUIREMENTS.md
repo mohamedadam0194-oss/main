@@ -195,8 +195,9 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P20 Retention/backup (Stage 8; sec 9,11,12,14)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R20-01 | Append-only history, soft delete, authorised exports/backups | migration |  | PLANNED |  |
-| R20-02 | Backup/recovery documentation; isolated restore rehearsal | docs/ops | restore evidence | BLOCKED (no Supabase) |  |
+| R20-01 | Append-only history, soft delete, never auto-delete; authorised exports | migration 22 (`tg_never_purge` on orders truncate, assignments, import batches/errors), existing append-only triggers, docs/ops/RETENTION.md | tests/db/retention.test.ts: every public table purge-proof or allow-listed with a reason; DELETE and TRUNCATE refused on 8 populated history tables; no browser-facing write grants | VERIFIED locally | Three gaps found and closed (orders TRUNCATE; assignments; import batches/errors) |
+| R20-02 | Backup/recovery documentation incl. plan, methods, RPO/RTO, rollback | docs/ops/BACKUP-RECOVERY.md | document review | CODED-UNVERIFIED for Supabase facts | Plan, backup window, PITR, RPO/RTO unavailable (need dashboard) |
+| R20-03 | Isolated restore rehearsal | local pg_dump/pg_restore into a separate database | tests/db/retention.test.ts: identical row counts and hashes, identical reconstructed history, guards survive | VERIFIED locally (logical, local PostgreSQL only) | **BLOCKED** for Supabase: no second project / backup access; no RTO measured |
 
 ### P21 Acceptance (Stage 8; sec 11,15,16,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
