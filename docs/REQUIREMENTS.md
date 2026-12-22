@@ -209,8 +209,8 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P22 Performance/release (Stage 8; sec 1,9,10,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R22-01 | Benchmarks, query plans, optimisation, secrets/bundle/log review | docs/perf | before/after | PLANNED |  |
-| R22-02 | Setup/maintenance docs (env var names only) | docs/ops |  | PLANNED |  |
+| R22-01 | Benchmarks, query plans, optimisation, secrets/bundle/log review | scripts/perf/{seed.sql,bench.ts}, migration 23, tests/db/kpi-facts-equivalence.test.ts, docs/ops/PERFORMANCE.md | 5k and 20k orders benchmarked; kpi_facts 1.1 s → 0.13 s, analytics bundle 54 s → 11 s at 5k, equivalent to the original on random logs (0 diffs); no console logging in src; bundle scan clean | CODED + VERIFIED locally; **FAILS the interactive bar at 20k orders (analytics ≈42 s, list page ≈3.3 s)** | facts-once-per-request and set-based visibility not done (OD-88…90); Supabase-hosted latency unmeasured |
+| R22-02 | Setup/maintenance docs (env var names only) | docs/ops/PERFORMANCE.md (names, checklist, maintenance), SECURITY.md, RETENTION.md, BACKUP-RECOVERY.md | 964 tests passed, 0 failed, 0 skipped | VERIFIED (docs); no setup guide for a fresh Supabase project beyond supabase/README.md | |
 
 ### P23 Production deploy (Stage 9; sec 10,11,12,14,15,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

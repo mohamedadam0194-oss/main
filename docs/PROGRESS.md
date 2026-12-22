@@ -1,5 +1,15 @@
 # PROGRESS / HANDOFF
 
+## Session 22 — Part 22 (Performance and release readiness) — 2026-12-22
+**Part status:** benchmarks, one optimisation and docs done and VERIFIED locally; **the system does NOT meet an interactive bar at 20,000 orders** (details below). Not release-ready on performance.
+**Changed paths:** supabase/migrations/20261215000023_kpi_facts_setbased.sql (set-based `kpi_facts`), supabase/preprod-apply.sql (migrations 1–23), scripts/perf/{seed.sql,bench.ts}, tests/db/kpi-facts-equivalence.test.ts, tests/db/schema.test.ts (23 migrations), docs/ops/PERFORMANCE.md, docs/ACCEPTANCE.md (regenerated), R22-01/02, OD-88…90.
+**Database effects:** local scratch databases only; **migration 23 is NOT applied to Supabase** (neither are 14–22).
+**Measured (local PG16, not Supabase):** at 5,000 orders `kpi_facts` 1.1 s → 0.13 s and the 11-call analytics bundle 54 s → 11 s; at 20,000 orders bundle 42 s, 25-row order list 3.3 s, pending counts 4 s, history snapshot 1–5 s; all heavy cases scale linearly. Correctness of the rewrite: oracle test against the original definition, 0 differences (5 actors × 6 cutoffs, random logs with reversals/corrections/cancellations).
+**Commands/outcomes:** full run 51 files, 964 tests, 964 passed, 0 failed, 0 skipped; tsc, eslint, build, bundle scan clean; the combined script applies cleanly in one transaction to an empty local database. Acceptance matrix unchanged: 26 verified, 6 partial, 1 blocked (F19), 0 failed.
+**Not done / limits:** facts-once-per-request, index-friendly visibility (security boundary) — recommended in PERFORMANCE.md, need owner approval; SLA snapshots absent from the benchmark data; no Supabase-hosted measurement; no concurrency or Realtime load test; signed-in pages never opened (EA-01).
+**Unresolved:** OD-19…90; apply migrations 14–23; rotate the exposed Supabase keys.
+**Next:** Part 23 (production deployment) — blocked without Vercel production access and verified Supabase env; Part 22 follow-up optimisation if the owner confirms the volume target.
+
 ## Session 21 — Part 21 (Acceptance, security and regression testing) — 2026-12-22
 **Part status:** acceptance matrix, report generator, security tests and security headers coded and VERIFIED locally. **F01–F20 and E01–E13 are tracked individually in docs/ACCEPTANCE.md, generated from a real run** (962 tests: 962 passed, 0 failed, 0 skipped): **26 verified locally; 6 partial** (F10, F14, F15, F17, F20, E12 — local evidence, blocked part named); **1 blocked** (F19, Part 23); 0 failed. Nothing needing a signed-in browser, Supabase or production is counted as verified.
 **Changed paths:** tests/acceptance/{matrix.ts,matrix.test.ts} (every ID → expected, environment, exact test locators; the gate test fails if a locator no longer exists), scripts/acceptance-report.ts + `npm run report:acceptance`, docs/ACCEPTANCE.md (generated), tests/security/{security,injection}.test.ts (15 tests), next.config.ts (CSP, nosniff, DENY framing, referrer, permissions, HSTS), tests/e2e/csp-check.cjs, docs/ops/SECURITY.md, docs/{REQUIREMENTS,DECISIONS}.md (R21-01…03, OD-85…87).

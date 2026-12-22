@@ -133,4 +133,7 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-85 CSP keeps `'unsafe-inline'`** for scripts and styles (no nonces) so pages can stay cached; all other CSP directives are strict.
 - **OD-86 exceljs dependency advisories accepted** (in-memory reads, trusted roles, limits); the suggested "fix" is a downgrade; re-check on each release.
 - **OD-87 Acceptance status is generated, not hand-written**: docs/ACCEPTANCE.md is produced from a real test run by `scripts/acceptance-report.ts`; an item with a blocked part can never read "verified".
+- **OD-88 Performance bar and data volume**: what order volume and analytics response time are required (this review assumes interactive ≤ 3 s at the expected volume). Unconfirmed default: ≤ 3 s for any page at 20,000 orders.
+- **OD-89 Optimise the security boundary** (set-based role-resolved visibility) and **facts-once-per-request** are recommended but NOT done in Part 22 (see docs/ops/PERFORMANCE.md); owner to authorise.
+- **OD-90 Benchmarks are local only**; Supabase-hosted latency is unmeasured.
 
