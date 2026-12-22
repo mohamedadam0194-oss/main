@@ -130,4 +130,7 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-82 Retention is indefinite**: no purge or archival job; orders archived not deleted. A legal deletion deadline, if any, is an owner decision needing a reviewed design.
 - **OD-83 Proposed (unconfirmed) recovery targets**: RPO ≤ 24 h without PITR, RTO ≤ 4 h; to be replaced by measured values after a real Supabase restore rehearsal.
 - **OD-84 Purge guards allow updates** on assignments and import batches (they legitimately change); only DELETE/TRUNCATE are blocked.
+- **OD-85 CSP keeps `'unsafe-inline'`** for scripts and styles (no nonces) so pages can stay cached; all other CSP directives are strict.
+- **OD-86 exceljs dependency advisories accepted** (in-memory reads, trusted roles, limits); the suggested "fix" is a downgrade; re-check on each release.
+- **OD-87 Acceptance status is generated, not hand-written**: docs/ACCEPTANCE.md is produced from a real test run by `scripts/acceptance-report.ts`; an item with a blocked part can never read "verified".
 

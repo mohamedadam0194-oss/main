@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:db": "vitest run tests/db",
     "gen:types": "tsx scripts/gen-db-types.ts",
-    "check:bundle": "tsx scripts/check-bundle.ts"
+    "check:bundle": "tsx scripts/check-bundle.ts",
+    "report:acceptance": "tsx scripts/acceptance-report.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

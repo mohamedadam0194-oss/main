@@ -202,8 +202,9 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P21 Acceptance (Stage 8; sec 11,15,16,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R21-01 | Suites: unit, integration, API, DB, RLS, E2E, analytics; F01–F20, E01–E13 | tests/ | results table | PLANNED |  |
-| R21-02 | tsc, lint, production build | CI | exit codes | PLANNED |  |
+| R21-01 | Suites: unit, integration, API, DB, RLS, E2E, analytics; F01–F20, E01–E13 individually | tests/acceptance/{matrix,matrix.test}.ts, scripts/acceptance-report.ts, docs/ACCEPTANCE.md | generated from a real run (962 tests: 962 passed, 0 failed, 0 skipped): 26 verified locally, 6 partial, 1 blocked (F19), 0 failed | VERIFIED locally for 26 items; F10, F14, F15, F17, F20, E12 PARTIAL; F19 BLOCKED | Signed-in browser / Supabase / production evidence missing (EA-01) |
+| R21-02 | Security review: secrets, API auth/origin, injection, XSS, headers, dependencies | tests/security/*, next.config.ts headers, docs/ops/SECURITY.md | 15 security tests, CSP probe on a production build, `npm audit` recorded | VERIFIED locally; 3 audit advisories (exceljs chain) ACCEPTED pending owner (OD-86) | Auth rate limits, MFA, Realtime auth, Vercel protections untested |
+| R21-03 | Regression: every earlier part's suite re-run | full run | 50 files, 962 tests, 0 failures | VERIFIED locally | |
 
 ### P22 Performance/release (Stage 8; sec 1,9,10,17)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
