@@ -169,7 +169,10 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P17 Efficiency (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R17-01 | 5 stage analyses; overlap-safe; matched cohorts; 10:00/12:00/13:00 fixture | page 5 | fixture | PLANNED |  |
+| R17-01 | 5 stage analyses; overlap-safe; matched cohorts; 10:00/12:00/13:00 fixture | migration 19 (`kpi_members_ee`), src/lib/analytics/efficiency.ts, efficiency-analytics.tsx | the specified fixture (2 h / 3 h / 3 h elapsed, cycle 7 h not 9 h), reverse order, tie, missing events, invalid pair, reopening, payment reversed after completion; page model from database output vs hand-worked means/shares; oracle on 140 random orders (4 ranges × 2 modes × 4 filters, > 400 set comparisons); stats reconcile | VERIFIED locally; not run against Supabase | signed-in page not opened (EA-01) |
+| R17-02 | Per-stage completed/pending/delayed, % within target, mean wait, % of cycle | same | SLA hand case (within/outside/open-breached, no target ⇒ Unavailable); mean-wait split only where events exist; render tests | VERIFIED locally | |
+| R17-03 | Overlap never summed; attribution documented; sample sizes disclosed | same | identity cycle = s1+s2+s3+post per matched order; attribution sums to 100 %; s4+s5 > post | VERIFIED locally | OD-62…66 are defaults |
+| R17-04 | Layout | stage cards, additive share bar | Playwright 360–1280, 20 checks | VERIFIED on static render | signed-in page not opened |
 
 ### P18 Bottlenecks (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

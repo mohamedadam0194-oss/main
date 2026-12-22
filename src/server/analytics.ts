@@ -74,3 +74,13 @@ export const loadFinance = cache(async (actor: string, from: string, to: string,
   ]);
   return { seg, stats, series, hist, money, colDay, colMonth, colGrain: null };
 });
+
+// ---- End-to-end efficiency (Part 17) ----
+import { EE_STAT_SPECS } from '@/lib/analytics/efficiency';
+export interface EeRaw { seg: SegmentsPayload | null; stats: StatsPayload | null }
+/** Two database calls, per-request cache. */
+export const loadEfficiency = cache(async (actor: string, from: string, to: string, filters: string, mode: string): Promise<EeRaw> => {
+  const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
+  const [seg, stats] = await Promise.all([call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: EE_STAT_SPECS })]);
+  return { seg, stats };
+});

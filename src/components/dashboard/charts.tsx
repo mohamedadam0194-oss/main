@@ -148,3 +148,30 @@ export function PartsBar({ title, caption, parts }: { title: string; caption?: s
     </ChartFrame>
   );
 }
+
+/** Horizontal bars whose length is a duration and whose label is the duration in words. The longest is named in text ("longest"), never by colour alone. */
+export function DurationBars({ title, caption, rows, note }: { title: string; caption?: string; rows: { label: string; seconds: number | null; text: string; n: number; href?: string; longest?: boolean; tag?: string }[]; note?: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.seconds ?? 0)); const any = rows.some((r) => r.seconds !== null);
+  return (
+    <ChartFrame title={title} caption={caption} empty={!any} table={{ head: ['Stage', 'Mean', 'Orders (n)'], rows: rows.map((r) => [r.label, r.text, r.n]) }}>
+      <ul className="space-y-2" aria-label={title}>{rows.map((r) => (
+        <li key={r.label} className="text-xs"><div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-2"><span className={r.longest ? 'font-semibold' : ''}>{r.label}{r.tag && <span className="ml-1 rounded bg-gray-100 px-1 text-gray-700">{r.tag}</span>}{r.longest && <span className="ml-1 rounded bg-amber-100 px-1 font-medium text-amber-950">longest</span>}</span>
+          <span className="tabular-nums">{r.href && r.n > 0 ? <Link href={r.href} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{r.text}</Link> : r.text} <span className="text-gray-600">(n={r.n})</span></span></div>
+          <div className="h-3 rounded bg-gray-100" aria-hidden="true"><div className="h-3 rounded" style={{ width: `${r.seconds === null ? 0 : (r.seconds / max) * 100}%`, background: r.longest ? '#b45309' : PAL.bar }} /></div></li>))}</ul>
+      {note && <p className="mt-2 text-xs text-gray-600">{note}</p>}
+    </ChartFrame>
+  );
+}
+/** One bar split into parts by SECONDS, so the parts add up to the whole (100 %). Each part is listed with its time and share. */
+export function DurationShareBar({ title, caption, parts, total, note }: { title: string; caption?: string; total: string; parts: { label: string; seconds: number | null; share: number | null; n: number; text: string; href?: string }[]; note?: string }) {
+  const sum = parts.reduce((s, p) => s + (p.seconds ?? 0), 0);
+  return (
+    <ChartFrame title={title} caption={caption} empty={sum === 0} table={{ head: ['Part', 'Time (sum over matched orders)', 'Share', 'Orders (n)'], rows: parts.map((p) => [p.label, p.text, p.share === null ? 'N/A' : `${p.share.toFixed(1)}%`, p.n]) }}>
+      <div className="flex h-5 overflow-hidden rounded bg-gray-100" role="img" aria-label={`${title}: ${parts.map((p) => `${p.label} ${p.share === null ? 'N/A' : p.share.toFixed(1) + '%'}`).join(', ')}`}>
+        {parts.map((p, i) => <span key={p.label} style={{ width: `${sum ? ((p.seconds ?? 0) / sum) * 100 : 0}%`, background: PART_COLORS[i % PART_COLORS.length], borderRight: '1px solid #fff' }} />)}</div>
+      <ul className="mt-2 space-y-1 text-xs">{parts.map((p, i) => <li key={p.label} className="flex items-start gap-1"><span aria-hidden="true" className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
+        <span>{p.href && p.n > 0 ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.share === null ? 'N/A' : `${p.share.toFixed(1)}%`}</b> <span className="text-gray-600">({p.text} · n={p.n})</span></span></li>)}</ul>
+      <p className="mt-1 text-xs text-gray-700">Whole cycle (warehouse receipt → completion), mean: <b>{total}</b>. {note}</p>
+    </ChartFrame>
+  );
+}

@@ -103,3 +103,10 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-59 Missing vs zero.** Missing amounts are counted and listed, never summed as zero; a recorded 0 is a genuine zero; totals state coverage; with no amounts at all, totals are suppressed.
 - **OD-60 Visibility.** Order values: roles that may see amounts. Confirmed receipts, balance, ledger and collections: administrator and finance (as `payment_confirmations_api` / `payments_api` already enforce). Warehouse: no money.
 - **OD-61 Overdue payment confirmation** = open delivery → payment stage past its SLA target; Unavailable without a target; orders delivered before a target existed are not classified.
+
+## Part 17 decisions (End-to-end efficiency) — defaults pending owner confirmation
+- **OD-62 Chain.** Receipt → start → ready → delivered → (verification ∥ payment). Registration → warehouse receipt is outside the five stages named in the brief; the cycle is measured from warehouse receipt to completion (completion = the later of verification and payment, as everywhere else).
+- **OD-63 Matched cohort.** Orders completed in the period with every step recorded and in order; shares and “longest stage” use it; per-stage min/mean/max use all valid pairs. Fewer than 5 matched orders ⇒ flagged low evidence.
+- **OD-64 Overlap.** s4 and s5 are shown as separate elapsed intervals (non-additive); the additive attribution gives delivery → completion to whichever finished last, with a separate bucket for ties.
+- **OD-65 Waiting vs active.** Stated only where events support it: s1, s3, s4, s5 are waiting; s2 is active with a hand-off wait split out when `preparation_completed` exists; s3 is split at the handover event when present.
+- **OD-66 Reopened stages.** The final verification/payment counts; the pending age of a reopened stage runs from the reversal; as-of views ignore reversals recorded after the cutoff.

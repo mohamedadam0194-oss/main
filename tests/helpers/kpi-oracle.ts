@@ -258,3 +258,36 @@ export function withFinance(orders: FxOrder[], seed: number): FxOrder[] {
     out.ledger = led; return out;
   });
 }
+
+/** Oracle for the end-to-end efficiency sets (migration 19, without SLA snapshots), replayed from fixture descriptions. */
+export function oracleEe(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}, now = Date.now()): Sets {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to; const clock = mode === 'current' ? now : to;
+  const out: Sets = new Map(); const add = (m: string, sg: string, key: string, v: number | null = null) => { const k = `${m}|${sg}`; if (!out.has(k)) out.set(k, new Map()); out.get(k)!.set(key, v); };
+  const sec = (a: number, b: number) => (b - a) / 1000;
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue; const m = milestonesAt(o, cutoff);
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    if (m.canc !== null) continue; const inR = (t: number | null) => t !== null && t >= from && t < to; const k = o.key;
+    const lastRev = (type: string) => { const t = o.events.filter((e) => e.type === type && ms(e.rec ?? e.eff) < cutoff).map((e) => ms(e.rec ?? e.eff)); return t.length ? Math.max(...t) : -Infinity; };
+    const verEntry = m.del === null ? null : Math.max(m.del, lastRev('delivery_verification_reversed')), payEntry = m.del === null ? null : Math.max(m.del, lastRev('payment_reversed'));
+    const completed = m.del !== null && m.ver !== null && m.paid !== null ? Math.max(m.del, m.ver, m.paid) : null;
+    const open = (seg: string, entered: number | null) => { if (entered !== null && entered < to) add('ee_open', seg, k, clock >= entered ? sec(entered, clock) : null); };
+    if (m.whr !== null && m.ps === null && m.ready === null && m.del === null) open('s1', m.whr);
+    if (m.ps !== null && m.ready === null && m.del === null) open('s2', m.ps);
+    if (m.ready !== null && m.del === null) open('s3', m.ready);
+    if (m.del !== null && m.ver === null) open('s4', verEntry); if (m.del !== null && m.paid === null) open('s5', payEntry);
+    if (inR(m.pd)) { if (m.ps === null) add('ee_prep_active', 'missing', k); else if (m.pd! < m.ps) add('ee_prep_active', 'invalid_pairs', k); else add('ee_prep_active', 'valid_pairs', k, sec(m.ps, m.pd!)); }
+    if (inR(m.ready)) { if (m.pd === null) add('ee_prep_lag', 'missing', k); else if (m.ready! < m.pd) add('ee_prep_lag', 'invalid_pairs', k); else add('ee_prep_lag', 'valid_pairs', k, sec(m.pd, m.ready!)); }
+    if (inR(m.hand)) { if (m.ready === null) add('ee_ready_handover', 'missing', k); else if (m.hand! < m.ready) add('ee_ready_handover', 'invalid_pairs', k); else add('ee_ready_handover', 'valid_pairs', k, sec(m.ready, m.hand!)); }
+    if (inR(m.del) && m.hand !== null) { if (m.del! < m.hand) add('ee_handover_delivery', 'invalid_pairs', k); else add('ee_handover_delivery', 'valid_pairs', k, sec(m.hand, m.del!)); }
+    if (inR(completed)) {
+      const matched = m.whr !== null && m.ps !== null && m.ready !== null && m.whr <= m.ps && m.ps <= m.ready && m.ready <= m.del! && m.del! <= m.ver! && m.del! <= m.paid!;
+      if (!matched) add('ee_cohort', 'excluded', k);
+      else { const cyc = sec(m.whr!, completed!), post = sec(m.del!, completed!); add('ee_cohort', 'orders', k, cyc); add('ee_cohort', 's1', k, sec(m.whr!, m.ps!)); add('ee_cohort', 's2', k, sec(m.ps!, m.ready!)); add('ee_cohort', 's3', k, sec(m.ready!, m.del!)); add('ee_cohort', 's4', k, sec(m.del!, m.ver!)); add('ee_cohort', 's5', k, sec(m.del!, m.paid!));
+        add('ee_cohort', 'cycle', k, cyc); add('ee_cohort', 'post', k, post); add('ee_cohort', m.ver! > m.paid! ? 'post_ver' : m.paid! > m.ver! ? 'post_pay' : 'post_tie', k, post); }
+    }
+  }
+  return out;
+}
