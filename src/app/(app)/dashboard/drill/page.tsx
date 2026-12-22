@@ -9,7 +9,7 @@ import { loadDrill } from '@/server/dashboard';
 import { createClient } from '@/lib/supabase/server';
 import { parseKpiQuery } from '@/lib/kpi/filters';
 import { drillLabel } from '@/lib/dashboard/config';
-import { bucketWindow, dashboardHref } from '@/lib/dashboard/links';
+import { bucketWindow, dashboardHref, analyticsHref } from '@/lib/dashboard/links';
 import { hrefWith, type RawParams } from '@/lib/list-query';
 import { formatDateTime, formatDuration } from '@/lib/format';
 import { describePeriod } from '@/lib/kpi/periods';
@@ -23,7 +23,8 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const metric = one(raw.metric) ?? '', segment = one(raw.segment) ?? ''; const query = parseKpiQuery(raw, clock());
   const page = Math.max(1, Number.parseInt(one(raw.page) ?? '1', 10) || 1);
   const win = one(raw.b) && one(raw.bg) ? bucketWindow(one(raw.b)!, one(raw.bg) as never) : null;
-  const back = dashboardHref(raw, { metric: null, segment: null, b: null, bg: null, page: null } as never);
+  const fromAnalytics = one(raw.src) === 'analytics';
+  const back = fromAnalytics ? analyticsHref(raw) : dashboardHref(raw, { metric: null, segment: null, b: null, bg: null, page: null } as never);
   if (!/^[a-z_]+$/.test(metric) || !/^[a-z_:]+$/.test(segment)) return <EmptyState title="Unknown figure">Open a number on the dashboard to see its orders. <Link href={back} className="underline">Back to the dashboard</Link></EmptyState>;
   const res = await loadDrill(me.id, query, metric, segment, page, SIZE, win ?? undefined);
   if (res.error) return <ErrorState title="These orders could not be loaded" retryHref={hrefWith('/dashboard/drill', raw, {})} />;
@@ -34,7 +35,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const showValue = res.rows.some((r) => r.value_seconds !== null);
   return (
     <>
-      <p className="mb-1 text-sm"><Link href={back} className="text-blue-800 underline">← Back to the dashboard</Link></p>
+      <p className="mb-1 text-sm"><Link href={back} className="text-blue-800 underline">← Back to {fromAnalytics ? 'analytics' : 'the dashboard'}</Link></p>
       <h2 className="text-lg font-semibold">{drillLabel(metric, segment)}</h2>
       <p className="mb-3 text-sm text-gray-700" data-testid="drill-summary"><b data-testid="drill-total">{res.total}</b> order{res.total === 1 ? '' : 's'} · {query.period.label}{win ? <> · bucket {describePeriod(win.from, win.to)}</> : null} · {query.mode === 'asof' ? 'as of the end of the period' : 'current state'}. The same orders are counted in the figure you opened.</p>
       {res.total === 0 ? <EmptyState title="No orders match">The figure is zero for these dates and filters.</EmptyState> : (

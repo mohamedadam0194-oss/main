@@ -76,3 +76,12 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-38 Chart grain** defaults to day (≤ 45 days), week (≤ ~6 months), month; user-selectable; at most 400 buckets.
 - **OD-39 Money** only from payment records (confirmed) and order amounts (pending), per currency, never zero-filled; hidden where the role may not see amounts.
 - **OD-40 Drill-downs** carry the page's period, filters and mode; chart buckets use Cairo-midnight half-open windows.
+
+## Part 14 decisions (Advanced overview and Sales analytics) — defaults pending owner confirmation
+- **OD-41 “Submission → warehouse processing”** is measured from Sales submission (`submitted_at`) to the warehouse receiving the order (`warehouse_received`), because that is the first warehouse handling. If you mean submission → preparation start, say so; the set is one line in migration 16.
+- **OD-42 “Submitted”** uses `submitted_at` (Sales’ own time), not the business receipt date used by Received on page 1; the two are different measures and both are labelled. Orders cancelled later stay submitted.
+- **OD-43 Order value** = recorded `order_amount` of submitted, non-cancelled orders, per currency, with coverage; it is never described as revenue or collected value.
+- **OD-44 Ranking** is competition ranking in each measure’s better direction; N/A last; samples below 5 are flagged, not removed. “Delayed”, “pending”, “cancelled” and all times rank lower-is-better.
+- **OD-45 Rep delivery rate** uses the same received cohort as the dashboard table; averages in totals are weighted by n.
+- **OD-46 Selection** is limited to 12 representatives; charts draw the six highest by volume, the table and data tables show all.
+- **OD-47 Custom comparison** takes any second period (preset or dates) and uses the same rules as the previous-period comparison.

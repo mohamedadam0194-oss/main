@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PageHeader, PendingModule } from '@/components/ui/states';
 import { SlaPerformance } from '@/components/analytics/sla-performance';
+import { AnalyticsMain } from '@/components/analytics/analytics-page';
 import type { RawParams } from '@/lib/list-query';
 
 export const metadata: Metadata = { title: 'Full Analytics & Business Intelligence' };
@@ -9,8 +10,9 @@ export default function Page({ searchParams }: { searchParams: Promise<RawParams
   return (
     <>
       <PageHeader title="Full Analytics & Business Intelligence" />
-      <SlaPerformance searchParams={searchParams} />
-      <PendingModule part="Parts 12–18">Sales, warehouse, delivery, Finance and bottleneck analytics are built after the KPI engine. Only the SLA performance table above is available now.</PendingModule>
+      <AnalyticsMain searchParams={searchParams} />
+      <details open id="sla" className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">SLA performance</summary><div className="p-3 pt-1"><SlaPerformance searchParams={searchParams} /></div></details>
+      <PendingModule part="Parts 15–18">Warehouse, delivery, Finance and bottleneck analytics are built next. Advanced overview, Sales analytics and SLA performance are available now.</PendingModule>
     </>
   );
 }

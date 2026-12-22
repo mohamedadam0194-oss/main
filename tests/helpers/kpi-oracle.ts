@@ -2,7 +2,7 @@
  *  It replays each order's events in sequence as a small state machine, whereas the SQL looks events up with "latest valid" queries — two different
  *  ways of getting to the same truth. Tests compare the sets of contributing orders and the measured values, metric by metric and segment by segment. */
 export interface FxEvent { type: string; eff: string; rec?: string; corrects?: number }
-export interface FxOrder { key: string; received: string; created?: string; expected?: string | null; rep: 'a' | 'b'; dept?: 'wh' | 'fin' | null; events: FxEvent[] }
+export interface FxOrder { key: string; received: string; created?: string; submitted?: string; expected?: string | null; rep: 'a' | 'b'; dept?: 'wh' | 'fin' | null; events: FxEvent[]; amount?: number | null; currency?: string }
 export interface OracleFilters { rep?: 'a' | 'b'; dept?: 'wh' | 'fin'; warehouse?: string; delivery?: string; verification?: string; payment?: string; basis?: string; include_cancelled?: boolean }
 type Milestones = { reg: number | null; whr: number | null; ps: number | null; pd: number | null; ready: number | null; hand: number | null; del: number | null; ver: number | null; paid: number | null; canc: number | null };
 const ms = (s: string | null | undefined) => (s ? Date.parse(s) : NaN);
@@ -141,4 +141,22 @@ export function cairoBucket(t: number, grain: 'day' | 'week' | 'month'): string 
   const d = Date.UTC(+p.year, +p.month - 1, +p.day); if (grain === 'day') return new Date(d).toISOString().slice(0, 10);
   if (grain === 'month') return `${p.year}-${p.month}-01`;
   const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(String(p.weekday)); return new Date(d - dow * 86400000).toISOString().slice(0, 10);
+}
+
+/** Oracle for the Sales analytics sets (migration 16): submitted (all, incl. later cancelled), order value (non-cancelled; value = amount), submission -> warehouse receipt. */
+export function oracleSalesSets(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}): Sets {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to;
+  const out: Sets = new Map(); const add = (m: string, sg: string, key: string, v: number | null = null) => { const k = `${m}|${sg}`; if (!out.has(k)) out.set(k, new Map()); out.get(k)!.set(key, v); };
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue; const m = milestonesAt(o, cutoff); const sub = ms(o.submitted ?? o.created ?? o.received);
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    const inR = (t: number | null) => t !== null && t >= from && t < to;
+    if (inR(sub)) add('submitted', 'orders', o.key);
+    if (m.canc !== null) continue;
+    if (inR(sub)) { if (o.amount !== undefined && o.amount !== null) add('order_value', 'recorded', o.key, o.amount); else add('order_value', 'missing', o.key); }
+    if (inR(m.whr)) { if (m.whr! < sub) add('sub_to_wh', 'invalid_pairs', o.key); else add('sub_to_wh', 'valid_pairs', o.key, (m.whr! - sub) / 1000); }
+  }
+  return out;
 }

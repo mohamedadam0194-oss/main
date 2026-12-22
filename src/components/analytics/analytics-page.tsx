@@ -1,0 +1,42 @@
+import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
+import { getSessionProfile } from '@/server/session';
+import { loadAdvanced, loadSales } from '@/server/analytics';
+import { parseKpiQuery } from '@/lib/kpi/filters';
+import { defaultGrain, GRAINS, type Grain } from '@/lib/dashboard/config';
+import { buildAdvanced } from '@/lib/analytics/advanced';
+import { MEASURE_BY_ID, parseSelection } from '@/lib/analytics/sales';
+import type { RawParams } from '@/lib/list-query';
+import { FilterBar } from '@/components/dashboard/filter-bar';
+import { AdvancedOverview } from './advanced-overview';
+import { SalesAnalytics, SalesSelector } from './sales-analytics';
+import { AutoRefresh } from '@/components/ui/auto-refresh';
+import { TableSkeleton } from '@/components/ui/states';
+
+const clock = () => new Date();   // request time; wrapped so the purity lint accepts it in a server component
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** Page 5, sections 1–2: advanced overview and Sales analytics, one shared period/filter form. */
+async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const raw = await searchParams; const me = await getSessionProfile(); if (!me) redirect('/login');
+  const query = parseKpiQuery(raw, clock()); const g = one(raw.grain) as Grain | undefined;
+  const grain: Grain = g && (GRAINS as readonly string[]).includes(g) ? g : defaultGrain(query.period.from, query.period.to);
+  const rankBy = MEASURE_BY_ID.has(one(raw.rank) ?? '') ? one(raw.rank)! : 'submitted';
+  const sel = parseSelection(raw.reps);
+  const [adv, sales] = await Promise.all([loadAdvanced(me.id, query), loadSales(me.id, query, grain, sel.ids.length ? sel.ids : null)]);
+  const rows = buildAdvanced(adv.a, adv.b);
+  return (
+    <>
+      <AutoRefresh seconds={60} />
+      <FilterBar action="/analytics" query={query} raw={raw} grain={grain} repOptions={sales.repOptions} deptOptions={sales.deptOptions} extra={<SalesSelector repOptions={sales.repOptions} selected={sel.ids} rankBy={rankBy} />} />
+      {query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-yellow-400 bg-yellow-50 p-3 text-sm text-yellow-900"><ul className="list-disc pl-5">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
+      <nav aria-label="Analytics sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#advanced" className="text-blue-800 underline">Advanced overview</a><a href="#sales" className="text-blue-800 underline">Sales analytics</a><a href="#sla" className="text-blue-800 underline">SLA performance</a></nav>
+      <details open id="advanced" className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Advanced overview</summary><div className="p-3 pt-1"><AdvancedOverview rows={rows} query={query} raw={raw} failed={adv.a === null || (query.compare.period !== null && adv.b === null)} /></div></details>
+      <details open id="sales" className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Sales analytics</summary><div className="p-3 pt-1">
+        <SalesAnalytics d={{ query, raw, grain, payload: sales.sales, series: sales.series, repOptions: sales.repOptions, selected: sel.ids, rankBy, errors: sel.errors }} /></div></details>
+    </>
+  );
+}
+export function AnalyticsMain({ searchParams }: { searchParams: Promise<RawParams> }) {
+  return <Suspense fallback={<TableSkeleton rows={8} />}><Content searchParams={searchParams} /></Suspense>;
+}

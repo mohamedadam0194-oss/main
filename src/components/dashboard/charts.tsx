@@ -60,7 +60,7 @@ export function HBarChart({ title, caption, bars, unit = 'orders', color = PAL.b
           <li key={i} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 text-xs sm:grid-cols-[minmax(0,9rem)_1fr_auto]">
             <span className="truncate" title={b.label}>{b.label}</span>
             <span className="h-3 rounded bg-gray-100" aria-hidden="true"><span className="block h-3 rounded" style={{ width: `${(b.value / max) * 100}%`, background: color }} /></span>
-            {b.href ? <Link href={b.href} prefetch={false} className="tabular-nums font-medium text-blue-800 underline">{b.value}{b.sub ? ` · ${b.sub}` : ''}</Link> : <span className="tabular-nums font-medium">{b.value}{b.sub ? ` · ${b.sub}` : ''}</span>}
+            {b.href ? <Link href={b.href} prefetch={false} className="inline-block min-h-6 min-w-6 py-1 text-right tabular-nums font-medium text-blue-800 underline">{b.value}{b.sub ? ` · ${b.sub}` : ''}</Link> : <span className="tabular-nums font-medium">{b.value}{b.sub ? ` · ${b.sub}` : ''}</span>}
           </li>))}
       </ul>
       {bars.length === 0 && emptyNote && <p className="text-sm text-gray-600">{emptyNote}</p>}
@@ -75,8 +75,46 @@ export function SplitBar({ title, caption, a, b, href }: { title: string; captio
     <ChartFrame title={title} caption={caption} empty={t === 0} table={{ head: ['Part', 'Orders', 'Share'], rows: [[a.label, a.value, t ? `${((a.value / t) * 100).toFixed(1)}%` : 'N/A'], [b.label, b.value, t ? `${((b.value / t) * 100).toFixed(1)}%` : 'N/A']] }}>
       <div className="flex h-5 overflow-hidden rounded" role="img" aria-label={`${a.label} ${a.value}, ${b.label} ${b.value}`}><span style={{ width: `${(a.value / (t || 1)) * 100}%`, background: PAL.bar }} /><span style={{ width: `${(b.value / (t || 1)) * 100}%`, background: PAL.bar2 }} /></div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-        {[[a, PAL.bar], [b, PAL.bar2]].map(([x, col]) => { const p = x as typeof a; return <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: col as string }} />{p.href ? <Link href={p.href} prefetch={false} className="underline text-blue-800">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.value}</b> ({t ? ((p.value / t) * 100).toFixed(1) : 'N/A'}%)</li>; })}
+        {[[a, PAL.bar], [b, PAL.bar2]].map(([x, col]) => { const p = x as typeof a; return <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: col as string }} />{p.href ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.value}</b> ({t ? ((p.value / t) * 100).toFixed(1) : 'N/A'}%)</li>; })}
       </ul>
+    </ChartFrame>
+  );
+}
+
+const SERIES_COLORS = ['#1d4ed8', '#b45309', '#0f766e', '#7c3aed', '#be123c', '#4d7c0f'];
+function Marker({ i, x, y, color }: { i: number; x: number; y: number; color: string }) {
+  const s = 4; const k = i % 4;
+  return k === 0 ? <circle cx={x} cy={y} r={s} fill={color} /> : k === 1 ? <rect x={x - s} y={y - s} width={s * 2} height={s * 2} fill={color} /> : k === 2 ? <polygon points={`${x},${y - s - 1} ${x + s + 1},${y + s} ${x - s - 1},${y + s}`} fill={color} /> : <polygon points={`${x},${y - s - 1} ${x + s + 1},${y} ${x},${y + s + 1} ${x - s - 1},${y}`} fill={color} />;
+}
+/** Several series on one count axis. Series differ by colour AND marker shape AND legend text, so it stays readable in greyscale and for colour-blind readers. At most six are drawn; every series is in the data table. */
+export function MultiLineChart({ title, caption, labels, series, unit = 'orders', hidden = 0 }: { title: string; caption?: string; labels: string[]; series: { name: string; values: number[] }[]; unit?: string; hidden?: number }) {
+  const W = 640, H = 220, L = 38, B = 26, T = 10; const drawn = series.slice(0, SERIES_COLORS.length); const n = labels.length;
+  const max = Math.max(1, ...drawn.flatMap((s) => s.values)); const step = Math.ceil(max / 4); const top = step * 4; const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i * (W - L - 8)) / (n - 1)); const y = (v: number) => T + (H - B - T) * (1 - v / top);
+  const every = Math.max(1, Math.ceil(n / 10));
+  return (
+    <ChartFrame title={title} caption={caption} empty={n === 0 || series.length === 0 || series.every((s) => s.values.every((v) => v === 0))} table={{ head: ['Period', ...series.map((s) => s.name)], rows: labels.map((l, i) => [l, ...series.map((s) => s.values[i] ?? 0)]) }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${series.length} series over ${n} periods`} className="h-auto w-full">
+        {[0, 1, 2, 3, 4].map((g) => <g key={g}><line x1={L} x2={W} y1={y(step * g)} y2={y(step * g)} stroke={PAL.grid} /><text x={L - 4} y={y(step * g) + 3} textAnchor="end" fontSize="10" fill={PAL.text}>{step * g}</text></g>)}
+        {drawn.map((s, si) => <g key={s.name}><path d={s.values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} fill="none" stroke={SERIES_COLORS[si]} strokeWidth="2" />
+          {s.values.map((v, i) => <g key={i}><Marker i={si} x={x(i)} y={y(v)} color={SERIES_COLORS[si]} /><title>{`${s.name} — ${labels[i]}: ${v} ${unit}`}</title></g>)}</g>)}
+        {labels.map((l, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill={PAL.text}>{l}</text>)}
+      </svg>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">{drawn.map((s, i) => <li key={s.name} className="flex items-center gap-1"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><Marker i={i} x={7} y={7} color={SERIES_COLORS[i]} /></svg>{s.name}</li>)}</ul>
+      {(hidden > 0 || series.length > drawn.length) && <p className="mt-1 text-xs text-gray-600">Only the first {SERIES_COLORS.length} are drawn; all {series.length + hidden} are in the data table.</p>}
+    </ChartFrame>
+  );
+}
+
+/** Two stacked parts per row (e.g. delivered and pending per representative) with both counts written out. */
+export function StackedBars({ title, caption, rows, aLabel, bLabel }: { title: string; caption?: string; aLabel: string; bLabel: string; rows: { label: string; a: number; b: number; hrefA?: string; hrefB?: string }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.a + r.b));
+  return (
+    <ChartFrame title={title} caption={caption} empty={rows.length === 0 || rows.every((r) => r.a + r.b === 0)} table={{ head: ['Representative', aLabel, bLabel], rows: rows.map((r) => [r.label, r.a, r.b]) }}>
+      <ul className="space-y-2" aria-label={title}>{rows.map((r) => (
+        <li key={r.label} className="text-xs"><div className="mb-0.5 flex justify-between gap-2"><span className="truncate" title={r.label}>{r.label}</span><span className="tabular-nums">
+          {r.hrefA ? <Link href={r.hrefA} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{aLabel} {r.a}</Link> : `${aLabel} ${r.a}`} · {r.hrefB ? <Link href={r.hrefB} prefetch={false} className="inline-block min-h-6 py-1 text-blue-800 underline">{bLabel} {r.b}</Link> : `${bLabel} ${r.b}`}</span></div>
+          <div className="flex h-3 overflow-hidden rounded bg-gray-100" aria-hidden="true" style={{ width: `${((r.a + r.b) / max) * 100}%`, minWidth: '2px' }}><span style={{ width: `${r.a + r.b ? (r.a / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar }} /><span style={{ width: `${r.a + r.b ? (r.b / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar2 }} /></div></li>))}</ul>
+      <p className="mt-2 flex gap-4 text-xs"><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar }} />{aLabel}</span><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar2 }} />{bLabel}</span></p>
     </ChartFrame>
   );
 }

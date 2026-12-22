@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'page.ht
     const m = await p.evaluate(() => {
       const de = document.documentElement; const cards = [...document.querySelectorAll('[data-testid=cards] > article')]; const cols = new Set(cards.map((c) => Math.round(c.getBoundingClientRect().left))).size;
       const over = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > de.clientWidth + 1 && !e.closest('.overflow-x-auto'); }).map((e) => e.tagName + '.' + String(e.className).slice(0, 40)).slice(0, 5);
-      const small = [...document.querySelectorAll('a, button, select, input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 24 || r.width < 24) && !e.closest('table, svg, ul'); }).length;
+      const small = [...document.querySelectorAll('a, button, select, input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.height < 24 || r.width < 24) && !e.closest('svg'); }).length;
       return { scrollW: de.scrollWidth, clientW: de.clientWidth, cards: cards.length, cols, over, small, svgs: [...document.querySelectorAll('svg')].every((s) => s.getBoundingClientRect().width <= de.clientWidth) };
     });
     check(m.scrollW <= m.clientW + 1, `${name}: no horizontal page scroll`, `${m.scrollW} > ${m.clientW}`); check(m.over.length === 0, `${name}: nothing outside the viewport except scrollable tables`, m.over.join(', '));

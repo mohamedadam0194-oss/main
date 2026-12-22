@@ -1,13 +1,11 @@
 import Link from 'next/link';
 import { formatMoney, formatNumber } from '@/lib/format';
-import { DATE_PRESETS, PRESET_LABELS } from '@/lib/date-presets';
-import { GRAINS, GRAIN_LABELS, OVERLAP_NOTES, type Grain } from '@/lib/dashboard/config';
+import { GRAIN_LABELS, OVERLAP_NOTES, type Grain } from '@/lib/dashboard/config';
+import { FilterBar } from './filter-bar';
 import { buildSeries, bucketLabel, share, repRate, type CardView, type OpsView, type DeptDelay, type SeriesPayload, type RepRow, type MoneyPayload } from '@/lib/dashboard/build';
 import { dashboardHref, drillHref } from '@/lib/dashboard/links';
 import type { KpiQuery } from '@/lib/kpi/filters';
 import type { RawParams } from '@/lib/list-query';
-import { WAREHOUSE_VALUES } from '@/lib/kpi/filters';
-import { SLA_CLASSES } from '@/domain/sla';
 import { ColumnChart, LineChart, HBarChart, SplitBar } from './charts';
 
 export interface DashboardViewData {
@@ -15,51 +13,12 @@ export interface DashboardViewData {
   repOptions: { id: string; name: string }[]; deptOptions: { id: string; name: string }[]; slaConfigured: boolean | null; failed: { cards: boolean; series: boolean; reps: boolean; money: boolean };
 }
 
-const field = 'rounded border border-gray-400 bg-white px-2 py-1.5 text-sm';
 const TONE: Record<string, string> = { favorable: 'text-green-800', unfavorable: 'text-red-800', neutral: 'text-gray-700', unchanged: 'text-gray-700', na: 'text-gray-600' };
 function changeText(c: NonNullable<CardView['change']>): string {
   if (c.verdict === 'na') return 'Not comparable'; const arrow = c.abs === 0 ? '■' : (c.abs ?? 0) > 0 ? '▲' : '▼'; const sign = (c.abs ?? 0) > 0 ? '+' : '';
   const p = c.pctState === 'value' ? ` (${sign}${(c.pct ?? 0).toFixed(1)}%)` : c.pctState === 'zero_base' ? ' (new — previous was 0)' : '';
   const verdict = c.verdict === 'favorable' ? ' · better' : c.verdict === 'unfavorable' ? ' · worse' : '';
   return `${arrow} ${sign}${Number.isInteger(c.abs) ? c.abs : (c.abs ?? 0).toFixed(1)}${p}${verdict}`;
-}
-
-export function FilterBar({ d }: { d: DashboardViewData }) {
-  const f = d.query.filters; const u = d.raw; const val = (k: string) => { const v = u[k]; return (Array.isArray(v) ? v[0] : v) ?? ''; };
-  const dates = ['from', 'to', 'grain', 'compare'].some((k) => val(k) && val(k) !== 'none');
-  const advanced = ['rep', 'dept', 'warehouse', 'delivery', 'verification', 'payment', 'sla', 'basis', 'include_cancelled', 'mode'].some((k) => val(k));
-  return (
-    <form method="get" action="/dashboard" className="mb-4 rounded-lg border border-gray-200 bg-white p-3" aria-label="Dashboard filters">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium">Period
-          <select name="range" defaultValue={d.query.period.preset ?? 'this_month'} className={field}>{DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}</select></label>
-        <button type="submit" className="rounded bg-blue-800 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-900">Apply</button>
-        <Link href="/dashboard" prefetch={false} className="py-1.5 text-sm text-blue-800 underline">Reset</Link>
-      </div>
-      <details className="mt-3" open={dates}><summary className="cursor-pointer text-sm font-medium text-blue-800">Custom dates, chart grain and comparison</summary>
-        <div className="mt-2 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium">From (custom)<input name="from" type="date" defaultValue={val('from')} className={field} /></label>
-        <label className="flex flex-col gap-1 text-xs font-medium">To (custom)<input name="to" type="date" defaultValue={val('to')} className={field} /></label>
-        <label className="flex flex-col gap-1 text-xs font-medium">Chart grain
-          <select name="grain" defaultValue={d.grain} className={field}>{GRAINS.map((g) => <option key={g} value={g}>{GRAIN_LABELS[g]}</option>)}</select></label>
-        <label className="flex flex-col gap-1 text-xs font-medium">Compare
-          <select name="compare" defaultValue={val('compare') || 'none'} className={field}><option value="none">No comparison</option><option value="previous">Previous period</option></select></label>
-        </div></details>
-      <details className="mt-2" open={advanced}><summary className="cursor-pointer text-sm font-medium text-blue-800">More filters</summary>
-        <div className="mt-2 flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium">Representative<select name="rep" defaultValue={f.rep ?? ''} className={field}><option value="">All</option>{d.repOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Department<select name="dept" defaultValue={f.dept ?? ''} className={field}><option value="">All</option>{d.deptOptions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Warehouse status<select name="warehouse" defaultValue={f.warehouse ?? ''} className={field}><option value="">All</option>{WAREHOUSE_VALUES.map((v) => <option key={v}>{v}</option>)}</select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Delivery<select name="delivery" defaultValue={f.delivery ?? ''} className={field}><option value="">All</option><option value="delivered">Delivered</option><option value="not_delivered">Not delivered</option></select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Verification<select name="verification" defaultValue={f.verification ?? ''} className={field}><option value="">All</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option></select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Payment<select name="payment" defaultValue={f.payment ?? ''} className={field}><option value="">All</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option></select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">SLA status<select name="sla" defaultValue={f.sla ?? ''} className={field}><option value="">All</option>{SLA_CLASSES.map((v) => <option key={v} value={v}>{v.replace(/_/g, ' ')}</option>)}</select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">Date basis<select name="basis" defaultValue={f.basis ?? 'received_at'} className={field}><option value="received_at">Order received date</option><option value="created_at">Entered in system</option></select></label>
-          <label className="flex flex-col gap-1 text-xs font-medium">State reading<select name="mode" defaultValue={d.query.mode} className={field}><option value="asof">As of end of period</option><option value="current">Current state</option></select></label>
-          <label className="flex items-center gap-2 pb-2 text-xs font-medium"><input type="checkbox" name="include_cancelled" value="1" defaultChecked={!!f.include_cancelled} className="h-6 w-6" />Count cancelled in Received</label>
-        </div></details>
-    </form>
-  );
 }
 
 function Card({ c, raw }: { c: CardView; raw: RawParams }) {
@@ -96,7 +55,7 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
   const ptsCol = (p: { bucket: string; values: Record<string, number> }, k: string) => ({ label: lab(p.bucket), value: p.values[k] ?? 0 });
   return (
     <>
-      <FilterBar d={d} />
+      <FilterBar action="/dashboard" query={d.query} raw={d.raw} grain={d.grain} repOptions={d.repOptions} deptOptions={d.deptOptions} />
       <p className="mb-3 text-sm text-gray-700" data-testid="period-label">Showing <b>{d.query.period.label}</b>{d.query.compare.period ? <> compared with <b>{d.query.compare.period.label}</b></> : null}. Times are in Africa/Cairo. {d.query.mode === 'asof' ? 'States are read as of the end of the period.' : 'States are read as they are now.'}</p>
       {d.query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-yellow-400 bg-yellow-50 p-3 text-sm text-yellow-900"><ul className="list-disc pl-5">{d.query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {d.failed.cards && <div role="alert" className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-900">The figures could not be calculated. Nothing is shown as zero. <Link href={dashboardHref(raw)} prefetch={false} className="underline">Retry</Link></div>}

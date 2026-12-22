@@ -141,8 +141,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P14 Advanced overview + Sales (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R14-01 | 12 advanced KPIs with prior-period comparison and direction | page 5 |  | PLANNED |  |
-| R14-02 | Per-representative metrics, rankings, comparison, order value with coverage | page 5 |  | PLANNED |  |
+| R14-01 | 12 advanced KPIs with prior-period comparison and direction | /analytics: src/lib/analytics/advanced.ts, components/analytics/advanced-overview.tsx, shared filter-bar (custom second period) | values/abs/pct differences vs independent oracle for previous and custom periods, all filters, equals dashboard cards, scope (tests/db/sales-analytics.test.ts, tests/unit/analytics.test.tsx) | VERIFIED locally; not run against Supabase | signed-in page not opened (EA-01) |
+| R14-02 | Per-representative metrics, rankings, comparison, order value with coverage | migration 16 (`kpi_sales_by_rep`, `kpi_rep_series`, submitted/sub_to_wh/order_value sets), src/lib/analytics/sales.ts, sales-analytics.tsx | per-rep figures = oracle (4 ranges × 2 modes × 4 filters), money/coverage hand-calculated and oracle, ranking/tie/direction unit tests, drill = number, series = Intl bucketing | VERIFIED locally | "warehouse processing" meaning is a default (OD-41) |
+| R14-03 | Single and multiple representative selection | `reps` parameter, checkbox list, ≤ 12 | selection parsing tests; render with selection/idle rep | VERIFIED (logic, render) | browser interaction not exercised |
+| R14-04 | Volume/value never equated with collected revenue | on-page wording + separate coverage | render test asserts wording | VERIFIED (render) | |
+| R14-05 | Page 5 mobile layout | responsive cards/tables in scroll containers, ≥24 px targets | Playwright 360/390/768/1280, 28 checks | VERIFIED on static render with production CSS | signed-in page not opened |
 
 ### P15 Warehouse/delivery analytics (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
