@@ -118,9 +118,10 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P11 Realtime (Stage 5; sec 10,11,15)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R11-01 | Publications + scoped subscriptions; permission-aware refetch | src/lib/realtime | F14 E12 | PLANNED | needs preprod Supabase |
-| R11-02 | Cleanup, reconnect resync, dedup, out-of-order protection | hooks | disconnect test | PLANNED | needs preprod Supabase |
-| R11-03 | Re-wire/retest dashboards and reports after P13–P19 | — | retest | PLANNED | needs preprod Supabase |
+| R11-01 | Real publications, scoped subscriptions, permission-aware refetch or safe invalidation | migration …13 (sync_events + RLS + triggers), SyncProvider, src/lib/realtime/core.ts | 12 DB tests: who hears what through the whole workflow incl. leaving a scope, notes/assignments/config/imports/role changes, no business data, no forged writes, only sync_events published | VERIFIED at DB level (local PG16 with a stub publication); **real Realtime delivery NOT exercised** | tables are deliberately not published (OD-26) |
+| R11-02 | Cleanup, reconnect, resync after missed events, error handling, de-dup, ordering | src/lib/realtime/core.ts | 13 fake-timer tests (burst debounce, duplicates, out-of-order, rate limit, session signal, bounded memory, drop→offline→replay, failure = refresh, hidden tab, online/offline, stop cleanup) + indicator render test | VERIFIED (unit); browser lifecycle NOT observed | |
+| R11-03 | Re-wire/retest dashboards and reports after P13–P19 | all later pages are server components, so SyncProvider refreshes them with no per-page code | retest each when built | PENDING (pages do not exist yet; page-level wiring is automatic but unverified) | retest in P13–P19 |
+| R11-04 | Multi-user, multi-role test; disconnect, change, reconnect, compare IDs/counts/financial visibility; record latency | tests/db/realtime.test.ts | 3 emulated clients (Sales Ops, Finance, Sales): offline client catches up to exactly the authorised ids; Finance sees payment amount, Sales Ops does not; Finance never sees phones; poll visibility < 500 ms DB-side | PARTIAL: emulation over the real policies; **actual Realtime latency not measured, no real second browser** | |
 
 ### P12 KPI engine (Stage 6; sec 2,6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

@@ -143,18 +143,19 @@ describe('direct table access and writes are impossible for API roles', () => {
     const g = (await c.query(`select grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')`)).rows;
     expect(g.filter((x) => x.grantee === 'anon')).toEqual([]);
     expect(g.filter((x) => x.privilege_type !== 'SELECT')).toEqual([]);
-    expect(g.filter((x) => x.grantee === 'authenticated').map((x) => x.table_name).sort()).toEqual([...API_VIEWS, 'departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings'].sort());
+    expect(g.filter((x) => x.grantee === 'authenticated').map((x) => x.table_name).sort()).toEqual([...API_VIEWS, 'departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings','sync_events'].sort());
     const fn = (await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prorettype <> 'trigger'::regtype
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))`)).rows;
     // only the view helpers in the non-exposed app_private schema may be executable (Postgres checks view functions as the caller): the five access helpers plus the Part 09 SLA clock helpers
-    expect(fn.map((x) => x.proname).sort()).toEqual(['add_working_seconds','app_role','can_see_amount','can_see_internal','can_see_phone','order_visible','setting_number','sla_classify','sla_deadline','sla_elapsed','working_seconds'].sort());
+    expect(fn.map((x) => x.proname).sort()).toEqual(['add_working_seconds','app_role','can_see_amount','can_see_internal','can_see_phone','order_visible','setting_number','sla_classify','sla_deadline','sla_elapsed','sync_visible','working_seconds'].sort());
     const seq = await c.query(`select has_sequence_privilege('authenticated','public.order_number_seq','USAGE') u`); expect(seq.rows[0].u).toBe(false);
   });
-  it('every base table keeps RLS enabled and forced; no table is published to Realtime', async () => {
+  it('every base table keeps RLS enabled and forced; only the signal table is published to Realtime', async () => {
     const r = await c.query(`select relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not (c.relrowsecurity and c.relforcerowsecurity)`);
     expect(r.rows).toEqual([]);
-    const pub = await c.query(`select count(*)::int n from pg_publication_tables where schemaname='public'`);
-    expect(pub.rows[0].n).toBe(0);
+    // Realtime publishes ONLY the data-free signal table (Part 11); no business table is ever published
+    const pub = await c.query(`select tablename from pg_publication_tables where schemaname='public' order by 1`);
+    expect(pub.rows.map((x) => x.tablename)).toEqual(['sync_events']);
   });
 });
 

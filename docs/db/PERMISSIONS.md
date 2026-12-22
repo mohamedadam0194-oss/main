@@ -21,6 +21,9 @@ Phone hidden from finance. Amount hidden from warehouse. Notes/additional info/e
 ## Import and export (Part 10)
 Imports: `import_orders_batch` (service role only) — administrators and Sales Operations; the operator id comes from the verified session; the database re-validates every row. History and row errors are visible to administrators and Sales Operations only (`import_history_api`, `import_errors_api`). Exports: read through the caller’s own session and the scoped `*_api` views (so scope and masks match the screen) after `authorize_export` allows the resource and audits it. API routes answer JSON 401 when signed out and reject cross-site state-changing requests (Origin check).
 
+## Realtime (Part 11)
+The only table in the `supabase_realtime` publication is `sync_events` (data-free signals). API roles have SELECT on it through a row-level policy (`app_private.sync_visible`): staff / warehouse / finance / own user / config scopes. No business table is published; no API role can write signals. See docs/analysis/07-realtime.md.
+
 ## Guards
 `profiles_guard` blocks role/status/id changes by signed-in users; `admin_upsert_profile` keeps at least one active administrator and audits every change. Denied exports are audited (function returns `allowed=false` so the audit row commits; the server must answer 403).
 

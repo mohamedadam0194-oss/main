@@ -131,6 +131,12 @@ export interface Database {
         Update: { id?: string; department_id?: string; stage?: string; order_type?: string | null; target_value?: string; unit?: string; warning_threshold_pct?: string | null; effective_from?: string; active?: boolean; responsible_department_id?: string; calendar_id?: string | null; supersedes_id?: string | null; created_by?: string | null; created_at?: string }
         Relationships: []
       }
+      sync_events: {
+        Row: { id: number; at: string; tx: number; scope: string; scope_id: string | null; entity: string; order_id: string | null }
+        Insert: { id?: number; at?: string; tx?: number; scope: string; scope_id?: string | null; entity: string; order_id?: string | null }
+        Update: { id?: number; at?: string; tx?: number; scope?: string; scope_id?: string | null; entity?: string; order_id?: string | null }
+        Relationships: []
+      }
     }
     Views: {
       activity_logs_api: { Row: { id: string | null; actor_id: string | null; action: string | null; entity: string | null; entity_id: string | null; detail: Json | null; at: string | null }; Relationships: [] }

@@ -1,5 +1,6 @@
 import { NavLinks } from './nav-links';
 import { MobileNav } from './mobile-nav';
+import { SyncProvider } from '@/components/realtime/sync-provider';
 import type { SessionProfile } from '@/server/session';
 
 export function AppShell({ me, children }: { me: SessionProfile; children: React.ReactNode }) {
@@ -14,7 +15,8 @@ export function AppShell({ me, children }: { me: SessionProfile; children: React
       <div className="lg:pl-64">
         <header className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3">
           <MobileNav isAdmin={isAdmin} />
-          <span className="ml-auto text-sm text-gray-700">{me.fullName} · <span className="capitalize">{me.role.replace('_', ' ')}</span></span>
+          <span className="ml-auto"><SyncProvider /></span>
+          <span className="text-sm text-gray-700">{me.fullName} · <span className="capitalize">{me.role.replace('_', ' ')}</span></span>
           <form action="/auth/signout" method="post"><button type="submit" className="rounded border border-gray-400 px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Sign out</button></form>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] p-4 lg:p-6">{children}</main>
