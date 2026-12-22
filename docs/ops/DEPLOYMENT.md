@@ -49,3 +49,7 @@ A stable production URL answers live requests, `prod-smoke.cjs` passes fully **i
 * **Live request to the existing production URL** (owner allowed the host): signed-out smoke 16 passed, 2 failed (missing security headers — the deployed build is Part 10, before Part 21). This is a real production URL answering real requests, but it is **old code**, so it does **not** verify the current system and **F19 is not verified** (no authenticated session, wrong build).
 * `tests/e2e/prod-smoke.cjs` written and rehearsed **locally** against a production build (`next start`): 17 passed, 0 failed, signed-in part skipped. This proves the script works; it is **not** evidence about any Vercel deployment.
 * Vercel project, deployment, domain and variable state read through the Vercel connector (above). No write calls were made.
+
+
+## Update 2026-12-22
+Step 2 (apply migrations 14–25) is done for project `arjxezuvfvsljtscgwni`, authorised by the owner and verified by catalog queries (see docs/PROGRESS.md). Remaining owner steps: server key in Vercel, test users, URL decision, redeploy, signed-in smoke.
