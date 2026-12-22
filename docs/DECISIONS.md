@@ -58,3 +58,12 @@ ST-09 (Part 02) Migrations are forward-only, versioned by timestamp; status/even
 ST-10 Vercel team `riwaq-smart` project `sales-dashboard` (prj_Zl4GOXb4Wo9dNJaOq0ePDURRco0y) chosen by owner as the preprod app project (EA-03 partially resolved); production project still to be decided.
 ST-11 Legacy single-file app moved to legacy/index.html (git mv, history kept); not retired.
 ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executable by service_role only; actor id supplied by the trusted server boundary; roles checked inside the function and again by RLS in Part 04. Completion is applied in the same UPDATE as the second confirmation. Confirmation timestamps are server time only.
+
+## Part 12 decisions (KPI engine) — defaults pending owner confirmation
+- **OD-27 One definition, two readings.** Every metric is a set of contributing orders per segment (`app_private.kpi_members`); counts, ratios, means and drill-downs are aggregates/selections of that same set, so a figure can never disagree with its order list.
+- **OD-28 As-of vs current.** Default mode `asof` evaluates state at the end of the range (a reversal/cancellation recorded later does not rewrite the past); `current` evaluates today's state of the events in range. Both selectable; the mode is part of the query and shown.
+- **OD-29 Verification and payment times use server record time** (`recorded_at`), delivery and lifecycle events use effective time; completion = the latest of delivered/verified/paid.
+- **OD-30 Unreliable mean.** If more than half of the candidate pairs are invalid the mean is N/A (reason `unreliable`); the share is the constant `UNRELIABLE_INVALID_SHARE` = 0.5.
+- **OD-31 Waiting time (default of OD-10).** Waiting = (warehouse receipt → preparation start) + (ready → delivered) + (delivered → completion); processing = preparation start → ready. Verification and payment overlap and are never added.
+- **OD-32 Delayed** = incomplete, not cancelled, and (expected collection date passed with nothing delivered OR an open SLA stage over its snapshot target). Without SLA targets the SLA part is reported *unavailable*, not zero. Completed-late is history and kept separate.
+- **OD-33 Previous period** = same calendar unit immediately before (day/week/month/year) or same length for custom; % change undefined (zero-base) when the base is 0; favourable/unfavourable per metric direction; received is neutral.

@@ -126,8 +126,8 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P12 KPI engine (Stage 6; sec 2,6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R12-01 | Metric layer + published dictionary (KPI-01..16) | src/domain/kpi, SQL views | fixture comparison | PLANNED |  |
-| R12-02 | Timezone half-open ranges, comparisons, N/A semantics, filters, drill-down IDs | same | timezone/zero-base cases | PLANNED |  |
+| R12-01 | Metric layer + published dictionary (KPI-01..16) | src/lib/kpi/dictionary.ts, migration 14 (`kpi_members/kpi_segments/kpi_drilldown`), src/server/kpi.ts | 10 hand-calculated scenarios + independent oracle on 150 random orders × 4 ranges × 2 modes × 6 filter sets | VERIFIED (local PostgreSQL; not yet applied to Supabase) |  |
+| R12-02 | Timezone half-open ranges, comparisons, N/A semantics, filters, drill-down IDs | src/lib/kpi/{periods,compare,engine,filters}.ts, `kpi_drilldown` | 28 unit tests + DB tests (S2, S8, drill-down totals = counts, scope, refusals) | VERIFIED locally; filter/period UI and chart wiring belong to Parts 13–19 |  |
 
 ### P13 Overview Dashboard (Stage 6; sec 2,13,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
