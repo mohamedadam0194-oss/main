@@ -46,7 +46,7 @@ const routes = ['/analytics?range=this_week&grain=week&ccy=EGP&compare=previous&
     await ctx.close();
   }
   // API endpoints answer JSON 401 (not a redirect) when signed out, including cross-site POSTs
-  for (const [method, path, hdr] of [['GET', '/api/export/orders', {}], ['GET', '/api/export/pending?format=xlsx', {}], ['GET', '/api/export/delivered', {}], ['GET', '/api/import/template', {}], ['GET', '/api/import/00000000-0000-4000-8000-000000000000/errors', {}],
+  for (const [method, path, hdr] of [['GET', '/api/export/orders', {}], ['GET', '/api/export/pending?format=xlsx', {}], ['GET', '/api/export/delivered', {}], ['GET', '/api/export/history?view=events&format=csv', {}], ['GET', '/api/export/history?view=snapshot&s_at=2025-01-01&format=xlsx', {}], ['GET', '/api/export/report?family=sales&format=csv', {}], ['GET', '/api/export/report?family=finance&format=xlsx&part=orders', {}], ['GET', '/api/import/template', {}], ['GET', '/api/import/00000000-0000-4000-8000-000000000000/errors', {}],
     ['POST', '/api/import/preview', { Origin: 'https://evil.example' }], ['POST', '/api/import/validate', { Origin: BASE }], ['POST', '/api/import/commit', { Origin: BASE, 'Content-Type': 'application/json' }]]) {
     const res = await fetch(BASE + path, { method, headers: hdr, body: method === 'POST' ? '{}' : undefined, redirect: 'manual' }); const ct = res.headers.get('content-type') || '';
     out.push(['api', `${method} ${path} signed out`, res.status === 401 && ct.includes('json') ? 'PASS' : `FAIL ${res.status} ${ct}`]);

@@ -185,9 +185,12 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P19 Reports/history (Stage 7; sec 3,6,7,12,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R19-01 | Page 6 history (timeline, verification, payment, status, user activity, imports) | page 6 | F16 | PLANNED |  |
-| R19-02 | History filters; XLSX+CSV exports for 7 report families | export service | F17 | PLANNED |  |
-| R19-03 | State reconstruction from events | views | before/after reversal | PLANNED |  |
+| R19-01 | Page 6: full order history, delivered/pending history, verification and payment histories, status changes, user activity, import history | migration 21 (`history_events`, `history_snapshot`, `history_diff`, `history_activity`), src/server/reports.ts, src/lib/reports/history.ts, src/components/reports/*, src/app/(app)/reports/page.tsx | tests/db/history.test.ts (feed, filters, paging, scope and masks, activity admin-only), unit render tests | VERIFIED locally (database + render; the page itself not exercised signed in) | EA-01; Sales/Warehouse/Finance see only the explanatory text (OD-76) |
+| R19-02 | History filters: range, order id, customer, representative, department, order status, payment, verification, user | same | one test per filter incl. [from,to) boundary, partial order number, user by id and name, kind groups | VERIFIED locally | |
+| R19-03 | Reconstruct prior states from events after later corrections; before/after reversal | `app_private.hist_at`, `history_state`, `history_snapshot`, `history_diff` | reversal, correction (both bases), cancel/un-cancel, step-by-step chain, department at that moment, history does not move on re-ask | VERIFIED locally | Two bases (OD-77) |
+| R19-04 | Historical search persists as status changes | event feed filters on order number/customer/user independent of current state | real workflow driven through register→deliver→verify→pay→reverse; every new event found | VERIFIED locally | |
+| R19-05 | Excel + CSV for history and all seven report families; respect filters, permissions, complete result sets | `/api/export/history`, `/api/export/report`, `exportTables`, `kpi_export_orders`, `src/lib/reports/families.ts` | tests/db/report-exports.test.ts: 7 families × {CSV, XLSX} reopened; counts/ratios/stats/ID sets reconciled to the engine; permission matrix + audit counts; restricted fields; formula neutralisation | VERIFIED locally (file generation); routes signed-out 401 in smoke; signed-in download not exercised | EA-01 |
+| R19-06 | Recheck both import formats, errors, batch history | existing import suites re-run in the full suite; Import-history section on page 6 | tests/db/import*.test.ts, tests/unit/import-*.test.ts(x) | VERIFIED locally (re-run, unchanged) | |
 
 ### P20 Retention/backup (Stage 8; sec 9,11,12,14)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

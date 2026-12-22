@@ -41,9 +41,8 @@ export function toCsv(columns: ExportColumn[], rows: ExportRow[]): string {
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
-export async function toXlsx(columns: ExportColumn[], rows: ExportRow[], sheetName = 'Orders'): Promise<Buffer> {
-  const wb = new ExcelJS.Workbook(); wb.creator = 'Sales Operations'; wb.created = new Date();
-  const ws = wb.addWorksheet(sheetName, { views: [{ state: 'frozen', ySplit: 1 }] });
+function fillSheet(wb: ExcelJS.Workbook, columns: ExportColumn[], rows: ExportRow[], sheetName: string) {
+  const ws = wb.addWorksheet(sheetName.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = columns.map((c) => ({ header: c.header, key: c.key, width: c.width ?? Math.max(14, c.header.length + 2) }));
   ws.getRow(1).font = { bold: true };
   for (const r of rows) {
@@ -62,9 +61,16 @@ export async function toXlsx(columns: ExportColumn[], rows: ExportRow[], sheetNa
     const col = ws.getColumn(i + 1);
     if (c.type === 'datetime') col.numFmt = 'yyyy-mm-dd hh:mm'; else if (c.type === 'number') col.numFmt = '#,##0.00'; else if (c.type === 'text') col.numFmt = '@';
   });
+}
+export async function toXlsx(columns: ExportColumn[], rows: ExportRow[], sheetName = 'Orders'): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Sales Operations'; wb.created = new Date(); fillSheet(wb, columns, rows, sheetName);
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
-
+/** Several tables in one workbook (one sheet each), with exactly the same cell rules as a single table. */
+export async function toXlsxMulti(sheets: { name: string; columns: ExportColumn[]; rows: ExportRow[] }[]): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Sales Operations'; wb.created = new Date(); for (const sh of sheets) fillSheet(wb, sh.columns, sh.rows, sh.name);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
 export function buildExport(format: 'csv' | 'xlsx', columns: ExportColumn[], rows: ExportRow[], sheet?: string) {
   return format === 'csv' ? Promise.resolve(Buffer.from(toCsv(columns, rows), 'utf8')) : toXlsx(columns, rows, sheet);
 }

@@ -51,3 +51,16 @@ export async function exportRows(o: { actorId: string; resource: 'orders'; forma
     'Content-Type': CONTENT_TYPES[o.format], 'Content-Disposition': `attachment; filename="${o.fileBase}-${stamp()}.${o.format}"`, 'Cache-Control': 'no-store',
     'X-Export-Count': String(rows.length), 'X-Export-Expected': String(first.total) } });
 }
+
+import { toXlsxMulti, toCsv } from '@/lib/export/build';
+export interface ExportTable { name: string; columns: ExportColumn[]; rows: ExportRow[] }
+/** Exports one or more already-built tables. The role's export permission is checked and audited first (denied attempts are logged too). CSV carries one table (`csvTable`); XLSX carries every table as a sheet. */
+export async function exportTables(o: { actorId: string; resource: 'history' | 'analytics' | 'finance'; format: 'csv' | 'xlsx'; filters: Record<string, unknown>; tables: ExportTable[]; csvTable: string; fileBase: string; rowCount: number }): Promise<NextResponse> {
+  const { data, error } = await adminRpc().rpc('authorize_export', { p_actor: o.actorId, p_resource: o.resource, p_format: o.format, p_filters: o.filters, p_row_count: o.rowCount });
+  if (error) return jsonError(500, 'failed', 'The export could not be authorised.');
+  if (!(data as { allowed?: boolean })?.allowed) return jsonError(403, 'forbidden', 'Your role may not export this data.');
+  const pick = o.tables.find((t) => t.name === o.csvTable) ?? o.tables[0];
+  const body = o.format === 'csv' ? Buffer.from(toCsv(pick.columns, pick.rows), 'utf8') : await toXlsxMulti(o.tables);
+  return new NextResponse(new Uint8Array(body), { headers: { 'Content-Type': CONTENT_TYPES[o.format], 'Content-Disposition': `attachment; filename="${o.fileBase}${o.format === 'csv' ? `-${pick.name.toLowerCase()}` : ''}-${stamp()}.${o.format}"`, 'Cache-Control': 'no-store',
+    'X-Export-Count': String(o.format === 'csv' ? pick.rows.length : o.tables.reduce((a, t) => a + t.rows.length, 0)), 'X-Export-Tables': o.tables.map((t) => `${t.name}:${t.rows.length}`).join(',') } });
+}
