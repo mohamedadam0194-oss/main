@@ -8,6 +8,8 @@ import type { SeriesPayload } from '@/lib/dashboard/build';
 import type { SalesPayload } from '@/lib/analytics/sales';
 import type { Grain } from '@/lib/dashboard/config';
 
+/** Metric families the Warehouse, Delivery, Finance and Efficiency pages never read; skipping them saves most of a kpi_segments call (migration 25). */
+const SKIP_BOTTLENECKS = ['bn', 'bo'];
 const iso = (p: Period) => ({ p_from: p.from.toISOString(), p_to: p.to.toISOString() });
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<T | null> { const { data, error } = await adminRpc().rpc(fn, args); return error ? null : (data as T); }
 
@@ -53,7 +55,7 @@ export const HIST_SPECS = [{ key: 'delay', metric: 'wh_delayed', segment: 'order
 export const loadWd = cache(async (actor: string, from: string, to: string, filters: string, mode: string, grain: Grain): Promise<WdRaw> => {
   const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
   const [seg, stats, series, seriesStats, hist, reps] = await Promise.all([
-    call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: wdCountSpecs(grain) }),
+    call<SegmentsPayload>('kpi_segments', { ...base, p_skip: SKIP_BOTTLENECKS }), call<StatsPayload>('kpi_stats', { ...base, p_specs: STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: wdCountSpecs(grain) }),
     call<SeriesStatsPayload>('kpi_series_stats', { ...base, p_specs: wdMeanSpecs(grain) }), call<HistPayload>('kpi_histogram', { ...base, p_specs: HIST_SPECS, p_edges: BIN_EDGES }), call<RepCount[]>('kpi_rep_counts', { ...base, p_specs: REP_SPECS }),
   ]);
   return { seg, stats, series, seriesStats, hist, reps };
@@ -68,7 +70,7 @@ export const finSeriesSpecs = (grain: Grain) => [{ key: 'ev_day', metric: 'payme
 export const loadFinance = cache(async (actor: string, from: string, to: string, filters: string, mode: string, grain: Grain): Promise<FinRaw> => {
   const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
   const [seg, stats, series, hist, money, colDay, colMonth] = await Promise.all([
-    call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: FIN_STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: finSeriesSpecs(grain) }),
+    call<SegmentsPayload>('kpi_segments', { ...base, p_skip: SKIP_BOTTLENECKS }), call<StatsPayload>('kpi_stats', { ...base, p_specs: FIN_STAT_SPECS }), call<SeriesPayload>('kpi_series', { ...base, p_specs: finSeriesSpecs(grain) }),
     call<HistPayload>('kpi_histogram', { ...base, p_specs: FIN_HIST_SPECS, p_edges: AGE_EDGES }), call<FinMoney>('kpi_finance_money', base),
     call<CollectionsPayload>('kpi_collections_series', { ...base, p_bucket: 'day' }), call<CollectionsPayload>('kpi_collections_series', { ...base, p_bucket: 'month' }),
   ]);
@@ -81,7 +83,7 @@ export interface EeRaw { seg: SegmentsPayload | null; stats: StatsPayload | null
 /** Two database calls, per-request cache. */
 export const loadEfficiency = cache(async (actor: string, from: string, to: string, filters: string, mode: string): Promise<EeRaw> => {
   const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode, p_from: from, p_to: to };
-  const [seg, stats] = await Promise.all([call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: EE_STAT_SPECS })]);
+  const [seg, stats] = await Promise.all([call<SegmentsPayload>('kpi_segments', { ...base, p_skip: SKIP_BOTTLENECKS }), call<StatsPayload>('kpi_stats', { ...base, p_specs: EE_STAT_SPECS })]);
   return { seg, stats };
 });
 

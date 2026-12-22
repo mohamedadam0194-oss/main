@@ -1,5 +1,6 @@
 -- Part 22 / migration 23: performance. kpi_facts looked up nine milestones per order with nine correlated sub-queries (about 0.2 ms per order, repeated by every metric family:
 -- 15 s for one page-5 call at 5,000 orders). It now reads the event log once, set-based, with identical results.
+-- Row scope: the actor's role is resolved ONCE per call; administrator and Sales Operations see every order (exactly what order_visible_for returns for them), other roles still call it per row.
 -- Rule reproduced exactly (see kpi_event_at in migration 14): for an event type take the LATEST event (by seq) that
 --   (a) happened before the cutoff (effective_at; recorded_at for verification and payment),
 --   (b) has not been superseded by a correction, and
@@ -28,7 +29,10 @@ language sql stable security definer set search_path = public, pg_temp as $$
   from (
     with vis as materialized (
       select o.id, o.order_number, o.sales_representative_id, o.responsible_department_id, o.order_received_at, o.created_at, o.expected_collection_at
-      from public.orders o where o.archived_at is null and o.created_at < p_cutoff and app_private.order_visible_for(p_actor, o)),
+      from public.orders o where o.archived_at is null and o.created_at < p_cutoff
+        and ((select app_private.role_of(p_actor)) in ('administrator', 'sales_operations')
+          or ((select app_private.role_of(p_actor)) = 'sales' and o.sales_representative_id in (select r.id from public.sales_representatives r where r.profile_id = p_actor))
+          or ((select app_private.role_of(p_actor)) not in ('administrator', 'sales_operations', 'sales') and app_private.order_visible_for(p_actor, o)))),
     latest as (
       select distinct on (e.order_id, e.event_type) e.order_id, e.event_type, e.seq,
              case when e.event_type in ('delivery_verified', 'payment_confirmed') then e.recorded_at else e.effective_at end as at

@@ -134,6 +134,7 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-86 exceljs dependency advisories accepted** (in-memory reads, trusted roles, limits); the suggested "fix" is a downgrade; re-check on each release.
 - **OD-87 Acceptance status is generated, not hand-written**: docs/ACCEPTANCE.md is produced from a real test run by `scripts/acceptance-report.ts`; an item with a blocked part can never read "verified".
 - **OD-88 Performance bar and data volume**: what order volume and analytics response time are required (this review assumes interactive ≤ 3 s at the expected volume). Unconfirmed default: ≤ 3 s for any page at 20,000 orders.
-- **OD-89 Optimise the security boundary** (set-based role-resolved visibility) and **facts-once-per-request** are recommended but NOT done in Part 22 (see docs/ops/PERFORMANCE.md); owner to authorise.
+- **OD-89 Optimise the security boundary** (role resolved once per statement, migration 24): AUTHORISED by the owner's instruction "Optimise further"; done with per-role equivalence tests (the original function remains the rule for warehouse/finance). **Facts-once-per-request** and set-based bottleneck/history functions are NOT done (see docs/ops/PERFORMANCE.md).
+- **OD-91 Pages skip metric families they never read** (`kpi_segments p_skip`, migration 25): Warehouse, Delivery, Finance, Efficiency skip bn/bo; a static test guards the list.
 - **OD-90 Benchmarks are local only**; Supabase-hosted latency is unmeasured.
 

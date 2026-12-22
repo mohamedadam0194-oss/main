@@ -172,7 +172,7 @@ export interface Database {
       create_order: { Args: { p_actor: string; p_idempotency_key: string; p_rep: string; p_customer_name: string; p_customer_phone: string; p_received_at: string; p_description: string; p_expected_collection_at?: string; p_notes?: string; p_additional_info?: Json; p_amount?: number; p_order_type?: string; p_external_source?: string; p_external_reference?: string; p_register?: boolean; p_override_duplicate?: boolean; p_override_reason?: string; p_import_batch?: string; p_import_row?: number }; Returns: Json }
       update_order: { Args: { p_order: string; p_actor: string; p_expected_version: number; p_changes: Json; p_reason?: string; p_override_duplicate?: boolean; p_override_reason?: string }; Returns: Json }
       import_orders_batch: { Args: { p_actor: string; p_key: string; p_file_name: string; p_sha256: string; p_format: string; p_mode: string; p_register: boolean; p_default_source?: string; p_allow_reimport?: boolean; p_rows: Json }; Returns: Json }
-      kpi_segments: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_segments: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string; p_skip?: string[] }; Returns: Json }
       kpi_series: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_by_rep: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
       kpi_money: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }

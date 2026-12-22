@@ -1,6 +1,6 @@
 # Acceptance results (F01–F20, E01–E13)
 
-Generated from a real run: 964 tests, 964 passed, 0 failed, 0 skipped (2026-12-22T19:22:09.417Z). Environment: local PostgreSQL 16 + Node 22 test runs; **no signed-in browser, no Supabase project, no production deployment** (EA-01).
+Generated from a real run: 984 tests, 984 passed, 0 failed, 0 skipped (2026-12-22T19:57:32.896Z). Environment: local PostgreSQL 16 + Node 22 test runs; **no signed-in browser, no Supabase project, no production deployment** (EA-01).
 
 **Summary:** 26 verified locally · 6 partial (blocked part named) · 1 blocked · 0 failed · 0 unverified. A skipped, missing or failed test is never counted as a pass.
 
