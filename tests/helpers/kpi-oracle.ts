@@ -105,3 +105,40 @@ export function randomFixtures(seed: number, n: number): FxOrder[] {
   }
   return orders;
 }
+
+/** Oracle for the dashboard extensions (migration 15), again replayed from fixture descriptions. */
+export function oracleExtSets(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}, now = Date.now()): Sets {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to; const clock = mode === 'current' ? now : to;
+  const out: Sets = new Map(); const add = (m: string, s: string, key: string) => { const k = `${m}|${s}`; if (!out.has(k)) out.set(k, new Map()); out.get(k)!.set(key, null); };
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue;
+    const m = milestonesAt(o, cutoff); const received = ms(o.received); const expected = o.expected ? ms(o.expected) : null; const b = f.basis === 'created_at' ? created : received;
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    const inR = (t: number | null) => t !== null && t >= from && t < to; const k = o.key;
+    if (inR(m.canc)) add('cancelled', 'orders', k);
+    if (m.canc !== null) continue;
+    const completed = m.del !== null && m.ver !== null && m.paid !== null ? Math.max(m.del, m.ver, m.paid) : null;
+    if (inR(m.ver)) add('verification_events', 'confirmed', k); if (inR(m.paid)) add('payment_events', 'confirmed', k);
+    if (inR(b)) { add('trend_delivery_rate', 'denominator', k); if (m.del !== null) add('trend_delivery_rate', 'numerator', k); }
+    if (inR(m.del)) { add('trend_payment_rate', 'denominator', k); if (m.paid !== null) add('trend_payment_rate', 'numerator', k); }
+    if (b < to && completed === null) {
+      if (m.whr !== null && m.ready === null && m.del === null) add('ops', 'in_warehouse', k);
+      if (m.ready !== null && m.del === null) add('ops', 'ready_for_collection', k);
+      if (m.ready !== null && m.hand === null && m.del === null) add('ops', 'waiting_collection', k);
+      if (m.del !== null && m.ver === null) add('ops', 'delivered_unverified', k);
+      if (m.del !== null && m.paid === null) add('ops', 'delivered_awaiting_payment', k);
+      if (expected !== null && expected < clock && m.del === null) add('ops', `delayed_dept:${o.dept === 'wh' ? 'warehouse' : o.dept === 'fin' ? 'finance' : 'unassigned'}`, k);
+    }
+  }
+  return out;
+}
+export function deliveredAt(o: FxOrder, cutoff: number): number | null { return milestonesAt(o, cutoff).del; }
+/** Africa/Cairo calendar bucket (YYYY-MM-DD) computed with Intl, independently of the SQL date arithmetic. */
+export function cairoBucket(t: number, grain: 'day' | 'week' | 'month'): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(new Date(t)).filter((x) => x.type !== 'literal').map((x) => [x.type, x.value]));
+  const d = Date.UTC(+p.year, +p.month - 1, +p.day); if (grain === 'day') return new Date(d).toISOString().slice(0, 10);
+  if (grain === 'month') return `${p.year}-${p.month}-01`;
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(String(p.weekday)); return new Date(d - dow * 86400000).toISOString().slice(0, 10);
+}

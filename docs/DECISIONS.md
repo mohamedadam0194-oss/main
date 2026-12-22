@@ -67,3 +67,12 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-31 Waiting time (default of OD-10).** Waiting = (warehouse receipt → preparation start) + (ready → delivered) + (delivered → completion); processing = preparation start → ready. Verification and payment overlap and are never added.
 - **OD-32 Delayed** = incomplete, not cancelled, and (expected collection date passed with nothing delivered OR an open SLA stage over its snapshot target). Without SLA targets the SLA part is reported *unavailable*, not zero. Completed-late is history and kept separate.
 - **OD-33 Previous period** = same calendar unit immediately before (day/week/month/year) or same length for custom; % change undefined (zero-base) when the base is 0; favourable/unfavourable per metric direction; received is neutral.
+
+## Part 13 decisions (Overview dashboard) — defaults pending owner confirmation
+- **OD-34 Charts are server-rendered SVG** (no Recharts dependency, no client JS): readable without a pointer, with text alternatives and data tables, testable by rendering.
+- **OD-35 Cards mix cohorts and events deliberately**, each labelled: Received/Delivery rate use the received cohort; Delivered/Completed/Cancelled count events in the period; verification/payment cards use the delivered-in-period population; Pending/Delayed/operational lists are as-of period end.
+- **OD-36 Cancelled card** counts by cancellation time (a cancellation undone later is not counted); Received excludes orders cancelled by period end unless "count cancelled" is chosen.
+- **OD-37 Operational overview** = position at period end (current position when the period includes today); lists overlap by design and say so on the page.
+- **OD-38 Chart grain** defaults to day (≤ 45 days), week (≤ ~6 months), month; user-selectable; at most 400 buckets.
+- **OD-39 Money** only from payment records (confirmed) and order amounts (pending), per currency, never zero-filled; hidden where the role may not see amounts.
+- **OD-40 Drill-downs** carry the page's period, filters and mode; chart buckets use Cairo-midnight half-open windows.

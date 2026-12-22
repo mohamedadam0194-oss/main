@@ -27,7 +27,7 @@ export async function updateSession(request: NextRequest) {
   if (!data?.claims && isApiPath(path)) return NextResponse.json({ error: { code: 'unauthenticated', message: 'Please sign in again.' } }, { status: 401 });
   if (!data?.claims && !isPublicPath(path)) {
     const to = new URL('/login', request.url);
-    if (path !== '/') to.searchParams.set('next', path);
+    if (path !== '/') to.searchParams.set('next', path + request.nextUrl.search);   // keep the query so filters survive sign-in (safeNext still only allows same-origin relative paths)
     return NextResponse.redirect(to);
   }
   return response;

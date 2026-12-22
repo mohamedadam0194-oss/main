@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
-import { PageHeader, PendingModule } from '@/components/ui/states';
+import Link from 'next/link';
+import { PageHeader } from '@/components/ui/states';
+import { DashboardPage } from '@/components/dashboard/dashboard-page';
+import type { RawParams } from '@/lib/list-query';
 
 export const metadata: Metadata = { title: 'Overview Dashboard' };
 
-export default function Page() {
+export default function Page({ searchParams }: { searchParams: Promise<RawParams> }) {
   return (
     <>
-      <PageHeader title="Overview Dashboard" />
-      <PendingModule part="Part 13">The KPI cards and charts need the KPI engine (Part 12) first. No figures are shown until they can be calculated from real orders.</PendingModule>
+      <PageHeader title="Overview Dashboard">
+        <nav aria-label="Detail pages" className="flex flex-wrap gap-3 text-sm"><Link href="/orders" className="text-blue-800 underline">Manage orders</Link><Link href="/pending" className="text-blue-800 underline">Pending orders</Link><Link href="/delivered" className="text-blue-800 underline">Delivered orders</Link><Link href="/analytics" className="text-blue-800 underline">Full analytics</Link></nav>
+      </PageHeader>
+      <DashboardPage searchParams={searchParams} />
     </>
   );
 }

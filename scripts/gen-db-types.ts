@@ -39,6 +39,10 @@ async function main() {
       update_order: { Args: { p_order: string; p_actor: string; p_expected_version: number; p_changes: Json; p_reason?: string; p_override_duplicate?: boolean; p_override_reason?: string }; Returns: Json }
       import_orders_batch: { Args: { p_actor: string; p_key: string; p_file_name: string; p_sha256: string; p_format: string; p_mode: string; p_register: boolean; p_default_source?: string; p_allow_reimport?: boolean; p_rows: Json }; Returns: Json }
       kpi_segments: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_series: { Args: { p_actor: string; p_specs: Json; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_by_rep: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_money: { Args: { p_actor: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string }; Returns: Json }
+      kpi_drilldown_window: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_at_from: string; p_at_to: string; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       kpi_drilldown: { Args: { p_actor: string; p_metric: string; p_segment: string; p_from: string; p_to: string; p_filters?: Json; p_mode?: string; p_limit?: number; p_offset?: number }; Returns: Json }
       authorize_export: { Args: { p_actor: string; p_resource: string; p_format: string; p_filters: Json; p_row_count: number }; Returns: Json }
     }

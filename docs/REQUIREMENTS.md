@@ -132,8 +132,11 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P13 Overview Dashboard (Stage 6; sec 2,13,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R13-01 | 12 live cards | page 1 | card vs list vs DB | PLANNED |  |
-| R13-02 | Delivery, Sales, Finance chart groups; operational overview | page 1 | all date options | PLANNED |  |
+| R13-01 | 12 live cards | src/components/dashboard/*, src/lib/dashboard/*, migration 15 | each card = drill-down total = independent oracle, for all 8 date options + zero data (tests/db/dashboard.test.ts) | VERIFIED locally (PostgreSQL 16); not run against Supabase | signed-in browser run pending EA-01 |
+| R13-02 | Delivery, Sales, Finance chart groups; operational overview | same + kpi_series/kpi_by_rep/kpi_money | series vs Intl bucketing, per-rep sums, money hand-calculated, ops lists vs oracle, DST boundary, render tests (18), browser layout 26/26 | VERIFIED locally | real-browser signed-in check pending EA-01 |
+| R13-03 | Detail navigation (cards, chart buckets, reps, operational lists) | /dashboard/drill + kpi_drilldown(_window) | window totals = bucket values; page carries period/filters/mode | VERIFIED locally (data); page itself coded, unexercised signed-in | |
+| R13-04 | Permission-safe immediate updates, two users | Part 11 signals + scoped functions | tests/db/dashboard-refresh.test.ts | VERIFIED at database level; Realtime delivery in a browser NOT verified | EA-01 |
+| R13-05 | Mobile layout | responsive grid, 24 px targets | Playwright at 360/390/768/1280 + first-screen check | VERIFIED on static render with production CSS | signed-in page not opened |
 
 ### P14 Advanced overview + Sales (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

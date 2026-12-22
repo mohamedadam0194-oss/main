@@ -1,0 +1,58 @@
+import type { Direction } from '../kpi/dictionary';
+
+/** The 12 overview cards. `metric`/`segment` name the set of orders behind the number (the same set the drill-down lists). */
+export interface CardDef { id: string; label: string; kind: 'count' | 'rate'; metric: string; segment: string; rateOf?: 'delivery_completion' | 'payment_confirmation'; direction: Direction; help: string }
+export const CARDS: CardDef[] = [
+  { id: 'received', label: 'Received', kind: 'count', metric: 'received', segment: 'orders', direction: 'neutral', help: 'Orders received in the period (business receipt date), excluding orders cancelled by the end of the period.' },
+  { id: 'delivered', label: 'Delivered', kind: 'count', metric: 'delivered', segment: 'orders', direction: 'higher', help: 'Orders whose actual delivery happened in the period. Counted by delivery date, whenever the order was received.' },
+  { id: 'pending', label: 'Pending', kind: 'count', metric: 'pending', segment: 'orders', direction: 'lower', help: 'Open backlog at the end of the period: received before then, not cancelled, not yet delivered, verified and paid. Includes orders from earlier periods.' },
+  { id: 'awaiting_verification', label: 'Delivered, awaiting verification', kind: 'count', metric: 'delivery_confirmation', segment: 'pending_confirmation', direction: 'lower', help: 'Orders delivered in the period that Sales Operations has not yet verified.' },
+  { id: 'verified', label: 'Delivered, verified', kind: 'count', metric: 'delivery_confirmation', segment: 'numerator', direction: 'higher', help: 'Orders delivered in the period whose delivery has been verified internally.' },
+  { id: 'payment_confirmed', label: 'Payment confirmed', kind: 'count', metric: 'payment_confirmation', segment: 'numerator', direction: 'higher', help: 'Orders delivered in the period whose payment Finance has confirmed.' },
+  { id: 'payment_pending', label: 'Payment pending', kind: 'count', metric: 'payment_confirmation', segment: 'pending_payment', direction: 'lower', help: 'Orders delivered in the period still awaiting Finance’s payment confirmation.' },
+  { id: 'completed', label: 'Fully completed', kind: 'count', metric: 'completed', segment: 'orders', direction: 'higher', help: 'Orders that became complete (delivered, verified and paid) in the period — completion time is the latest of the three.' },
+  { id: 'cancelled', label: 'Cancelled', kind: 'count', metric: 'cancelled', segment: 'orders', direction: 'lower', help: 'Orders cancelled in the period (by cancellation time). A cancellation that was later undone is not counted.' },
+  { id: 'delayed', label: 'Delayed', kind: 'count', metric: 'delayed', segment: 'orders', direction: 'lower', help: 'Open orders at the end of the period past their expected collection date with nothing delivered, or with an open SLA stage over target.' },
+  { id: 'delivery_rate', label: 'Overall delivery rate', kind: 'rate', metric: 'delivery_completion', segment: 'denominator', rateOf: 'delivery_completion', direction: 'higher', help: 'Of the orders received in the period, the share delivered by the end of it. Same orders on both sides.' },
+  { id: 'payment_rate', label: 'Payment confirmation rate', kind: 'rate', metric: 'payment_confirmation', segment: 'denominator', rateOf: 'payment_confirmation', direction: 'higher', help: 'Of the orders delivered in the period, the share whose payment is confirmed.' },
+];
+
+/** Operational overview: a snapshot at the end of the period. Lists deliberately overlap (documented in docs/analysis/08-overview-dashboard.md). */
+export interface OpsDef { id: string; label: string; segment: string; help: string }
+export const OPS: OpsDef[] = [
+  { id: 'in_warehouse', label: 'In warehouse', segment: 'in_warehouse', help: 'Received by the warehouse and not yet ready for collection.' },
+  { id: 'ready', label: 'Ready for collection', segment: 'ready_for_collection', help: 'Ready and not yet delivered. Includes orders handed to the customer whose delivery is not recorded yet.' },
+  { id: 'waiting', label: 'Waiting for customer collection', segment: 'waiting_collection', help: 'Ready, not handed over to the customer, not delivered. A subset of “Ready for collection”.' },
+  { id: 'unverified', label: 'Delivered, unverified', segment: 'delivered_unverified', help: 'Delivered, not yet verified by Sales Operations (any delivery date).' },
+  { id: 'awaiting_payment', label: 'Delivered, awaiting payment', segment: 'delivered_awaiting_payment', help: 'Delivered, payment not yet confirmed (any delivery date). May also appear in “Delivered, unverified”.' },
+  { id: 'approaching', label: 'Approaching SLA breach', segment: 'approaching_sla', help: 'Open SLA stage inside its warning window. Needs SLA targets and a warning window in System settings.' },
+];
+
+export const OVERLAP_NOTES = [
+  'Ready for collection includes Waiting for customer collection (waiting is the part not yet handed to the customer).',
+  'An order delivered but neither verified nor paid appears in both “Delivered, unverified” and “Delivered, awaiting payment”.',
+  'Approaching SLA breach and Delayed by department can include the same order only when it has one stage near its limit and another already over it; an order already past its date is counted as delayed.',
+  'Operational lists show the position at the end of the selected period (the current position when the period includes today). Cards that count events in the period (Delivered, Completed, Cancelled) are different measures and are not expected to equal these lists.',
+];
+
+export const GRAINS = ['day', 'week', 'month'] as const;
+export type Grain = (typeof GRAINS)[number];
+export const GRAIN_LABELS: Record<Grain, string> = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
+/** Default chart grain: days for up to ~6 weeks, weeks up to ~6 months, otherwise months. Always changeable by the user. */
+export function defaultGrain(from: Date, to: Date): Grain { const days = (to.getTime() - from.getTime()) / 86400000; return days <= 45 ? 'day' : days <= 190 ? 'week' : 'month'; }
+
+export const KNOWN_DRILL: Record<string, string> = {
+  'received|orders': 'Received orders', 'delivered|orders': 'Delivered orders', 'pending|orders': 'Pending orders', 'completed|orders': 'Completed orders', 'cancelled|orders': 'Cancelled orders', 'delayed|orders': 'Delayed orders',
+  'delivery_confirmation|pending_confirmation': 'Delivered, awaiting verification', 'delivery_confirmation|numerator': 'Delivered, verified', 'delivery_confirmation|denominator': 'Delivered orders',
+  'payment_confirmation|numerator': 'Payment confirmed', 'payment_confirmation|pending_payment': 'Payment pending', 'payment_confirmation|denominator': 'Delivered orders (payment population)',
+  'delivery_completion|denominator': 'Received orders (cohort)', 'delivery_completion|numerator': 'Delivered orders (cohort)', 'delivery_completion|not_delivered': 'Received, not yet delivered',
+  'on_time_delivery|numerator': 'Delivered on time', 'on_time_delivery|late': 'Delivered late', 'on_time_delivery|denominator': 'Deliveries with a deadline', 'on_time_delivery|excluded_no_deadline': 'Deliveries without a deadline',
+  'payment_events|confirmed': 'Payments confirmed in the period', 'verification_events|confirmed': 'Deliveries verified in the period',
+  'trend_delivery_rate|numerator': 'Cohort delivered', 'trend_delivery_rate|denominator': 'Cohort received', 'trend_payment_rate|numerator': 'Cohort payment confirmed', 'trend_payment_rate|denominator': 'Cohort delivered',
+  'delayed|past_deadline': 'Delayed: past expected collection date', 'delayed|sla_breach': 'Delayed: SLA breached',
+};
+export function drillLabel(metric: string, segment: string, deptNames?: Record<string, string>): string {
+  const k = `${metric}|${segment}`; if (KNOWN_DRILL[k]) return KNOWN_DRILL[k];
+  if (metric === 'ops') { const o = OPS.find((x) => x.segment === segment); if (o) return o.label; if (segment.startsWith('delayed_dept:')) { const c = segment.slice(13); return `Delayed — ${deptNames?.[c] ?? (c === 'unassigned' ? 'Unassigned' : c)}`; } }
+  return `${metric} / ${segment}`;
+}
