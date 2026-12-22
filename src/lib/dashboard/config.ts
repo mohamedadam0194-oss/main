@@ -68,12 +68,18 @@ export const KNOWN_DRILL: Record<string, string> = {
   'ee_delayed|s1': 'Past target: waiting for preparation to start', 'ee_delayed|s2': 'Past target: being prepared', 'ee_delayed|s3': 'Past target: ready, waiting for delivery', 'ee_delayed|s4': 'Past target: waiting for verification', 'ee_delayed|s5': 'Past target: waiting for payment confirmation',
   'ee_within|s1': 'Receipt → start, within target', 'ee_within|s2': 'Start → ready, within target', 'ee_within|s3': 'Ready → delivered, within target', 'ee_within|s4': 'Delivery → verification, within target', 'ee_within|s5': 'Delivery → payment, within target',
   'ee_outside|s1': 'Receipt → start, outside target', 'ee_outside|s2': 'Start → ready, outside target', 'ee_outside|s3': 'Ready → delivered, outside target', 'ee_outside|s4': 'Delivery → verification, outside target', 'ee_outside|s5': 'Delivery → payment, outside target',
+  'bn_delayed|orders': 'Delayed orders', 'bn_onset|orders': 'Went past the expected date in the period', 'bn_repeat|repeat': 'Repeated delays (two or more episodes)', 'bn_repeat|episodes_2': 'Delayed in two episodes', 'bn_repeat|episodes_3plus': 'Delayed in three or more episodes',
   'submitted|orders': 'Submitted orders', 'order_value|recorded': 'Orders with a recorded amount', 'order_value|missing': 'Orders with no amount recorded', 'sub_to_wh|valid_pairs': 'Submission → warehouse receipt (valid pairs)', 'sub_to_wh|invalid_pairs': 'Warehouse receipt before submission',
 };
 const OPS_STAGE: Record<string, string> = { awaiting_receipt: 'awaiting warehouse receipt', awaiting_start: 'pending preparation', preparing: 'preparing', awaiting_collection: 'ready for collection' };
 export function drillLabel(metric: string, segment: string, deptNames?: Record<string, string>): string {
   const k = `${metric}|${segment}`; if (KNOWN_DRILL[k]) return KNOWN_DRILL[k];
   if (metric === 'ops') { const o = OPS.find((x) => x.segment === segment); if (o) return o.label; if (segment.startsWith('delayed_dept:')) { const c = segment.slice(13); return `Delayed — ${deptNames?.[c] ?? (c === 'unassigned' ? 'Unassigned' : c)}`; } }
+  if (metric === 'bn_delayed' || metric === 'bn_onset') { const st: Record<string, string> = { registration: 'before warehouse receipt', s1: 'waiting for preparation to start', s2: 'being prepared', s3: 'ready, waiting for delivery', s4: 'waiting for verification', s5: 'waiting for payment confirmation' }; const pre = metric === 'bn_delayed' ? 'Delayed' : 'Went past the expected date';
+    if (segment.startsWith('stage:')) return `${pre} — ${st[segment.slice(6)] ?? segment.slice(6)}`; if (segment.startsWith('dept:')) return `${pre} — ${deptNames?.[segment.slice(5)] ?? segment.slice(5)}`;
+    if (segment.startsWith('cell:')) { const [, d, s2] = segment.split(':'); return `${pre} — ${deptNames?.[d] ?? d}, ${st[s2] ?? s2}`; } }
+  if (metric === 'bo_outlier') return `Unusually long open wait — ${({ s1: 'waiting for preparation to start', s2: 'being prepared', s3: 'ready, waiting for delivery', s4: 'waiting for verification', s5: 'waiting for payment confirmation' } as Record<string, string>)[segment] ?? segment}`;
+  if (metric === 'bn_dur' && segment.startsWith('dur:')) { const [, s2, d] = segment.split(':'); return `Completed ${s2} durations — ${deptNames?.[d] ?? d}`; }
   if (metric === 'wh_delayed' && segment.startsWith('in:')) return `Delayed in the warehouse — ${OPS_STAGE[segment.slice(3)] ?? segment.slice(3)}`;
   return `${metric} / ${segment}`;
 }

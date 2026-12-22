@@ -177,7 +177,10 @@ Orders w/ customer, phone, product, rep, amount, paid, due date, log; stages new
 ### P18 Bottlenecks (Stage 6; sec 6,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |
 |---|---|---|---|---|---|
-| R18-01 | Dept/stage/aging/repeat/outlier/trend with min evidence; drill to source IDs | page 5 | F12 | PLANNED |  |
+| R18-01 | Dept/stage/aging/repeat/outlier/trend with min evidence; drill to source IDs | migration 20 (`kpi_members_bn`, `kpi_members_bo`, `kpi_stage_baseline`, `kpi_delay_episodes`, `kpi_event_dept`), src/lib/analytics/bottlenecks.ts, bottleneck-analytics.tsx | known delays by stage; department reassignment (attributed at stage entry, not today's); repeat episodes (once, twice, three times, duplicate record, on-time then reversed, as-of cutoff); onsets across two periods; Tukey fence by hand (Q1 1 h, Q3 3 h, fence 6 h; 7 h flagged, 5 h not) and insufficient baseline; oracle on 140 random orders × 4 ranges × 2 modes × 4 filters (> 300 comparisons) + independent outlier computation; every bn_/bo_ segment = drill total = distinct ids; delayed total = Part 12 delayed set; page model from database output | VERIFIED locally; not run against Supabase | signed-in page not opened (EA-01); F12 end-to-end in a browser pending |
+| R18-02 | Ties, sparse data, no blame, no forecast, empty states | same | topOf/trendOf boundary tests (14 cases), tie naming, below-minimum groups listed not ranked, wording checks | VERIFIED locally | |
+| R18-03 | Drill from every chart/segment with filters and date basis | links + drill page | link assertions for every figure; `validDrill` accepts digits/hyphens, rejects injection-shaped values | VERIFIED (markup); the page itself not exercised signed in | |
+| R18-04 | Rerun all analytics and Realtime checks | full suite | 40+ files incl. realtime, dashboard, sales, warehouse/delivery, finance, efficiency | VERIFIED locally | Realtime in a browser still NOT verified |
 
 ### P19 Reports/history (Stage 7; sec 3,6,7,12,16)
 | ID | Requirement | Implementation (planned) | Verification | Status | Gap |

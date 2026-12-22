@@ -110,3 +110,14 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-64 Overlap.** s4 and s5 are shown as separate elapsed intervals (non-additive); the additive attribution gives delivery → completion to whichever finished last, with a separate bucket for ties.
 - **OD-65 Waiting vs active.** Stated only where events support it: s1, s3, s4, s5 are waiting; s2 is active with a hand-off wait split out when `preparation_completed` exists; s3 is split at the handover event when present.
 - **OD-66 Reopened stages.** The final verification/payment counts; the pending age of a reopened stage runs from the reversal; as-of views ignore reversals recorded after the cutoff.
+
+## Part 18 decisions (Bottlenecks and delay analysis) — defaults pending owner confirmation
+- **OD-67 Delay** is Part 12's (past the expected date with nothing delivered, or past an SLA target), measured as time past the limit; the larger when both apply.
+- **OD-68 Department at event time** = `department_id` of the event that began the stage; "Not recorded" otherwise. Reassignments never move an earlier delay.
+- **OD-69 Repeat delay** = two or more delay episodes (undelivered stretches past the expected date, separated by deliveries; a reversed delivery starts a new one). SLA-based repeats are not defined because a reopened SLA stage restarts its clock.
+- **OD-70 Comparison window** = previous equivalent period, always shown. **Increasing** needs ≥ 5 onsets now, ≥ 3 more and ≥ 25 % more than before; both < 5 is "not enough evidence".
+- **OD-71 Outliers** = open stage age beyond the Tukey fence of the last 90 days of completed durations for that stage, only with a baseline of ≥ 10; no outlier is judged otherwise.
+- **OD-72 Minimum evidence** = 5 orders to rank or name; ties name all tied groups; groups below the minimum are listed with n.
+- **OD-73 Greatest-delay stage** is named by total delay time with the longest average beside it; both need ≥ 5 delayed orders in the stage.
+- **OD-74 Rows overlap**: an order may sit in several stages/departments; rows are not additive and the order total is separate.
+- **OD-75 No forecasts, no blame wording**: the page describes where orders are held and which department held them when the stage began.

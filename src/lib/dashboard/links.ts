@@ -24,3 +24,7 @@ export function bucketWindow(bucket: string, grain: Grain): { from: Date; to: Da
 export function analyticsHref(raw: RawParams, patch: Record<string, string | null> = {}): string {
   const u = viewParams(raw); u.delete('src'); for (const [k, v] of Object.entries(patch)) { if (v === null) u.delete(k); else u.set(k, v); } const s = u.toString(); return s ? `/analytics?${s}` : '/analytics';
 }
+
+/** What the drill page accepts for `metric` and `segment`. Segments may carry digits, hyphens and a department code (e.g. `s4`, `cell:warehouse:s2`, `dept:sales-ops`); they are only ever passed to the database as bound parameters. */
+export const DRILL_METRIC = /^[a-z][a-z0-9_]{0,60}$/; export const DRILL_SEGMENT = /^[a-z0-9][a-z0-9_:\-]{0,100}$/i;
+export function validDrill(metric: string, segment: string): boolean { return DRILL_METRIC.test(metric) && DRILL_SEGMENT.test(segment); }

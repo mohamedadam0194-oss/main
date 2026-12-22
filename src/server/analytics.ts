@@ -84,3 +84,18 @@ export const loadEfficiency = cache(async (actor: string, from: string, to: stri
   const [seg, stats] = await Promise.all([call<SegmentsPayload>('kpi_segments', base), call<StatsPayload>('kpi_stats', { ...base, p_specs: EE_STAT_SPECS })]);
   return { seg, stats };
 });
+
+// ---- Bottlenecks (Part 18) ----
+import { bnStatSpecs, bnSeriesSpecs, BN_HIST_SPECS, type Dept, type Baseline } from '@/lib/analytics/bottlenecks';
+export interface BnRaw { cur: SegmentsPayload | null; prev: SegmentsPayload | null; stats: StatsPayload | null; hist: HistPayload | null; baseline: Baseline[] | null; series: SeriesPayload | null; depts: Dept[] }
+/** Bottlenecks: the previous equivalent period (same calendar unit, as everywhere else) is ALWAYS loaded: the comparison window is part of the definition of "increasing". Six calls, one per-request cache. */
+export const loadBottlenecks = cache(async (actor: string, from: string, to: string, pFrom: string, pTo: string, filters: string, mode: string, grain: Grain): Promise<BnRaw> => {
+  const user = await createClient(); const { data } = await user.from('departments').select('code, name').order('name'); const depts: Dept[] = (data ?? []).filter((d) => d.code).map((d) => ({ code: d.code as string, name: d.name }));
+  const base = { p_actor: actor, p_filters: JSON.parse(filters), p_mode: mode }; const cur = { p_from: from, p_to: to };
+  const prev = { p_from: pFrom, p_to: pTo };
+  const [c, p, stats, hist, baseline, series] = await Promise.all([
+    call<SegmentsPayload>('kpi_segments', { ...base, ...cur }), call<SegmentsPayload>('kpi_segments', { ...base, ...prev }), call<StatsPayload>('kpi_stats', { ...base, ...cur, p_specs: bnStatSpecs(depts) }),
+    call<HistPayload>('kpi_histogram', { ...base, ...cur, p_specs: BN_HIST_SPECS, p_edges: AGE_EDGES }), call<Baseline[]>('kpi_stage_baseline', { ...base, p_to: to }), call<SeriesPayload>('kpi_series', { ...base, ...cur, p_specs: bnSeriesSpecs(depts, grain) }),
+  ]);
+  return { cur: c, prev: p, stats, hist, baseline, series, depts };
+});

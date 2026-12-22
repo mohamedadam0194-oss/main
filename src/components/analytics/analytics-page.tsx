@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getSessionProfile } from '@/server/session';
-import { loadAdvanced, loadSales, loadWd, wdArgs, loadFinance, loadEfficiency } from '@/server/analytics';
+import { loadAdvanced, loadSales, loadWd, wdArgs, loadFinance, loadEfficiency, loadBottlenecks } from '@/server/analytics';
 import { parseKpiQuery } from '@/lib/kpi/filters';
 import { defaultGrain, GRAINS, type Grain } from '@/lib/dashboard/config';
 import { buildAdvanced } from '@/lib/analytics/advanced';
@@ -16,6 +16,9 @@ import { WarehouseAnalytics } from './warehouse-analytics';
 import { DeliveryAnalytics } from './delivery-analytics';
 import { FinanceAnalytics } from './finance-analytics';
 import { EfficiencyAnalytics } from './efficiency-analytics';
+import { BottleneckAnalytics } from './bottleneck-analytics';
+import { buildBottlenecks } from '@/lib/analytics/bottlenecks';
+import { previousPeriod } from '@/lib/kpi/periods';
 import { buildEfficiency } from '@/lib/analytics/efficiency';
 import { buildFinance } from '@/lib/analytics/finance';
 import { AutoRefresh } from '@/components/ui/auto-refresh';
@@ -38,7 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
       <AutoRefresh seconds={60} />
       <FilterBar action="/analytics" query={query} raw={raw} grain={grain} repOptions={sales.repOptions} deptOptions={sales.deptOptions} extra={<SalesSelector repOptions={sales.repOptions} selected={sel.ids} rankBy={rankBy} />} />
       {query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-yellow-400 bg-yellow-50 p-3 text-sm text-yellow-900"><ul className="list-disc pl-5">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      <nav aria-label="Analytics sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#advanced" className="text-blue-800 underline">Advanced overview</a><a href="#sales" className="text-blue-800 underline">Sales analytics</a><a href="#warehouse" className="text-blue-800 underline">Warehouse</a><a href="#delivery" className="text-blue-800 underline">Delivery</a><a href="#finance" className="text-blue-800 underline">Finance</a><a href="#efficiency" className="text-blue-800 underline">Efficiency</a><a href="#sla" className="text-blue-800 underline">SLA performance</a></nav>
+      <nav aria-label="Analytics sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#advanced" className="text-blue-800 underline">Advanced overview</a><a href="#sales" className="text-blue-800 underline">Sales analytics</a><a href="#warehouse" className="text-blue-800 underline">Warehouse</a><a href="#delivery" className="text-blue-800 underline">Delivery</a><a href="#finance" className="text-blue-800 underline">Finance</a><a href="#efficiency" className="text-blue-800 underline">Efficiency</a><a href="#bottlenecks" className="text-blue-800 underline">Bottlenecks</a><a href="#sla" className="text-blue-800 underline">SLA performance</a></nav>
       <details open id="advanced" className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Advanced overview</summary><div className="p-3 pt-1"><AdvancedOverview rows={rows} query={query} raw={raw} failed={adv.a === null || (query.compare.period !== null && adv.b === null)} /></div></details>
       <details open id="sales" className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Sales analytics</summary><div className="p-3 pt-1">
         <SalesAnalytics d={{ query, raw, grain, payload: sales.sales, series: sales.series, repOptions: sales.repOptions, selected: sel.ids, rankBy, errors: sel.errors }} /></div></details>
@@ -67,6 +70,11 @@ async function EfficiencyContent({ searchParams }: { searchParams: Promise<RawPa
   const { raw, me, query, grain } = await gridParams(searchParams); const [from, to, filters, mode] = wdArgs(query, grain); const e = await loadEfficiency(me.id, from, to, filters, mode);
   return <EfficiencyAnalytics d={{ model: buildEfficiency(e.seg, e.stats), query, raw }} />;
 }
+async function BottleneckContent({ searchParams }: { searchParams: Promise<RawParams> }) {
+  const { raw, me, query, grain } = await gridParams(searchParams); const [from, to, filters, mode] = wdArgs(query, grain); const pp = previousPeriod(query.period);
+  const b = await loadBottlenecks(me.id, from, to, pp.from.toISOString(), pp.to.toISOString(), filters, mode, grain);
+  return <BottleneckAnalytics d={{ model: buildBottlenecks(b.cur, b.prev, b.stats, b.hist, b.baseline, b.depts), series: b.series, query, prevLabel: pp.label.replace(/^Previous period: /, ''), raw, grain }} />;
+}
 const box = 'mb-4 rounded-lg border border-gray-200 bg-gray-50'; const sum = 'cursor-pointer px-3 py-2.5 text-base font-semibold';
 /** Page 5, sections 3–4: warehouse and delivery analytics. Each streams in on its own; both share one cached set of database calls. */
 export function WarehouseDeliverySections({ searchParams }: { searchParams: Promise<RawParams> }) {
@@ -75,6 +83,7 @@ export function WarehouseDeliverySections({ searchParams }: { searchParams: Prom
       <details open id="warehouse" className={box}><summary className={sum}>Warehouse analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><WarehouseContent searchParams={searchParams} /></Suspense></div></details>
       <details open id="delivery" className={box}><summary className={sum}>Delivery analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><DeliveryContent searchParams={searchParams} /></Suspense></div></details>
       <details open id="efficiency" className={box}><summary className={sum}>End-to-end operational efficiency</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><EfficiencyContent searchParams={searchParams} /></Suspense></div></details>
+      <details open id="bottlenecks" className={box}><summary className={sum}>Bottlenecks and delay analysis</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><BottleneckContent searchParams={searchParams} /></Suspense></div></details>
       <details open id="finance" className={box}><summary className={sum}>Finance analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><FinanceContent searchParams={searchParams} /></Suspense></div></details>
     </>
   );

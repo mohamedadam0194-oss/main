@@ -9,7 +9,7 @@ import { loadDrill } from '@/server/dashboard';
 import { createClient } from '@/lib/supabase/server';
 import { parseKpiQuery } from '@/lib/kpi/filters';
 import { drillLabel } from '@/lib/dashboard/config';
-import { bucketWindow, dashboardHref, analyticsHref } from '@/lib/dashboard/links';
+import { bucketWindow, dashboardHref, analyticsHref, validDrill } from '@/lib/dashboard/links';
 import { hrefWith, type RawParams } from '@/lib/list-query';
 import { formatDateTime, formatDuration, formatNumber } from '@/lib/format';
 import { describePeriod } from '@/lib/kpi/periods';
@@ -25,9 +25,10 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const win = one(raw.b) && one(raw.bg) ? bucketWindow(one(raw.b)!, one(raw.bg) as never) : null;
   const fromAnalytics = one(raw.src) === 'analytics';
   const back = fromAnalytics ? analyticsHref(raw) : dashboardHref(raw, { metric: null, segment: null, b: null, bg: null, page: null } as never);
-  if (!/^[a-z_]+$/.test(metric) || !/^[a-z_:]+$/.test(segment)) return <EmptyState title="Unknown figure">Open a number on the dashboard to see its orders. <Link href={back} className="underline">Back to the dashboard</Link></EmptyState>;
+  if (!validDrill(metric, segment)) return <EmptyState title="Unknown figure">Open a number on the dashboard to see its orders. <Link href={back} className="underline">Back to the dashboard</Link></EmptyState>;
   const vf = one(raw.vf) !== undefined ? Number(one(raw.vf)) : null, vt = one(raw.vt) !== undefined ? Number(one(raw.vt)) : null;
   const vwin = vf !== null && Number.isFinite(vf) && vf >= 0 && (vt === null || (Number.isFinite(vt) && vt > vf)) ? { from: vf, to: vt } : null;
+  const { data: deptRows } = await (await createClient()).from('departments').select('code, name'); const deptNames = Object.fromEntries((deptRows ?? []).filter((d) => d.code).map((d) => [d.code as string, d.name]));
   const res = await loadDrill(me.id, query, metric, segment, page, SIZE, win ?? undefined, vwin ?? undefined);
   if (res.error) return <ErrorState title="These orders could not be loaded" retryHref={hrefWith('/dashboard/drill', raw, {})} />;
   // customer and status come from the role-scoped view, so masking still applies; the drill-down itself only returns ids
@@ -38,7 +39,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   return (
     <>
       <p className="mb-1 text-sm"><Link href={back} className="text-blue-800 underline">← Back to {fromAnalytics ? 'analytics' : 'the dashboard'}</Link></p>
-      <h2 className="text-lg font-semibold">{drillLabel(metric, segment)}</h2>
+      <h2 className="text-lg font-semibold">{drillLabel(metric, segment, deptNames)}</h2>
       <p className="mb-3 text-sm text-gray-700" data-testid="drill-summary"><b data-testid="drill-total">{res.total}</b> order{res.total === 1 ? '' : 's'} · {query.period.label}{win ? <> · bucket {describePeriod(win.from, win.to)}</> : null}{vwin ? <> · duration {formatDuration(vwin.from)}{vwin.to === null ? ' or more' : ` to under ${formatDuration(vwin.to)}`}</> : null} · {query.mode === 'asof' ? 'as of the end of the period' : 'current state'}. The same orders are counted in the figure you opened.</p>
       {res.total === 0 ? <EmptyState title="No orders match">The figure is zero for these dates and filters.</EmptyState> : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white"><table className="w-full min-w-[34rem] text-left text-sm" data-testid="drill-table">

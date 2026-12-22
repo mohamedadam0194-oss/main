@@ -1,7 +1,7 @@
 /** An INDEPENDENT implementation of the KPI definitions, written against fixture descriptions (not against the database or the SQL).
  *  It replays each order's events in sequence as a small state machine, whereas the SQL looks events up with "latest valid" queries — two different
  *  ways of getting to the same truth. Tests compare the sets of contributing orders and the measured values, metric by metric and segment by segment. */
-export interface FxEvent { type: string; eff: string; rec?: string; corrects?: number }
+export interface FxEvent { type: string; eff: string; rec?: string; corrects?: number; dept?: string | null }
 export interface FxOrder { key: string; received: string; created?: string; submitted?: string; expected?: string | null; rep: 'a' | 'b'; dept?: 'wh' | 'fin' | null; events: FxEvent[]; amount?: number | null; currency?: string;
   /** payment confirmation records, each tied to one of this order's events by index (the record's time is that event's recorded time) */ confirmations?: { event: number; amount?: number | null; currency?: string | null }[];
   /** receipts ledger rows (public.payments); `reverses` is the index of the receipt row a reversal row cancels */ ledger?: { kind: 'receipt' | 'reversal'; amount: number; currency: string; at: string; reverses?: number }[] }
@@ -290,4 +290,50 @@ export function oracleEe(orders: FxOrder[], range: { from: string; to: string },
     }
   }
   return out;
+}
+
+const STAGE_ENTER: Record<string, string> = { registration: 'order_registered', s1: 'warehouse_received', s2: 'preparation_started', s3: 'ready_for_collection', s4: 'delivery_recorded', s5: 'delivery_recorded' };
+/** Oracle for the bottleneck sets (migration 20, without SLA snapshots), replayed from fixture descriptions. */
+export function oracleBn(orders: FxOrder[], range: { from: string; to: string }, mode: 'asof' | 'current', f: OracleFilters = {}, now = Date.now()): Sets {
+  const from = Date.parse(range.from), to = Date.parse(range.to); const cutoff = mode === 'current' ? Infinity : to; const clock = mode === 'current' ? now : to;
+  const out: Sets = new Map(); const add = (m: string, sg: string, key: string, v: number | null = null) => { const k = `${m}|${sg}`; if (!out.has(k)) out.set(k, new Map()); out.get(k)!.set(key, v); };
+  for (const o of orders) {
+    const created = ms(o.created ?? o.received); if (!(created < cutoff)) continue; const m = milestonesAt(o, cutoff); const exp = o.expected ? ms(o.expected) : null;
+    const wh = m.ready !== null ? 'Ready for Collection' : m.ps !== null ? 'Preparing' : m.whr !== null ? 'Pending Preparation' : null;
+    if (f.rep && o.rep !== f.rep) continue; if (f.dept && (o.dept ?? null) !== f.dept) continue; if (f.warehouse && wh !== f.warehouse) continue;
+    if (f.delivery && (f.delivery === 'delivered') !== (m.del !== null)) continue; if (f.verification && (f.verification === 'confirmed') !== (m.ver !== null)) continue; if (f.payment && (f.payment === 'confirmed') !== (m.paid !== null)) continue;
+    if (m.canc !== null) continue; const inR = (t: number | null) => t !== null && t >= from && t < to; const k = o.key; const b = f.basis === 'created_at' ? created : ms(o.received);
+    const replaced = new Set(o.events.filter((e) => e.corrects !== undefined).map((e) => e.corrects!));
+    const deptAt = (type: string) => { let d: string | null | undefined; o.events.forEach((e, i) => { if (!replaced.has(i) && e.type === type && ms(e.eff) < cutoff) d = e.dept; }); return d ?? 'unassigned'; };
+    const completed = m.del !== null && m.ver !== null && m.paid !== null ? Math.max(m.del, m.ver, m.paid) : null;
+    if (b < to && completed === null && exp !== null && exp < clock && m.del === null) {
+      const stage = m.ready !== null ? 's3' : m.ps !== null ? 's2' : m.whr !== null ? 's1' : 'registration'; const delay = (clock - exp) / 1000; const dept = deptAt(STAGE_ENTER[stage]);
+      add('bn_delayed', 'orders', k, delay); add('bn_delayed', `stage:${stage}`, k, delay); add('bn_delayed', `dept:${dept}`, k, delay); add('bn_delayed', `cell:${dept}:${stage}`, k, delay);
+    }
+    const dur = (stage: string, end: number | null, start: number | null, endsAt: number | null) => { if (inR(endsAt) && start !== null && end !== null && end >= start) add('bn_dur', `dur:${stage}:${deptAt(STAGE_ENTER[stage])}`, k, (end - start) / 1000); };
+    dur('s1', m.ps, m.whr, m.ps); dur('s2', m.ready, m.ps, m.ready); dur('s3', m.del, m.ready, m.del); dur('s4', m.ver, m.del, m.ver); dur('s5', m.paid, m.del, m.paid);
+    if (exp !== null && inR(exp) && exp < clock && (m.del === null || m.del > exp)) {
+      let dept: string | null | undefined = undefined; let best = -Infinity, bi = -1; o.events.forEach((e, i) => { if (replaced.has(i) || e.dept === undefined || e.dept === null) return; const t = ms(e.eff); if (t <= exp && ms(e.rec ?? e.eff) < cutoff && (t > best || (t === best && i > bi))) { best = t; bi = i; dept = e.dept; } });
+      const MAPS: Record<string, string> = { warehouse_received: 's1', preparation_started: 's2', preparation_completed: 's2', ready_for_collection: 's3', customer_handover: 's3', order_registered: 'registration' }; let st = 'registration'; best = -Infinity; bi = -1;
+      o.events.forEach((e, i) => { if (replaced.has(i) || !(e.type in MAPS)) return; const t = ms(e.eff); if (t <= exp && ms(e.rec ?? e.eff) < cutoff && (t > best || (t === best && i > bi))) { best = t; bi = i; st = MAPS[e.type]; } });
+      add('bn_onset', 'orders', k); add('bn_onset', `dept:${dept ?? 'unassigned'}`, k); add('bn_onset', `stage:${st}`, k);
+    }
+    if (exp !== null && inR(exp) && exp < clock) {
+      let n = 0, delivered = false, s = -Infinity; o.events.forEach((e, i) => { if (replaced.has(i) || !['delivery_recorded', 'delivery_reversed'].includes(e.type) || !(ms(e.rec ?? e.eff) < cutoff)) return;
+        if (e.type === 'delivery_recorded') { if (!delivered) { if (Math.max(s, exp) < Math.min(ms(e.eff), cutoff)) n++; delivered = true; } } else if (delivered) { delivered = false; s = ms(e.rec ?? e.eff); } });
+      if (!delivered && Math.max(s, exp) < cutoff) n++;
+      if (n >= 2) { add('bn_repeat', 'repeat', k); add('bn_repeat', n === 2 ? 'episodes_2' : 'episodes_3plus', k); }
+    }
+  }
+  return out;
+}
+export function quantile(sorted: number[], p: number): number { const pos = (sorted.length - 1) * p; const lo = Math.floor(pos), hi = Math.ceil(pos); return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo); }
+/** Warehouse-heavy fixtures with departments on every event, reassignments, and delivery reversals (repeat episodes). */
+export function bottleneckFixtures(seed: number, n: number): FxOrder[] {
+  const r = rng(seed + 9000); const DEPTS = ['sales_operations', 'warehouse', 'finance', null] as const;
+  return warehouseFixtures(seed, n).map((o) => {
+    let cur: string | null = DEPTS[Math.floor(r() * 3)]; const events: FxEvent[] = [];
+    for (const e of o.events) { if (e.type === 'warehouse_received' && r() < 0.8) cur = 'warehouse'; events.push({ ...e, dept: cur }); if (r() < 0.15) { const next = DEPTS[Math.floor(r() * 4)]; const t = ms(e.eff) + 60_000; events.push({ type: 'department_reassigned', eff: iso(t), rec: iso(t), dept: next }); cur = next; } }
+    return { ...o, events };
+  });
 }
