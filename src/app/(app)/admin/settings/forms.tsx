@@ -84,3 +84,26 @@ export function ActiveToggle({ action, id, active, label }: { action: Act; id: s
     </>
   );
 }
+
+export function SalesRepForm({ action }: { action: Act }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [s, a, pending] = useActionState(async (p: SettingsState | undefined, f: FormData) => { const r = await action(p, f); if (r.ok) formRef.current?.reset(); return r; }, undefined);
+  return (
+    <form ref={formRef} action={a} className="flex flex-wrap items-end gap-3">
+      <label className="min-w-64 flex-1 text-body font-medium">Name<input name="name" required maxLength={100} autoComplete="off" className={field} /></label>
+      <button className={btn} disabled={pending}>{pending ? 'Adding…' : 'Add sales representative'}</button>
+      <div className="basis-full"><Msg s={s} /></div>
+    </form>
+  );
+}
+
+export function SalesRepToggle({ action, id, active, name }: { action: Act; id: string; active: boolean; name: string }) {
+  const [s, a, pending] = useActionState(action, undefined);
+  return (
+    <form action={a} className="inline-flex flex-col items-start gap-1">
+      <input type="hidden" name="id" value={id} /><input type="hidden" name="active" value={String(!active)} />
+      <button disabled={pending} aria-label={`${active ? 'Deactivate' : 'Activate'} ${name}`} className="rounded-control border border-control px-2 py-1 text-note focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60">{active ? 'Deactivate' : 'Activate'}</button>
+      <Msg s={s} />
+    </form>
+  );
+}

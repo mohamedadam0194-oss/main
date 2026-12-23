@@ -55,3 +55,23 @@ export async function saveWarningsAction(_p: SettingsState | undefined, f: FormD
   for (const [k, v] of jobs) { const { error } = await adminRpc().rpc('admin_set_setting', { p_actor: me.id, p_key: k, p_value: v, p_reason: p.data.reason }); if (error) return { message: friendlyError(error) }; }
   revalidatePath('/admin/settings'); revalidatePath('/pending'); return { ok: true, message: 'Saved.' };
 }
+
+export async function addSalesRepAction(_p: SettingsState | undefined, f: FormData): Promise<SettingsState> {
+  const me = await requireSession('/admin/settings');                      // administrator only, re-verified on every call
+  const p = z.object({ name: z.string().trim().min(1, 'Enter the sales representative’s name.').max(100, 'The name is too long (100 characters at most).') }).safeParse({ name: str(f, 'name') });
+  if (!p.success) return { message: first(p.error) };
+  const { error } = await adminRpc().rpc('admin_add_sales_rep', { p_actor: me.id, p_name: p.data.name });
+  if (error) return { message: friendlyError(error) };
+  revalidatePath('/admin/settings'); revalidatePath('/orders/new');
+  return { ok: true, message: `${p.data.name} was added. They can now be chosen on orders.` };
+}
+
+export async function setSalesRepActiveAction(_p: SettingsState | undefined, f: FormData): Promise<SettingsState> {
+  const me = await requireSession('/admin/settings');
+  const p = z.object({ id: z.string().uuid(), active: z.enum(['true', 'false']) }).safeParse({ id: str(f, 'id'), active: str(f, 'active') });
+  if (!p.success) return { message: first(p.error) };
+  const { error } = await adminRpc().rpc('admin_set_sales_rep_active', { p_actor: me.id, p_rep: p.data.id, p_active: p.data.active === 'true' });
+  if (error) return { message: friendlyError(error) };
+  revalidatePath('/admin/settings'); revalidatePath('/orders/new');
+  return { ok: true, message: 'Saved.' };
+}

@@ -18,7 +18,9 @@ async function NewOrder() {
   if (me.role === 'sales') q = q.eq('profile_id', me.id);        // Sales submit only for their own representative record
   const { data: reps, error } = await q;
   if (error) return <ErrorState title="The form could not be prepared" retryHref="/orders/new" />;
-  if (!reps || reps.length === 0) return <EmptyState title="No sales representative is linked to your account">Ask an administrator to link your user to a sales representative before submitting orders.</EmptyState>;
+  if (!reps || reps.length === 0) return me.role === 'sales'
+    ? <EmptyState title="No sales representative is linked to your account">Ask an administrator to link your user to a sales representative before submitting orders.</EmptyState>
+    : <EmptyState title="No sales representatives yet">An administrator adds them by name in Settings, then they can be chosen here.</EmptyState>;
   const canRegister = me.role !== 'sales';
   return (
     <OrderForm mode="create" action={createOrderAction} reps={reps.map((r) => ({ id: r.id, name: r.name }))} canRegister={canRegister}

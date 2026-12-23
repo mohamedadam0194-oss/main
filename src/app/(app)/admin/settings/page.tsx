@@ -4,8 +4,8 @@ import { createClient } from '@/lib/supabase/server';
 import { EmptyState, ErrorState, PageHeader, TableSkeleton } from '@/components/ui/states';
 import { formatDateTime } from '@/lib/format';
 import { stageLabel } from '@/domain/sla';
-import { RuleForm, CalendarForm, WarningForm, ActiveToggle } from './forms';
-import { createRuleAction, createCalendarAction, saveWarningsAction, setRuleActiveAction } from './actions';
+import { RuleForm, CalendarForm, WarningForm, ActiveToggle, SalesRepForm, SalesRepToggle } from './forms';
+import { createRuleAction, createCalendarAction, saveWarningsAction, setRuleActiveAction, addSalesRepAction, setSalesRepActiveAction } from './actions';
 
 export const metadata = { title: 'System settings' };
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -15,15 +15,16 @@ const clock = () => Date.now();
 async function Settings() {
   await requireSession('/admin/settings');      // authoritative, administrator-only
   const db = await createClient();
-  const [rules, depts, cals, hours, hols, settings] = await Promise.all([
+  const [rules, depts, cals, hours, hols, settings, reps] = await Promise.all([
     db.from('sla_settings').select('*').order('stage').order('effective_from', { ascending: false }),
     db.from('departments').select('id, name, code').eq('active', true).order('name'),
     db.from('business_calendars').select('*').order('name').order('effective_from', { ascending: false }),
     db.from('calendar_hours').select('*').order('weekday').order('start_time'),
     db.from('calendar_holidays').select('*').order('holiday_date'),
     db.from('app_settings').select('key, value, effective_from').in('key', ['collection_approaching_hours', 'long_wait_hours']).order('effective_from', { ascending: false }),
+    db.from('sales_representatives').select('id, name, profile_id, active').order('name'),
   ]);
-  if (rules.error || depts.error || cals.error || hours.error || hols.error || settings.error) return <ErrorState title="Settings could not be loaded" retryHref="/admin/settings" />;
+  if (rules.error || depts.error || cals.error || hours.error || hols.error || settings.error || reps.error) return <ErrorState title="Settings could not be loaded" retryHref="/admin/settings" />;
   const dn = new Map((depts.data ?? []).map((d) => [d.id, d.name])); const cn = new Map((cals.data ?? []).map((c) => [c.id, c]));
   const latest = (k: string) => { const r = (settings.data ?? []).find((x) => x.key === k && new Date(x.effective_from).getTime() <= clock()); const v = r?.value; return typeof v === 'number' ? v : null; };
   const now = clock();
@@ -36,6 +37,19 @@ async function Settings() {
   const sec = 'mb-8 rounded-group border border-line bg-surface p-4';
   return (
     <>
+      <section aria-labelledby="sr" className={sec}><h2 id="sr" className="mb-1 text-section">Sales representatives</h2>
+        <p className="mb-3 text-body text-ink">Add a representative by name only. No login is needed: Sales Operations and administrators choose them on the order form, and the name shows on orders, lists, reports and exports.</p>
+        {(reps.data ?? []).length === 0 ? <EmptyState title="No sales representatives yet">Add the first one below.</EmptyState> : (
+          <div className="mb-4 overflow-x-auto"><table className="min-w-full text-start text-body">
+            <caption className="sr-only">Sales representatives</caption>
+            <thead className="text-note text-muted"><tr>{['Name', 'Login', 'Status', ''].map((h) => <th key={h} scope="col" className="px-2 py-1 text-start font-medium">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">{(reps.data ?? []).map((r) => (
+              <tr key={r.id}><td className="px-2 py-1"><bdi>{r.name}</bdi></td><td className="px-2 py-1">{r.profile_id ? 'Has a sales account' : 'No login'}</td><td className="px-2 py-1 font-medium">{r.active ? 'Active' : 'Inactive'}</td>
+                <td className="px-2 py-1"><SalesRepToggle action={setSalesRepActiveAction} id={r.id} active={r.active} name={r.name} /></td></tr>))}</tbody>
+          </table></div>)}
+        <h3 className="mb-2 font-medium">Add a sales representative</h3>
+        <SalesRepForm action={addSalesRepAction} /></section>
+
       <section aria-labelledby="wn" className={sec}><h2 id="wn" className="mb-1 text-section">Warning windows</h2>
         <p className="mb-3 text-body text-ink">Used on Pending Orders. Nothing is assumed: until a window is set, that warning is off.</p>
         <WarningForm action={saveWarningsAction} approaching={latest('collection_approaching_hours')} longWait={latest('long_wait_hours')} /></section>
