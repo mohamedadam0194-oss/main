@@ -1,5 +1,8 @@
 # PROGRESS / HANDOFF
 
+## Test users and live signed-in smoke (2026-12-23)
+SUPABASE_SERVICE_ROLE_KEY set in Vercel production (sensitive; listed by name only, value never read). Production redeployed (dpl_EiVzxRnkcD2gMPGGRumVxLTFxK67, READY). Five throwaway test accounts created in the Supabase project, one per role (administrator, sales_operations, sales, warehouse, finance) on reserved @example.test addresses, plus one test sales representative linked to the sales user; passwords are random and were handed to the owner once, not stored in the repository. Password sign-in verified for all five via the auth endpoint. tests/e2e/prod-smoke.cjs against the live URL signed in as the test administrator: 26 passed, 0 failed (signed-out checks, sign-in, /dashboard /orders /analytics /reports load, no console errors, sign-out). Verified evidence only for the administrator's page loads; per-role workflows (F10..F20, F19 payment/finance flow) are still not executed end to end. Remove or disable the test accounts before real use. An older, unidentified auth account (never signed in, no profile) exists and was left untouched.
+
 ## Production redeploy (2026-12-22)
 Deployment dpl_6FUm1jy5zYvD7EhdVkWVp2peg3aH built commit 6766f07 from branch claude/tender-keller-i18wq5 and is READY; the production alias sales-dashboard-gamma-orcin.vercel.app now points to it (it served the Part 10 build before). Signed-out check by curl: /login 200, /dashboard 307 to /login, /api/health 401; CSP, HSTS, X-Frame-Options DENY and nosniff headers present (the two missing-header failures of the earlier live smoke are resolved). Not verified: signed-in behaviour (no users yet; SUPABASE_SERVICE_ROLE_KEY not confirmed set in Vercel).
 
