@@ -20,7 +20,7 @@ function Item({ s }: { s: Step }) {
 /** Date and time on two lines when there is little room, one line on a phone. */
 function When({ at }: { at: string }) {
   const t = formatDateTime(at); const i = t.lastIndexOf(', ');
-  return i < 0 ? <>{t}</> : <><span className="min-[720px]:block">{t.slice(0, i)}</span><span className="min-[720px]:hidden">, </span><span className="min-[720px]:block">{t.slice(i + 2)}</span></>;
+  return <bdi>{i < 0 ? t : <><span className="min-[720px]:block">{t.slice(0, i)}</span><span className="min-[720px]:hidden">, </span><span className="min-[720px]:block">{t.slice(i + 2)}</span></>}</bdi>;
 }
 
 function ForkItem({ s }: { s: Step }) {

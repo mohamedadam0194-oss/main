@@ -11,7 +11,7 @@ import { formatDateTime } from '@/lib/format';
 /** Invented data for the /dev/ui order screens. Never real. */
 const M = { registered_at: '2026-03-10T08:35:00Z', warehouse_received_at: '2026-03-10T11:00:00Z', preparation_started_at: '2026-03-11T08:00:00Z', preparation_completed_at: '2026-03-11T13:00:00Z', ready_at: '2026-03-11T13:10:00Z', handover_at: '2026-03-12T10:00:00Z', delivered_at: '2026-03-12T10:20:00Z', verified_at: '2026-03-12T15:00:00Z', payment_confirmed_at: null };
 const noop = async () => ({ ok: false, message: 'Sample screen — nothing is saved.' });
-const dl = (k: string, v: React.ReactNode) => <div><dt className="text-note text-muted">{k}</dt><dd className="mt-0.5 text-body">{v}</dd></div>;
+const dl = (k: string, v: React.ReactNode) => <div><dt className="text-note text-muted">{k}</dt><dd className="mt-0.5 text-body"><bdi>{v}</bdi></dd></div>;
 
 export function SampleOrderPage({ stage = 'late' as 'late' | 'early' }) {
   const m = stage === 'early' ? { registered_at: M.registered_at, warehouse_received_at: M.warehouse_received_at } : M;

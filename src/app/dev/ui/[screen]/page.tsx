@@ -7,7 +7,7 @@ import { KitScreen } from '@/components/dev/kit-screen';
 import { SampleOverview, SampleAnalytics } from '@/components/dev/sample-overview';
 import { SheetFrame } from '@/components/orders/sheet-frame';
 import { OrderSheetBody } from '@/components/orders/order-sheet';
-import { SampleOrders, SamplePending, SampleDelivered } from '@/components/dev/sample-lists';
+import { SampleOrders, SamplePending, SampleDelivered, SampleEmpty } from '@/components/dev/sample-lists';
 import { SampleOrderPage, SampleOrderForm, SampleImport } from '@/components/dev/sample-order';
 import { ShellScreen } from '@/components/dev/shell-screen';
 
@@ -25,6 +25,7 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   'order-new': () => <ShellScreen><SampleOrderForm /></ShellScreen>,
   import: () => <ShellScreen><SampleImport /></ShellScreen>,
   analytics: () => <ShellScreen><SampleAnalytics /></ShellScreen>,
+  empty: () => <ShellScreen><SampleEmpty /></ShellScreen>,
   shell: () => <ShellScreen><div className="space-y-2"><h1 className="text-title">Overview</h1><p className="text-body text-muted">Sample content area.</p></div></ShellScreen>,
 };
 export function generateStaticParams() { return Object.keys(SCREENS).map((screen) => ({ screen })); }

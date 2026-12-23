@@ -4,7 +4,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { PendingBoard } from '@/components/orders/pending-board';
 import { EmptyState, PageHeader } from '@/components/ui/states';
-import { parseListQuery, hrefWith, type RawParams } from '@/lib/list-query';
+import { parseListQuery, type RawParams } from '@/lib/list-query';
 import { PENDING_COLUMNS } from '@/server/pending-list';
 import { QUEUES } from '@/domain/queues';
 import { formatDateTime, formatDuration } from '@/lib/format';
@@ -38,7 +38,11 @@ export function SamplePending({ view = 'table' as 'table' | 'board' }) {
     {view === 'board' ? <PendingBoard rows={ROWS} params={params} detailHref={detail} /> : <DataTable base="/dev/ui/pending" params={params} columns={PENDING_COLUMNS.filter((c) => !c.virtual)} query={query} rows={ROWS} total={18} cells={cells} detailHref={detail} />}</>);
 }
 export function SampleDelivered() {
+  const params: RawParams = {}; const columns = ORDER_COLUMNS.filter((c) => ['order_number', 'customer_name', 'sales_representative_name', 'order_status', 'expected_collection_at'].includes(c.key));
+  const query = parseListQuery(params, columns, { defaultSort: 'order_number' });
   return (<><PageHeader title="Delivered Orders" />
-    <LinkTabs label="Delivered orders" active="to-verify" tabs={[{ key: 'to-verify', label: 'To verify', count: 4, href: hrefWith('/dev/ui/delivered', {}, {}) }, { key: 'verified', label: 'Verified', count: 93, href: '#v' }]} />
-    <EmptyState title="No delivered orders are waiting for verification." /></>);
+    <LinkTabs label="Delivered orders" active="to-verify" tabs={[{ key: 'to-verify', label: 'To verify', count: 4, href: '/dev/ui/delivered' }, { key: 'verified', label: 'Verified', count: 93, href: '#v' }]} />
+    <Toolbar base="/dev/ui/delivered" params={params} query={query} columns={columns} />
+    <DataTable base="/dev/ui/delivered" params={params} columns={columns} query={query} rows={ROWS.slice(0, 4)} total={4} cells={cells} detailHref={detail} /></>);
 }
+export function SampleEmpty() { return (<><PageHeader title="Delivered Orders" /><EmptyState title="No delivered orders are waiting for verification." /></>); }

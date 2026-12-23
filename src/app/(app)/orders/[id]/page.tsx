@@ -52,7 +52,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const noteVis = me.role === 'administrator' || me.role === 'sales_operations' ? ['internal', 'sales', 'warehouse', 'finance'] : [me.role];
   const canSeeAssignments = me.role === 'administrator' || me.role === 'sales_operations';
   const responsible = (asg.data ?? []).filter((a) => a.kind === 'user').map((a) => who(a.user_id));
-  const dl = (k: string, v: React.ReactNode) => <div><dt className="text-note text-muted">{k}</dt><dd className="mt-0.5 text-body">{v ?? '—'}</dd></div>;
+  const dl = (k: string, v: React.ReactNode) => <div><dt className="text-note text-muted">{k}</dt><dd className="mt-0.5 text-body"><bdi>{v ?? '—'}</bdi></dd></div>;
   return (
     <>
       <p className="mb-2 text-body"><Link href={back} prefetch={false} className="inline-flex min-h-11 items-center gap-1 text-brand underline"><span aria-hidden>←</span> Back to list</Link></p>
