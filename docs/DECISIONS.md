@@ -160,3 +160,10 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **D-UI-16 Saved layout** is browser storage on the device (`so-cols:<page>`), not a server preference, so it follows the person's browser, not their account.
 - **D-UI-17 Order path** is computed from the nine recorded stage times (`src/lib/order-progress.ts`), not from status text, so it cannot disagree with the Stage times section. Verified and Payment are shown as two parallel checks because the rules allow either order.
 - **D-UI-18 Analytics tabs by URL** (`?tab=`), one tab's data per request. Overview rows keep `article` elements so the existing unit tests and screen readers see the same twelve named items.
+
+## EELAF brand (2026-12-23)
+- D-BR-01 Source: the EELAF Brand Guidelines (V3). Circuit Red #CC3333 is the single accent (`--brand`); Graphite #1E2832 is ink, the dark-mode surface and the wordmark colour on light. Grays follow the guideline neutrals. Bright Yolk #EFDC60 appears only as a chart colour in dark mode.
+- D-BR-02 Logo: drawn from the vector artwork on guideline page 9 (primary lockup), not redrawn. `EelafLogo` (lockup) and `EelafMark` (emblem; sidebar when narrow, favicon). The wordmark turns white on dark surfaces, which the guidelines allow (counter-colour version). Grayscale versions are not used.
+- D-BR-03 Type: Acumin Variable Concept is a licensed font and is not in the repo, so it is listed first and used only where installed; Arial is the documented fallback and renders Latin text; Cairo (Arabic) is loaded for Arabic text. Send the Acumin files to switch to the primary face.
+- D-BR-04 Red is now both the brand colour and the "late" status colour. Status colours are unchanged and always carry words ("Late"), so meaning never depends on colour alone; if this reads as confusing in use, the status red can be shifted to a deeper crimson without touching the brand token.
+- D-BR-05 Dark-mode brand is a lighter coral (#EF7878) so red text and buttons keep contrast on Graphite. Axe: 0 violations on all sample screens in light and dark at 390 and 1280.

@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Cairo } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
 
-// Customer names arrive in both scripts, so the Latin and Arabic faces are loaded together (served from this origin by next/font).
-const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
-const plexAr = IBM_Plex_Sans_Arabic({ variable: "--font-plex-ar", subsets: ["arabic"], weight: ["400", "500", "600"], display: "swap" });
+// Brand guidelines (p.25-26): Acumin Variable Concept for English (a licensed Adobe font, used when installed), Arial as the documented fallback, and Cairo for Arabic.
+// Cairo is served from this origin by next/font; the Latin stack above renders Latin text first, so Cairo only supplies Arabic glyphs.
+const cairo = Cairo({ variable: "--font-cairo", subsets: ["arabic"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Sales Operations", template: "%s · Sales Operations" },
+  title: { default: "EELAF Sales Operations", template: "%s · EELAF Sales Operations" },
   description: "Sales operations management system",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${plex.variable} ${plexAr.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${cairo.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {/* Applies the saved light / dark / system choice before first paint, so there is no flash. */}
         <Script id="theme-init" strategy="beforeInteractive">{THEME_SCRIPT}</Script>
