@@ -7,12 +7,17 @@ import { dashboardHref, drillHref } from '@/lib/dashboard/links';
 import type { KpiQuery } from '@/lib/kpi/filters';
 import type { RawParams } from '@/lib/list-query';
 import { ColumnChart, LineChart, HBarChart, SplitBar } from './charts';
+import { FlowBand } from './flow-band';
+import { WorkList } from './work-list';
+import { Tabs } from '@/components/ui/tabs';
+import type { WorkList as WorkListData } from '@/server/work-list';
 
 export interface DashboardViewData {
   query: KpiQuery; raw: RawParams; grain: Grain; cards: CardView[]; ops: OpsView[]; deptDelays: DeptDelay[]; series: SeriesPayload | null; reps: RepRow[] | null; money: MoneyPayload | null;
-  repOptions: { id: string; name: string }[]; deptOptions: { id: string; name: string }[]; slaConfigured: boolean | null; failed: { cards: boolean; series: boolean; reps: boolean; money: boolean };
+  repOptions: { id: string; name: string }[]; deptOptions: { id: string; name: string }[]; slaConfigured: boolean | null; workList?: WorkListData; failed: { cards: boolean; series: boolean; reps: boolean; money: boolean };
 }
 
+const HEADLINE = ['received', 'delivered', 'pending', 'delayed'] as const;
 const TONE: Record<string, string> = { favorable: 'text-done-text', unfavorable: 'text-late-text', neutral: 'text-ink', unchanged: 'text-ink', na: 'text-muted' };
 function changeText(c: NonNullable<CardView['change']>): string {
   if (c.verdict === 'na') return 'Not comparable'; const arrow = c.abs === 0 ? '■' : (c.abs ?? 0) > 0 ? '▲' : '▼'; const sign = (c.abs ?? 0) > 0 ? '+' : '';
@@ -60,8 +65,19 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
       {d.query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-wait-fill bg-wait-bg p-3 text-sm text-wait-text"><ul className="list-disc pl-5">{d.query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       {d.failed.cards && <div role="alert" className="mb-3 rounded border border-late-fill bg-late-bg p-3 text-sm text-late-text">The figures could not be calculated. Nothing is shown as zero. <Link href={dashboardHref(raw)} prefetch={false} className="underline">Retry</Link></div>}
 
-      <section aria-label="Key figures" className="mb-4"><h2 className="sr-only">Key figures</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="cards">{d.cards.map((c) => <Card key={c.id} c={c} raw={raw} />)}</div></section>
+      <div className="mb-4 space-y-4">
+        <FlowBand ops={d.ops} cards={d.cards} raw={raw} />
+        <section aria-label="Headline figures" data-testid="headline"><h2 className="sr-only">Headline figures</h2>
+          <dl className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">{HEADLINE.map((id) => { const c = card(id); return (
+            <div key={id} className="rounded-group border border-line bg-surface p-4"><dt className="text-note text-muted">{c.label}</dt>
+              <dd className="mt-1 text-figure tabular-nums">{c.state === 'value' ? <Link href={drillHref(raw, c.metric, c.segment)} prefetch={false} className="hover:underline">{c.display}</Link> : c.display}</dd>
+              {c.change && <dd className={`text-note ${TONE[c.change.verdict]}`}>{changeText(c.change)}</dd>}</div>); })}</dl></section>
+        {d.workList && <WorkList list={d.workList} raw={raw} />}
+      </div>
+
+      <details className="mb-4 rounded-group border border-line bg-surface" id="all-figures"><summary className="cursor-pointer px-4 py-3 text-section">All 12 figures</summary>
+        <section aria-label="Key figures" className="p-3 pt-0"><h2 className="sr-only">Key figures</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="cards">{d.cards.map((c) => <Card key={c.id} c={c} raw={raw} />)}</div></section></details>
 
       <Section id="operations" title="Operational overview" hint="position at the end of the period" open>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-2" data-testid="ops">
@@ -73,14 +89,14 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
         <div className="rounded-lg border border-line bg-surface p-3 text-xs text-ink"><p className="mb-1 font-semibold text-ink">How these lists overlap</p><ul className="list-disc space-y-1 pl-4">{OVERLAP_NOTES.map((t) => <li key={t}>{t}</li>)}</ul></div>
       </Section>
 
-      <Section id="delivery" title="Delivery" hint={`${GRAIN_LABELS[grain].toLowerCase()} view`} open>
+      <Tabs label="Detail by area" defaultValue="delivery" tabs={[
+        { value: 'delivery', label: 'Delivery', panel: <>
         <ColumnChart title={`${GRAIN_LABELS[grain]} deliveries`} caption="Orders delivered in each period (by delivery date)" points={delivered.map((p) => ({ ...ptsCol(p, 'orders'), href: drillHref(raw, 'delivered', 'orders', { bucket: p.bucket, grain }) }))} />
         <SplitBar title="Delivered vs pending" caption="Orders received in the period: delivered by the end of it, or not yet" a={{ label: 'Delivered', value: cohortDelivered, href: drillHref(raw, 'delivery_completion', 'numerator') }} b={{ label: 'Not yet delivered', value: Math.max(0, cohort - cohortDelivered), href: drillHref(raw, 'delivery_completion', 'not_delivered') }} />
         <LineChart title="Delivery completion rate" caption="Share of orders received in each period that are delivered" points={drate.map((p) => ({ label: lab(p.bucket), value: p.rate, detail: `${p.values.numerator} of ${p.values.denominator}` }))} />
         <LineChart title="On-time delivery rate" caption="Deliveries on or before the expected collection date (deliveries without a date are left out)" color="var(--chart-1)" points={ontime.map((p) => ({ label: lab(p.bucket), value: p.rate, detail: `${p.values.numerator} of ${p.values.denominator}` }))} />
-      </Section>
-
-      <Section id="sales" title="Sales representatives" hint="orders received">
+        </> },
+        { value: 'sales', label: 'Sales', panel: <>
         <HBarChart title="Orders received by representative" bars={reps.map((r) => ({ label: r.name, value: r.received, href: r.rep_id ? drillHref(raw, 'received', 'orders', { rep: r.rep_id }) : undefined }))} />
         <ColumnChart title={`${GRAIN_LABELS[grain]} order intake`} caption="Orders received in each period" points={received.map((p) => ({ ...ptsCol(p, 'orders'), href: drillHref(raw, 'received', 'orders', { bucket: p.bucket, grain }) }))} />
         <HBarChart title="Distribution of orders" caption="Each representative’s share of orders received" unit="share" bars={share(reps, 'received').map((s) => ({ label: s.name, value: Math.round(s.pct * 10) / 10, sub: `${s.n} orders` }))} />
@@ -90,15 +106,17 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
             <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-left text-sm"><thead><tr className="border-b border-line text-xs"><th scope="col" className="py-1 pr-3">Representative</th><th scope="col" className="py-1 pr-3 text-right">Received</th><th scope="col" className="py-1 pr-3 text-right">Delivered</th><th scope="col" className="py-1 pr-3 text-right">Completed</th><th scope="col" className="py-1 text-right">Delivery rate</th></tr></thead>
               <tbody>{reps.map((r) => { const rt = repRate(r); return <tr key={r.rep_id ?? 'none'} className="border-b border-line"><th scope="row" className="py-1 pr-3 font-normal">{r.name}</th><td className="py-1 pr-3 text-right tabular-nums">{r.received}</td><td className="py-1 pr-3 text-right tabular-nums">{r.delivered}</td><td className="py-1 pr-3 text-right tabular-nums">{r.completed}</td><td className="py-1 text-right tabular-nums">{rt === null ? 'N/A' : `${rt.toFixed(1)}%`}</td></tr>; })}</tbody></table></div>)}
           <p className="mt-2 text-xs text-muted">Received and delivery rate count orders received in the period; Delivered and Completed count events in the period.</p></div>
-      </Section>
-
-      <Section id="finance" title="Finance" hint="payments">
+        </> },
+        { value: 'finance', label: 'Finance', panel: <>
         <HBarChart title="Confirmed vs pending payments" caption="Orders delivered in the period" color="var(--chart-2)" bars={[{ label: 'Confirmed', value: payOk, href: drillHref(raw, 'payment_confirmation', 'numerator') }, { label: 'Pending', value: payNo, href: drillHref(raw, 'payment_confirmation', 'pending_payment') }]} />
         <div className="rounded-lg border border-line bg-surface p-3"><p className="text-sm font-semibold text-ink">Payment confirmation rate</p><p className="mt-1 text-2xl font-semibold tabular-nums">{card('payment_rate').display}</p><p className="text-xs text-muted">{card('payment_rate').sub ?? card('payment_rate').notes[0] ?? ''}</p></div>
         <ColumnChart title={`${GRAIN_LABELS[grain]} payment confirmations`} caption="Payments confirmed in each period (by confirmation date)" color="var(--chart-2)" points={payEv.map((p) => ({ ...ptsCol(p, 'confirmed'), href: drillHref(raw, 'payment_events', 'confirmed', { bucket: p.bucket, grain }) }))} />
         <LineChart title="Payment confirmation rate trend" caption="Share of orders delivered in each period whose payment is confirmed" color="var(--chart-2)" points={prate.map((p) => ({ label: lab(p.bucket), value: p.rate, detail: `${p.values.numerator} of ${p.values.denominator}` }))} />
         <Money m={d.money} failed={d.failed.money} />
-      </Section>
+        </> },
+      ]} />
+
+
       <p className="mb-6 text-xs text-muted">Numbers on cards and charts open the exact orders behind them. Everything here is limited to the orders your role may see.</p>
     </>
   );

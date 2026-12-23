@@ -117,3 +117,12 @@ dialog::backdrop { background: color-mix(in oklab, var(--ink) 40%, transparent);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Order sheet slides in from the end edge; chart marks react to hover and focus. */
+@keyframes so-slide-end { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+dialog.so-sheet[open] { animation: so-slide-end 220ms var(--ease-ui); }
+dialog.so-cmd[open] { animation: so-pop 200ms var(--ease-ui); }
+.so-chart rect:hover, .so-chart a:focus-visible rect { filter: brightness(1.2); }
+.so-chart circle { transition: r 120ms var(--ease-ui); }
+.so-chart circle:hover { r: 5; }
+@media (prefers-reduced-motion: reduce) { dialog.so-sheet[open], dialog.so-cmd[open] { animation: none; } .so-chart circle { transition: none; } }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChartTip } from './chart-tip';
 
 /** Server-rendered SVG charts: no client JavaScript, readable without a pointer, each with a text alternative and a data table. Colours pass 3:1 on white; meaning is never colour-only. */
 const PAL = { bar: 'var(--chart-4)', bar2: 'var(--void-fill)', line: 'var(--chart-2)', warn: 'var(--chart-3)', grid: 'var(--line)', text: 'var(--muted)' };
@@ -8,7 +9,7 @@ export function ChartFrame({ title, caption, children, table, empty }: { title: 
   return (
     <figure className="min-w-0 rounded-lg border border-line bg-surface p-3">
       <figcaption className="mb-2"><span className="block text-sm font-semibold text-ink">{title}</span>{caption && <span className="block text-xs text-muted">{caption}</span>}</figcaption>
-      {empty ? <p role="status" className="py-8 text-center text-sm text-muted">No data in this period.</p> : children}
+      {empty ? <p role="status" className="py-8 text-center text-body text-muted">No data in this period.</p> : <ChartTip>{children}</ChartTip>}
       {table && !empty && (
         <details className="mt-2 text-xs"><summary className="cursor-pointer text-brand underline">Show data table</summary>
           <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[16rem] text-left"><thead><tr>{table.head.map((h) => <th key={h} scope="col" className="border-b border-line py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
@@ -24,7 +25,7 @@ export function ColumnChart({ title, caption, points, unit = 'orders', color = P
   const every = Math.max(1, Math.ceil(points.length / 10)); const total = points.reduce((s, p) => s + p.value, 0);
   return (
     <ChartFrame title={title} caption={caption} empty={points.length === 0} table={{ head: ['Period', unit], rows: points.map((p) => [p.label, p.value]) }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${total} ${unit} across ${points.length} periods`} className="h-auto w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title}: ${total} ${unit} across ${points.length} periods`} className="h-auto w-full">
         {[0, 1, 2, 3, 4].map((i) => { const y = T + (H - B - T) * (1 - i / 4); return <g key={i}><line x1={L} x2={W} y1={y} y2={y} stroke={PAL.grid} /><text x={L - 4} y={y + 3} textAnchor="end" fontSize="10" fill={PAL.text}>{step * i}</text></g>; })}
         {points.map((p, i) => { const h = (p.value / top) * (H - B - T); const x = L + i * bw; const bar = <rect x={x + bw * 0.12} y={H - B - h} width={Math.max(1, bw * 0.76)} height={Math.max(0, h)} fill={color}><title>{`${p.label}: ${p.value} ${unit}`}</title></rect>;
           return <g key={i}>{p.href && p.value > 0 ? <a href={p.href} aria-label={`${p.label}: ${p.value} ${unit} — show orders`}>{bar}</a> : bar}{i % every === 0 && <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill={PAL.text}>{p.label}</text>}</g>; })}

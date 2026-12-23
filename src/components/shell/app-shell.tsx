@@ -5,11 +5,15 @@ import { MobileNav } from './mobile-nav';
 import { CountedSidebarNav, CountedMobileNav } from './counted-nav';
 import { UserMenu } from './user-menu';
 import { BrandMark } from './brand-mark';
+import { CommandMenu } from './command-menu';
+import { PRIMARY_PAGES, ADMIN_PAGES } from '@/lib/nav';
 import { SyncProvider } from '@/components/realtime/sync-provider';
 import type { SessionProfile } from '@/server/session';
 
+const commandPages = (isAdmin: boolean) => [...PRIMARY_PAGES, ...(isAdmin ? ADMIN_PAGES : [])].map((p) => ({ id: p.href, label: p.label, href: p.href }));
+
 /** Presentational frame: the real shell and the development-only sample screens fill the same slots, so what is reviewed is what ships. */
-export function AppShellFrame({ sidebarNav, mobileNav, status, user, children }: { sidebarNav: React.ReactNode; mobileNav: React.ReactNode; status: React.ReactNode; user: React.ReactNode; children: React.ReactNode }) {
+export function AppShellFrame({ sidebarNav, mobileNav, status, user, search, children }: { search?: React.ReactNode; sidebarNav: React.ReactNode; mobileNav: React.ReactNode; status: React.ReactNode; user: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
@@ -22,7 +26,7 @@ export function AppShellFrame({ sidebarNav, mobileNav, status, user, children }:
       <div className="min-[720px]:ps-14 min-[1100px]:ps-56">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-surface/95 px-4 min-[720px]:px-6">
           <Link href="/dashboard" className="flex items-center gap-2 min-[720px]:hidden" aria-label="Sales Operations, overview"><BrandMark /><span className="text-section">Sales Operations</span></Link>
-          <span className="ms-auto flex items-center gap-3">{status}{user}</span>
+          <span className="ms-auto flex items-center gap-3">{search}{status}{user}</span>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] px-4 pb-24 pt-6 outline-none min-[720px]:px-6 min-[720px]:pb-10 min-[720px]:pt-8">{children}</main>
       </div>
@@ -37,7 +41,7 @@ export function AppShell({ me, children }: { me: SessionProfile; children: React
     <AppShellFrame
       sidebarNav={<Suspense fallback={<NavLinks isAdmin={isAdmin} />}><CountedSidebarNav isAdmin={isAdmin} /></Suspense>}
       mobileNav={<Suspense fallback={<MobileNav isAdmin={isAdmin} />}><CountedMobileNav isAdmin={isAdmin} /></Suspense>}
-      status={<SyncProvider />} user={<UserMenu name={me.fullName} role={me.role} />}>
+      search={<CommandMenu pages={commandPages(isAdmin)} />} status={<SyncProvider />} user={<UserMenu name={me.fullName} role={me.role} />}>
       {children}
     </AppShellFrame>
   );

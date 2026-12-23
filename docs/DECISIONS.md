@@ -152,3 +152,6 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **D-UI-08 Navigation counts:** Pending shows `pending_queue_counts_api.total_unique`, Delivered shows `delivered_queue_counts_api.pending_confirmation` for the signed-in role, read with the user's own client; a failed read shows no count rather than a wrong one.
 - **D-UI-09 Sign out** moved into the account menu (accessible name "<name> <role>, account menu"); `tests/e2e/prod-smoke.cjs` opens the menu first.
 - **D-UI-10 `/dev/ui/[screen]`** renders real components with fixed sample data, never touches Supabase, and is closed in production by the proxy (404) and by the page (`notFound`). `tests/unit/theme-and-dev-ui.test.ts` covers both; a production build answers 404.
+- **D-UI-11 Overview keeps all 12 figures** (a business requirement with a test) under a disclosure; the page leads with four headline figures: Received, Delivered, Pending, Delayed. Change if you want different ones.
+- **D-UI-12 Order sheet is read-only.** Actions stay on the order page so confirmations, reasons and version checks are unchanged.
+- **D-UI-13 Tabs on the Overview render all three panels** (data is already loaded; instant switch). The Analytics tabs will render only the open tab, as the brief says.
