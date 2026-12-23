@@ -10,6 +10,7 @@ afterAll(async () => { if (r) await r.end(); await dropDb(c, DB); try { const x 
 /** Every table in the public schema must be classified: purge-proof, or on an explicit allow-list with the reason it may lose rows. */
 const PURGEABLE: Record<string, string> = {
   sync_events: 'data-free change notifications for Realtime; no business content',
+  notifications: 'per-user inbox of hand-off alerts; the order history itself lives in order_stage_events',
   business_calendars: 'configuration, referenced by SLA versions (delete blocked while used)', calendar_hours: 'configuration (delete blocked while used)', calendar_holidays: 'configuration',
   profiles: 'protected by foreign keys from every history row', sales_representatives: 'protected by foreign keys', departments: 'protected by foreign keys',
 };

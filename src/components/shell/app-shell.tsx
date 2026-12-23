@@ -6,6 +6,7 @@ import { CountedSidebarNav, CountedMobileNav } from './counted-nav';
 import { UserMenu } from './user-menu';
 import { EelafLogo, EelafMark } from '@/components/brand/eelaf-logo';
 import { CommandMenu } from './command-menu';
+import { NotificationSlot } from './notification-slot';
 import { PRIMARY_PAGES, ADMIN_PAGES } from '@/lib/nav';
 import { SyncProvider } from '@/components/realtime/sync-provider';
 import type { SessionProfile } from '@/server/session';
@@ -41,7 +42,7 @@ export function AppShell({ me, children }: { me: SessionProfile; children: React
     <AppShellFrame
       sidebarNav={<Suspense fallback={<NavLinks isAdmin={isAdmin} />}><CountedSidebarNav isAdmin={isAdmin} /></Suspense>}
       mobileNav={<Suspense fallback={<MobileNav isAdmin={isAdmin} />}><CountedMobileNav isAdmin={isAdmin} /></Suspense>}
-      search={<CommandMenu pages={commandPages(isAdmin)} />} status={<SyncProvider />} user={<UserMenu name={me.fullName} role={me.role} />}>
+      search={<CommandMenu pages={commandPages(isAdmin)} />} status={<><SyncProvider /><Suspense fallback={null}><NotificationSlot /></Suspense></>} user={<UserMenu name={me.fullName} role={me.role} />}>
       {children}
     </AppShellFrame>
   );

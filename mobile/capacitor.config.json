@@ -1,0 +1,8 @@
+{
+  "appId": "com.eelaf.salesops",
+  "appName": "EELAF Sales Ops",
+  "webDir": "www",
+  "server": { "url": "https://sales-dashboard-gamma-orcin.vercel.app", "cleartext": false, "androidScheme": "https" },
+  "android": { "allowMixedContent": false },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_notify", "iconColor": "#CC3333" } }
+}

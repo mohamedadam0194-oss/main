@@ -143,7 +143,7 @@ describe('direct table access and writes are impossible for API roles', () => {
     const g = (await c.query(`select grantee, table_name, privilege_type from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')`)).rows;
     expect(g.filter((x) => x.grantee === 'anon')).toEqual([]);
     expect(g.filter((x) => x.privilege_type !== 'SELECT')).toEqual([]);
-    expect(g.filter((x) => x.grantee === 'authenticated').map((x) => x.table_name).sort()).toEqual([...API_VIEWS, 'departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings','sync_events'].sort());
+    expect(g.filter((x) => x.grantee === 'authenticated').map((x) => x.table_name).sort()).toEqual([...API_VIEWS, 'departments','sales_representatives','sla_settings','business_calendars','calendar_hours','calendar_holidays','app_settings','sync_events','notifications'].sort());
     const fn = (await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app_private') and p.prorettype <> 'trigger'::regtype
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))`)).rows;
     // only the view helpers in the non-exposed app_private schema may be executable (Postgres checks view functions as the caller): the five access helpers plus the Part 09 SLA clock helpers
