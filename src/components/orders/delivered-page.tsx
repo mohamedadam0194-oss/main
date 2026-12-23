@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getSessionProfile } from '@/server/session';
 import { parseListQuery, hrefWith, type RawParams } from '@/lib/list-query';
 import { listDelivered, getDeliveredCounts, PENDING_SECTION_COLUMNS, CONFIRMED_SECTION_COLUMNS, type Section, type DeliveredList } from '@/server/delivered-list';
+import { LinkTabs } from '@/components/ui/link-tabs';
+import { OrderSheet } from './order-sheet';
 import { DataTable, type Cell } from '@/components/table/data-table';
 import { Toolbar } from '@/components/table/toolbar';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -90,17 +92,23 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const confirmedCols = CONFIRMED_SECTION_COLUMNS.filter((c) => c.key !== 'reverse' || showReverse);
   const pq = sectionQuery(params, 'pending', PENDING_SECTION_COLUMNS), cq = sectionQuery(params, 'confirmed', confirmedCols);
   const db = await createClient();
-  const [pl, cl, counts, reps] = await Promise.all([listDelivered(db, pq, 'pending', PENDING_SECTION_COLUMNS), listDelivered(db, cq, 'confirmed', confirmedCols), getDeliveredCounts(db), db.from('sales_representatives').select('id, name').order('name')]);
+  const tab: Section = (Array.isArray(params.tab) ? params.tab[0] : params.tab) === 'verified' ? 'confirmed' : 'pending'; const peek = Array.isArray(params.peek) ? params.peek[0] : params.peek;
+  const empty: DeliveredList = { rows: [], total: 0, error: false, names: new Map() };   // only the open tab is read from the database
+  const [pl, cl, counts, reps] = await Promise.all([tab === 'pending' ? listDelivered(db, pq, 'pending', PENDING_SECTION_COLUMNS) : empty, tab === 'confirmed' ? listDelivered(db, cq, 'confirmed', confirmedCols) : empty, getDeliveredCounts(db), db.from('sales_representatives').select('id, name').order('name')]);
   const retry = hrefWith('/delivered', params, {});
   const filtered = Boolean(pq.q || pq.rep || pq.payment || pq.dateRange);
   return (
     <>
       {counts && <p className="mb-3 text-sm" aria-live="polite">{counts.total} delivered order{counts.total === 1 ? '' : 's'}: <strong>{counts.pending_confirmation}</strong> awaiting verification, <strong>{counts.confirmed}</strong> verified. Payment: <strong>{counts.payment_pending}</strong> pending, <strong>{counts.payment_confirmed}</strong> confirmed. <span className="text-ink">(Verification and payment are independent.)</span></p>}
+      <LinkTabs label="Delivered orders" active={tab === 'pending' ? 'to-verify' : 'verified'} tabs={[
+        { key: 'to-verify', label: 'To verify', count: counts?.pending_confirmation ?? null, href: hrefWith('/delivered', params, { tab: null, peek: null }), hint: 'Delivered, awaiting Sales Operations verification' },
+        { key: 'verified', label: 'Verified', count: counts?.confirmed ?? null, href: hrefWith('/delivered', params, { tab: 'verified', peek: null }), hint: 'Verified deliveries' }]} />
       <div className="mb-3"><ExportLinks endpoint="/api/export/delivered" params={params} /></div>
-      <Toolbar base="/delivered" query={pq} columns={[]} dateLabel="Delivery date" reps={reps.data ?? []}
+      <Toolbar base="/delivered" query={pq} columns={[]} params={params} keep={{ tab: tab === 'confirmed' ? 'verified' : undefined }} dateLabel="Delivery date" reps={reps.data ?? []}
         extraSelects={[{ name: 'payment', label: 'Payment', value: pq.payment, options: [{ value: 'Pending', label: 'Pending' }, { value: 'Confirmed', label: 'Confirmed' }] }]} />
-      <SectionView section="pending" list={pl} params={params} query={pq} columns={PENDING_SECTION_COLUMNS} role={me.role as Role} retry={retry} filtered={filtered} />
-      <SectionView section="confirmed" list={cl} params={params} query={cq} columns={confirmedCols} role={me.role as Role} retry={retry} filtered={filtered} />
+      {tab === 'pending' ? <SectionView section="pending" list={pl} params={params} query={pq} columns={PENDING_SECTION_COLUMNS} role={me.role as Role} retry={retry} filtered={filtered} />
+        : <SectionView section="confirmed" list={cl} params={params} query={cq} columns={confirmedCols} role={me.role as Role} retry={retry} filtered={filtered} />}
+      {peek && <Suspense fallback={null}><OrderSheet id={peek} /></Suspense>}
       <p className="text-xs text-ink">Looking for an order that is not delivered yet? Use <Link href="/orders" className="underline">Add &amp; Manage Orders</Link> or <Link href="/pending" className="underline">Pending Orders</Link>.</p>
     </>
   );

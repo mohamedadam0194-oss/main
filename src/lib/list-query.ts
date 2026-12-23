@@ -57,7 +57,7 @@ export function safeSearchTerm(q: string): string {
 /** Builds a URL that keeps every active param and overrides some (null removes). Used by sort, pagination, drill-down and "back". */
 export function hrefWith(base: string, current: RawParams, patch: Record<string, string | number | null | undefined>): string {
   const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(current)) { const x = Array.isArray(v) ? v[0] : v; if (x !== undefined && x !== '') sp.set(k, x); }
+  for (const [k, v] of Object.entries(current)) { if (k === 'peek') continue; /* the order sheet never travels with sort, paging or filter links */ if (Array.isArray(v)) { for (const y of v) if (y !== '') sp.append(k, y); continue; } const x = v; if (x !== undefined && x !== '') sp.set(k, x); }
   for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined || v === '') sp.delete(k); else sp.set(k, String(v)); }
   const s = sp.toString(); return s ? `${base}?${s}` : base;
 }

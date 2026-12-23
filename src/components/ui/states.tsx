@@ -2,9 +2,10 @@ import Link from 'next/link';
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div role="status" className="rounded-lg border border-dashed border-line bg-surface p-8 text-center">
-      <p className="font-medium text-ink">{title}</p>
-      {children && <p className="mt-1 text-sm text-muted">{children}</p>}
+    <div role="status" className="rounded-group border border-dashed border-control bg-surface p-10 text-center">
+      <svg viewBox="0 0 48 24" aria-hidden className="mx-auto mb-3 h-6 w-12" fill="none" stroke="var(--control)" strokeWidth="2.5" strokeLinecap="round"><path d="M2 12h14c8 0 8-8 16-8h14M16 12c8 0 8 8 16 8h14" /></svg>
+      <p className="text-section text-ink">{title}</p>
+      {children && <p className="mt-1 text-body text-muted">{children}</p>}
     </div>
   );
 }
@@ -34,7 +35,7 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div role="status" aria-label="Loading" className="animate-pulse space-y-2">
       <span className="sr-only">Loading…</span>
-      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-9 rounded bg-sunken" />)}
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-11 rounded-control bg-sunken" />)}
     </div>
   );
 }
@@ -42,7 +43,7 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
 export function PageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-xl font-semibold text-ink">{title}</h1>
+      <h1 className="text-title text-ink">{title}</h1>
       {children}
     </div>
   );

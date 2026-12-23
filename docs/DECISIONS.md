@@ -155,3 +155,6 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **D-UI-11 Overview keeps all 12 figures** (a business requirement with a test) under a disclosure; the page leads with four headline figures: Received, Delivered, Pending, Delayed. Change if you want different ones.
 - **D-UI-12 Order sheet is read-only.** Actions stay on the order page so confirmations, reasons and version checks are unchanged.
 - **D-UI-13 Tabs on the Overview render all three panels** (data is already loaded; instant switch). The Analytics tabs will render only the open tab, as the brief says.
+- **D-UI-14 Orders list drops the placeholder SLA column** ("Not configured" on every row). SLA status remains on Pending. Reversible by re-adding a real value once the orders view exposes one.
+- **D-UI-15 Delivered uses `?tab=verified`** and reads only the open tab; paging keys per tab are unchanged.
+- **D-UI-16 Saved layout** is browser storage on the device (`so-cols:<page>`), not a server preference, so it follows the person's browser, not their account.

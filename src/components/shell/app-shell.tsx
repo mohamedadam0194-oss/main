@@ -28,7 +28,7 @@ export function AppShellFrame({ sidebarNav, mobileNav, status, user, search, chi
           <Link href="/dashboard" className="flex items-center gap-2 min-[720px]:hidden" aria-label="Sales Operations, overview"><BrandMark /><span className="text-section">Sales Operations</span></Link>
           <span className="ms-auto flex items-center gap-3">{search}{status}{user}</span>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1400px] px-4 pb-24 pt-6 outline-none min-[720px]:px-6 min-[720px]:pb-10 min-[720px]:pt-8">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto min-w-0 max-w-[1400px] px-4 pb-24 pt-6 outline-none min-[720px]:px-6 min-[720px]:pb-10 min-[720px]:pt-8">{children}</main>
       </div>
       {mobileNav}
     </div>

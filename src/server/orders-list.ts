@@ -20,7 +20,6 @@ export const ORDER_COLUMNS: ColumnDef[] = [
   { key: 'delivery_confirmation_status', label: 'Delivery confirmation' },
   { key: 'payment_status', label: 'Payment' },
   { key: 'responsible_department_name', label: 'Department' },
-  { key: 'sla_status', label: 'SLA status', virtual: true },
   { key: 'order_amount', label: 'Amount', sortable: true, defaultVisible: false },
   { key: 'updated_at', label: 'Last update', sortable: true },
 ];
