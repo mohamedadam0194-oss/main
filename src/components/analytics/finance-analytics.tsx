@@ -15,11 +15,11 @@ const amt = (x: { total: number | string | null } | null | undefined, ccy: strin
 
 /** One measure: label and total on the first line, coverage and notes underneath — stacked so nothing is hidden off-screen on a phone. */
 function MoneyRow({ label, sub, total, children }: { label: string; sub: string; total: string | null; children: React.ReactNode }) {
-  return (<div className="px-3 py-2"><dt className="flex items-baseline justify-between gap-3"><span className="text-sm">{label}<span className="block text-xs text-muted">{sub}</span></span><span className="whitespace-nowrap text-base font-semibold tabular-nums">{total ?? '—'}</span></dt><dd className="mt-1 text-xs text-ink">{children}</dd></div>);
+  return (<div className="px-3 py-2"><dt className="flex items-baseline justify-between gap-3"><span className="text-body">{label}<span className="block text-note text-muted">{sub}</span></span><span className="whitespace-nowrap text-section tabular-nums">{total ?? '—'}</span></dt><dd className="mt-1 text-note text-ink">{children}</dd></div>);
 }
 export function FinanceAnalytics({ d }: { d: FinanceViewData }) {
   const { model: m, raw, grain } = d;
-  if (m.failed) return <div role="alert" className="rounded border border-late-fill bg-late-bg p-3 text-sm text-late-text">Finance figures could not be calculated. Nothing is shown as zero.</div>;
+  if (m.failed) return <div role="alert" className="rounded-control border border-late-fill bg-late-bg p-3 text-body text-late-text">Finance figures could not be calculated. Nothing is shown as zero.</div>;
   const evDay = buildSeries(d.series, 'ev_day', 'day', ['confirmed']), evMonth = buildSeries(d.series, 'ev_month', 'month', ['confirmed']); const rate = buildSeries(d.series, 'rate', grain, ['numerator', 'denominator'], { num: 'numerator', den: 'denominator' });
   const mon = m.money; const cov = m.coverage; const cardOf = (id: string) => m.cards.find((c) => c.id === id)!;
   const pick = pickCurrency(d.colDay, mon, d.ccy); const ccy = pick.current;
@@ -27,15 +27,15 @@ export function FinanceAnalytics({ d }: { d: FinanceViewData }) {
   const hasLedger = [...ledDay, ...ledMonth].some((p) => p.total !== 0 || p.n > 0); const round = (v: number) => Math.round(v * 100) / 100;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink" data-testid="fin-period">{d.query.period.label} · Africa/Cairo · {d.query.mode === 'asof' ? 'reversals recorded after the end of the period are not applied' : 'reversals are applied up to now'}.</p>
+      <p className="text-body text-ink" data-testid="fin-period">{d.query.period.label} · Africa/Cairo · {d.query.mode === 'asof' ? 'reversals recorded after the end of the period are not applied' : 'reversals are applied up to now'}.</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="fin-cards">
         {m.cards.map((c) => (
-          <article key={c.id} aria-label={c.label} className="min-w-0 rounded-lg border border-line bg-surface p-3"><h3 className="text-xs font-medium text-ink" title={c.note}>{c.label}</h3>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{c.unavailable || c.display === 'N/A' || c.display === 'Unavailable' ? c.display : link(raw, c.metric, c.segment, c.display)}</p>{c.sub && <p className="text-xs text-muted">{c.sub}</p>}<p className="mt-1 text-xs text-muted">{c.note}</p></article>))}
+          <article key={c.id} aria-label={c.label} className="min-w-0 rounded-group border border-line bg-surface p-3"><h3 className="text-note font-medium text-ink" title={c.note}>{c.label}</h3>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{c.unavailable || c.display === 'N/A' || c.display === 'Unavailable' ? c.display : link(raw, c.metric, c.segment, c.display)}</p>{c.sub && <p className="text-note text-muted">{c.sub}</p>}<p className="mt-1 text-note text-muted">{c.note}</p></article>))}
       </div>
 
-      <section aria-label="Time to confirm" className="min-w-0 rounded-lg border border-line bg-surface p-3"><h3 className="mb-2 text-sm font-semibold">Delivery → payment confirmation time</h3><DurationTable raw={raw} rows={[m.pay]} />
-        <p className="mt-2 text-xs text-muted">Measured from delivery to the confirmation, for payments confirmed in the period. Orders with a missing or out-of-order endpoint are listed and linked, never averaged.</p></section>
+      <section aria-label="Time to confirm" className="min-w-0 rounded-group border border-line bg-surface p-3"><h3 className="mb-2 text-body font-semibold">Delivery → payment confirmation time</h3><DurationTable raw={raw} rows={[m.pay]} />
+        <p className="mt-2 text-note text-muted">Measured from delivery to the confirmation, for payments confirmed in the period. Orders with a missing or out-of-order endpoint are listed and linked, never averaged.</p></section>
 
       <div className="grid gap-3 lg:grid-cols-2">
         <HBarChart title="Confirmed vs pending" caption="Orders delivered in the period" color="var(--chart-2)" bars={[{ label: 'Payment confirmed', value: Number(cardOf('confirmed').display.replace(/,/g, '')) || 0, href: drillHref(raw, 'payment_confirmation', 'numerator', { src: 'analytics' }) }, { label: 'Payment pending', value: Number(cardOf('pending').display.replace(/,/g, '')) || 0, href: drillHref(raw, 'payment_confirmation', 'pending_payment', { src: 'analytics' }) }]} />
@@ -46,12 +46,12 @@ export function FinanceAnalytics({ d }: { d: FinanceViewData }) {
         <ColumnChart title="Pending confirmations by age" caption="Delivered orders awaiting payment confirmation, by time since delivery" color="var(--chart-3)" points={m.ageBins.map((b) => ({ label: b.label, value: b.n, href: b.n > 0 ? drillHref(raw, 'fin_pending', 'orders', { src: 'analytics', vf: b.from, vt: b.to }) : undefined }))} />
       </div>
 
-      <section aria-label="Money" className="min-w-0 rounded-lg border border-line bg-surface p-3" data-testid="fin-money"><h3 className="mb-1 text-sm font-semibold">Money: order value, confirmed receipts and outstanding balance</h3>
-        <p className="mb-2 text-xs text-ink">Three different things, never mixed: <b>order value</b> is the amount entered on the order; <b>confirmed receipts</b> are the amounts on Finance’s payment confirmation records; the <b>outstanding balance</b> is the order value of delivered orders still awaiting confirmation, less partial receipts recorded in the receipts ledger. Currencies are never added together, a missing amount is counted but never treated as zero, and only orders with a recorded amount are summed.</p>
-        {!mon || !mon.order_value_visible ? <p role="status" className="text-sm text-muted">Amounts are not shown for your role.</p> : mon.currencies.length === 0 ? <p role="status" className="text-sm text-ink">No amounts are recorded for the orders in this period, so no monetary totals are shown. Counts above are unaffected.</p> : (
+      <section aria-label="Money" className="min-w-0 rounded-group border border-line bg-surface p-3" data-testid="fin-money"><h3 className="mb-1 text-body font-semibold">Money: order value, confirmed receipts and outstanding balance</h3>
+        <p className="mb-2 text-note text-ink">Three different things, never mixed: <b>order value</b> is the amount entered on the order; <b>confirmed receipts</b> are the amounts on Finance’s payment confirmation records; the <b>outstanding balance</b> is the order value of delivered orders still awaiting confirmation, less partial receipts recorded in the receipts ledger. Currencies are never added together, a missing amount is counted but never treated as zero, and only orders with a recorded amount are summed.</p>
+        {!mon || !mon.order_value_visible ? <p role="status" className="text-body text-muted">Amounts are not shown for your role.</p> : mon.currencies.length === 0 ? <p role="status" className="text-body text-ink">No amounts are recorded for the orders in this period, so no monetary totals are shown. Counts above are unaffected.</p> : (
           <div className="space-y-3">
             {mon.currencies.map((c) => (
-              <div key={c.currency} data-testid={`fin-money-${c.currency}`} className="rounded border border-line"><h4 className="border-b border-line bg-canvas px-3 py-1.5 text-sm font-semibold">{c.currency}</h4>
+              <div key={c.currency} data-testid={`fin-money-${c.currency}`} className="rounded-control border border-line"><h4 className="border-b border-line bg-canvas px-3 py-1.5 text-body font-semibold">{c.currency}</h4>
                 <dl className="divide-y divide-line">
                   <MoneyRow label="Order value" sub="orders delivered in the period" total={amt(c.order_value, c.currency)}>{c.order_value ? `${c.order_value.n} order(s) with an amount` : 'none'} · all currencies: {cov.valueRecorded} of {cov.valueRecorded + cov.valueMissing} delivered orders have an amount {cov.valueMissing > 0 && <>({link(raw, 'fin_value', 'missing', `${cov.valueMissing} without`)})</>}</MoneyRow>
                   <MoneyRow label="Awaiting payment confirmation (order value)" sub="delivered, not yet confirmed, at the end of the period" total={amt(c.pending_value, c.currency)}>{c.pending_value ? `${c.pending_value.n} order(s) with an amount` : 'none'} · this is order value, not an amount known to be collectible</MoneyRow>
@@ -60,14 +60,14 @@ export function FinanceAnalytics({ d }: { d: FinanceViewData }) {
                     <MoneyRow label="Outstanding balance" sub="order value less partial receipts, delivered and not yet confirmed" total={amt(c.balance, c.currency)}>{c.balance ? `${c.balance.n} order(s)` : 'none'} · all currencies: {cov.balanceRecorded} of {cov.pendingTotal} pending orders supported{cov.balanceMissing > 0 && <> · {link(raw, 'fin_balance', 'missing', `${cov.balanceMissing} no order amount`)}</>}{cov.balanceUnsupported > 0 && <> · {link(raw, 'fin_balance', 'unsupported', `${cov.balanceUnsupported} unsupported (receipts in another currency)`)} left out</>}{(c.balance?.overpaid ?? 0) > 0 && <> · {link(raw, 'fin_balance', 'overpaid', `${c.balance!.overpaid} overpaid (balance shown as 0)`)}</>}</MoneyRow>
                     <MoneyRow label="Receipts ledger, net" sub="partial receipts recorded in the period, less reversals" total={amt(c.ledger, c.currency)}>{c.ledger ? <>{link(raw, 'fin_ledger', 'orders', `${c.ledger.n} order(s)`)} with ledger entries</> : 'no ledger entries'} · shown separately from confirmed receipts; the two are never added</MoneyRow></>}
                 </dl></div>))}
-            {!mon.receipts_visible && <p className="text-xs text-muted" role="note">Confirmed receipts, the outstanding balance and collections are visible to Finance and administrators only.</p>}
+            {!mon.receipts_visible && <p className="text-note text-muted" role="note">Confirmed receipts, the outstanding balance and collections are visible to Finance and administrators only.</p>}
           </div>)}
       </section>
 
       {mon?.receipts_visible && (
-        <section aria-label="Collections" className="min-w-0 space-y-3" data-testid="fin-collections"><div className="flex flex-wrap items-center gap-3"><h3 className="text-sm font-semibold">Collections</h3>
-          {pick.options.length > 1 && <nav aria-label="Currency" className="flex flex-wrap gap-2 text-sm">{pick.options.map((o) => o === ccy ? <b key={o} className="rounded bg-brand-soft px-2 py-1 text-brand">{o}</b> : <Link key={o} href={analyticsHref(raw, { ccy: o })} prefetch={false} className="inline-block min-h-6 rounded px-2 py-1 text-brand underline">{o}</Link>)}</nav>}</div>
-          {ccy === null ? <p role="status" className="rounded-lg border border-dashed border-line bg-surface p-4 text-sm text-ink">No confirmed receipts with a recorded amount in this period, so no collections are charted. Confirmations recorded without an amount are not treated as zero.</p> : (
+        <section aria-label="Collections" className="min-w-0 space-y-3" data-testid="fin-collections"><div className="flex flex-wrap items-center gap-3"><h3 className="text-body font-semibold">Collections</h3>
+          {pick.options.length > 1 && <nav aria-label="Currency" className="flex flex-wrap gap-2 text-body">{pick.options.map((o) => o === ccy ? <b key={o} className="rounded-control bg-brand-soft px-2 py-1 text-brand">{o}</b> : <Link key={o} href={analyticsHref(raw, { ccy: o })} prefetch={false} className="inline-block min-h-6 rounded px-2 py-1 text-brand underline">{o}</Link>)}</nav>}</div>
+          {ccy === null ? <p role="status" className="rounded-group border border-dashed border-line bg-surface p-4 text-body text-ink">No confirmed receipts with a recorded amount in this period, so no collections are charted. Confirmations recorded without an amount are not treated as zero.</p> : (
             <div className="grid gap-3 lg:grid-cols-2">
               <ColumnChart title={`Daily confirmed collections (${ccy})`} caption="Amounts on payment confirmation records, by confirmation date; confirmations without an amount are not included (see the table)" unit={ccy} color="var(--chart-2)" points={confDay.map((p) => ({ label: bucketLabel(p.bucket, 'day'), value: round(p.total), href: p.n + p.missing > 0 ? drillHref(raw, 'fin_receipt', 'recorded', { bucket: p.bucket, grain: 'day', src: 'analytics' }) : undefined }))} />
               <ColumnChart title={`Monthly confirmed collections (${ccy})`} caption="Same, per month" unit={ccy} color="var(--chart-2)" points={confMonth.map((p) => ({ label: bucketLabel(p.bucket, 'month'), value: round(p.total), href: p.n + p.missing > 0 ? drillHref(raw, 'fin_receipt', 'recorded', { bucket: p.bucket, grain: 'month', src: 'analytics' }) : undefined }))} />

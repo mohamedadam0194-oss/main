@@ -33,20 +33,20 @@ async function Settings() {
   const state = (r: (typeof rules.data)[number]) => new Date(r.effective_from).getTime() > now ? 'Scheduled' : newestEffective.get(keyOf(r)) !== r.id ? 'Superseded' : r.active ? 'In force' : 'Inactive (no target)';
   const usedCal = new Set((rules.data ?? []).map((r) => r.calendar_id).filter(Boolean));
   const calOpts = (cals.data ?? []).filter((c) => c.active).map((c) => ({ id: c.id, name: c.name, mode: c.mode }));
-  const sec = 'mb-8 rounded-lg border border-line bg-surface p-4';
+  const sec = 'mb-8 rounded-group border border-line bg-surface p-4';
   return (
     <>
-      <section aria-labelledby="wn" className={sec}><h2 id="wn" className="mb-1 text-lg font-semibold">Warning windows</h2>
-        <p className="mb-3 text-sm text-ink">Used on Pending Orders. Nothing is assumed: until a window is set, that warning is off.</p>
+      <section aria-labelledby="wn" className={sec}><h2 id="wn" className="mb-1 text-section">Warning windows</h2>
+        <p className="mb-3 text-body text-ink">Used on Pending Orders. Nothing is assumed: until a window is set, that warning is off.</p>
         <WarningForm action={saveWarningsAction} approaching={latest('collection_approaching_hours')} longWait={latest('long_wait_hours')} /></section>
 
-      <section aria-labelledby="sl" className={sec}><h2 id="sl" className="mb-1 text-lg font-semibold">SLA targets</h2>
-        <p className="mb-3 text-sm text-ink">Each save creates a new version; old versions are kept. A stage uses the version in force when it <em>starts</em> and keeps it for its whole life. Where no target applies, the SLA status is shown as “not configured”.
+      <section aria-labelledby="sl" className={sec}><h2 id="sl" className="mb-1 text-section">SLA targets</h2>
+        <p className="mb-3 text-body text-ink">Each save creates a new version; old versions are kept. A stage uses the version in force when it <em>starts</em> and keeps it for its whole life. Where no target applies, the SLA status is shown as “not configured”.
           Precedence: order-type rule over all-types rule, then the order’s department over the stage owner, then the newest effective date. The registration and verification stages belong to Sales Operations, preparation and ready-to-delivery to Warehouse, payment to Finance. The expected collection date is separate and is never an SLA target.</p>
         {(rules.data ?? []).length === 0 ? <EmptyState title="No SLA targets are configured">Add one below. Until then every SLA status reads “not configured”.</EmptyState> : (
-          <div className="mb-4 overflow-x-auto"><table className="min-w-full text-left text-sm">
+          <div className="mb-4 overflow-x-auto"><table className="min-w-full text-start text-body">
             <caption className="sr-only">SLA target versions</caption>
-            <thead className="text-xs uppercase text-muted"><tr>{['Stage', 'Department', 'Order type', 'Target', 'Warning', 'Effective from', 'Responsible', 'Time basis', 'State', ''].map((h) => <th key={h} scope="col" className="px-2 py-1">{h}</th>)}</tr></thead>
+            <thead className="text-note text-muted"><tr>{['Stage', 'Department', 'Order type', 'Target', 'Warning', 'Effective from', 'Responsible', 'Time basis', 'State', ''].map((h) => <th key={h} scope="col" className="px-2 py-1">{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">{(rules.data ?? []).map((r) => (
               <tr key={r.id}><td className="px-2 py-1">{stageLabel(r.stage)}</td><td className="px-2 py-1">{dn.get(r.department_id) ?? '—'}</td><td className="px-2 py-1">{r.order_type ?? 'All'}</td>
                 <td className="px-2 py-1">{r.target_value} {r.unit}</td><td className="px-2 py-1">{r.warning_threshold_pct ? `${r.warning_threshold_pct} %` : '—'}</td><td className="px-2 py-1">{formatDateTime(r.effective_from)}</td>
@@ -56,11 +56,11 @@ async function Settings() {
         <h3 className="mb-2 font-medium">Add a target version</h3>
         <RuleForm action={createRuleAction} departments={(depts.data ?? []).map((d) => ({ id: d.id, name: d.name }))} calendars={calOpts} /></section>
 
-      <section aria-labelledby="cl" className={sec}><h2 id="cl" className="mb-1 text-lg font-semibold">Calendars</h2>
-        <p className="mb-3 text-sm text-ink">Working hours and holidays are only used where you configure them; otherwise durations are elapsed calendar time and labelled so. A calendar that a target uses is locked — create a new calendar version instead.</p>
+      <section aria-labelledby="cl" className={sec}><h2 id="cl" className="mb-1 text-section">Calendars</h2>
+        <p className="mb-3 text-body text-ink">Working hours and holidays are only used where you configure them; otherwise durations are elapsed calendar time and labelled so. A calendar that a target uses is locked — create a new calendar version instead.</p>
         {(cals.data ?? []).length === 0 ? <EmptyState title="No calendars yet">Without a calendar all SLA time is elapsed calendar time.</EmptyState> : (
-          <ul className="mb-4 space-y-2 text-sm">{(cals.data ?? []).map((c) => (
-            <li key={c.id} className="rounded border border-line p-2"><strong>{c.name}</strong> — {c.mode === 'working' ? 'working hours' : 'round the clock'}, {c.timezone}, effective {formatDateTime(c.effective_from)}{c.active ? '' : ' (inactive)'}{usedCal.has(c.id) ? ' · in use (locked)' : ''}
+          <ul className="mb-4 space-y-2 text-body">{(cals.data ?? []).map((c) => (
+            <li key={c.id} className="rounded-control border border-line p-2"><strong>{c.name}</strong> — {c.mode === 'working' ? 'working hours' : 'round the clock'}, {c.timezone}, effective {formatDateTime(c.effective_from)}{c.active ? '' : ' (inactive)'}{usedCal.has(c.id) ? ' · in use (locked)' : ''}
               {c.mode === 'working' && <div className="text-ink">{(hours.data ?? []).filter((h) => h.calendar_id === c.id).map((h) => `${WD[h.weekday]} ${String(h.start_time).slice(0, 5)}–${String(h.end_time).slice(0, 5)}`).join(' · ') || 'No hours'}
                 {(hols.data ?? []).filter((h) => h.calendar_id === c.id).length > 0 && <> · holidays: {(hols.data ?? []).filter((h) => h.calendar_id === c.id).map((h) => `${h.holiday_date} ${h.name}`).join(', ')}</>}</div>}</li>))}</ul>)}
         <h3 className="mb-2 font-medium">Add a calendar</h3><CalendarForm action={createCalendarAction} /></section>

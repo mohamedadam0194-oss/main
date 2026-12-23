@@ -2,15 +2,20 @@ import { DashboardView, type DashboardViewData } from '@/components/dashboard/da
 import { buildCards, buildOps, buildDeptDelays, type SeriesPayload, type RepRow } from '@/lib/dashboard/build';
 import { parseKpiQuery } from '@/lib/kpi/filters';
 import type { SegmentsPayload } from '@/lib/kpi/engine';
+import { buildAdvanced } from '@/lib/analytics/advanced';
+import { AdvancedOverview } from '@/components/analytics/advanced-overview';
+import { AnalyticsTabs } from '@/components/analytics/analytics-page';
+import { FilterBar } from '@/components/dashboard/filter-bar';
+import { PageHeader } from '@/components/ui/states';
 import type { WorkList } from '@/server/work-list';
 
 /** Fixed sample figures for the /dev/ui screens. Invented numbers, never real data. */
 const seg = (metric: string, segment: string, n: number) => ({ metric, segment, n, measured: 0, avg_seconds: null, sum_seconds: null });
-const A: SegmentsPayload = { segments: [seg('received', 'orders', 128), seg('delivered', 'orders', 97), seg('pending', 'orders', 18), seg('delivery_confirmation', 'pending_confirmation', 4), seg('delivery_confirmation', 'numerator', 93), seg('delivery_confirmation', 'denominator', 97),
+export const A: SegmentsPayload = { segments: [seg('received', 'orders', 128), seg('delivered', 'orders', 97), seg('pending', 'orders', 18), seg('delivery_confirmation', 'pending_confirmation', 4), seg('delivery_confirmation', 'numerator', 93), seg('delivery_confirmation', 'denominator', 97),
   seg('payment_confirmation', 'numerator', 71), seg('payment_confirmation', 'pending_payment', 22), seg('payment_confirmation', 'denominator', 93), seg('completed', 'orders', 68), seg('cancelled', 'orders', 5), seg('delayed', 'orders', 6),
   seg('delivery_completion', 'numerator', 97), seg('delivery_completion', 'denominator', 128), seg('ops', 'in_warehouse', 9), seg('ops', 'ready_for_collection', 7), seg('ops', 'waiting_collection', 3), seg('ops', 'delivered_unverified', 4), seg('ops', 'delivered_awaiting_payment', 22),
   seg('ops', 'approaching_sla', 2), seg('ops', 'delayed_dept:warehouse', 4), seg('ops', 'delayed_dept:unassigned', 2)], sla_configured: true, mode: 'asof', from: '', to: '' };
-const P: SegmentsPayload = { ...A, segments: A.segments.map((s) => ({ ...s, n: Math.max(0, Math.round(s.n * 0.9)) })) };
+export const P: SegmentsPayload = { ...A, segments: A.segments.map((s) => ({ ...s, n: Math.max(0, Math.round(s.n * 0.9)) })) };
 const axis = Array.from({ length: 14 }, (_, i) => `2026-03-${String(i + 1).padStart(2, '0')}`);
 const SERIES: SeriesPayload = { axes: { day: axis }, rows: axis.flatMap((b, i) => [
   { key: 'delivered', bucket: b, segment: 'orders', n: 4 + ((i * 5) % 9) }, { key: 'received', bucket: b, segment: 'orders', n: 5 + ((i * 7) % 8) },
@@ -31,3 +36,11 @@ export function sampleOverview(): DashboardViewData {
     repOptions: [{ id: 'r1', name: 'Mona Hassan' }], deptOptions: [{ id: 'd1', name: 'Warehouse' }], slaConfigured: true, workList: SAMPLE_WORK, failed: { cards: false, series: false, reps: false, money: false } };
 }
 export const SampleOverview = () => <DashboardView d={sampleOverview()} />;
+
+/** Analytics: tabs, shared filters and the comparison rows, from the same invented figures. */
+export function SampleAnalytics() {
+  const raw = { range: 'this_month', compare: 'previous' }; const query = parseKpiQuery(raw, new Date('2026-03-14T10:00:00Z'));
+  return (<><PageHeader title="Full Analytics & Business Intelligence" /><AnalyticsTabs raw={{}} tab="overview" />
+    <FilterBar action="/analytics" query={query} raw={raw} grain="day" repOptions={[{ id: 'r1', name: 'Mona Hassan' }]} deptOptions={[{ id: 'd1', name: 'Warehouse' }]} />
+    <AdvancedOverview rows={buildAdvanced(A, P)} query={query} raw={raw} failed={false} /></>);
+}

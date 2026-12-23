@@ -13,10 +13,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 /** Failed query. `retryHref` re-requests the same URL (server components re-run on navigation). Internal error text is never shown. */
 export function ErrorState({ title = 'This could not be loaded', retryHref }: { title?: string; retryHref: string }) {
   return (
-    <div role="alert" className="rounded-lg border border-late-fill bg-late-bg p-6">
+    <div role="alert" className="rounded-group border border-late-fill bg-late-bg p-6">
       <p className="font-medium text-late-text">{title}</p>
-      <p className="mt-1 text-sm text-late-text">Nothing was changed. Check your connection and try again.</p>
-      <Link href={retryHref} prefetch={false} className="mt-3 inline-block rounded border border-late-fill px-3 py-1.5 text-sm font-medium text-late-text hover:bg-late-bg">Retry</Link>
+      <p className="mt-1 text-body text-late-text">Nothing was changed. Check your connection and try again.</p>
+      <Link href={retryHref} prefetch={false} className="mt-3 inline-block rounded-control border border-late-fill px-3 py-1.5 text-body font-medium text-late-text hover:bg-late-bg">Retry</Link>
     </div>
   );
 }
@@ -24,9 +24,9 @@ export function ErrorState({ title = 'This could not be loaded', retryHref }: { 
 /** A module that is deliberately not built yet. Says so plainly: no sample numbers, no dead controls. */
 export function PendingModule({ part, children }: { part: string; children: React.ReactNode }) {
   return (
-    <div role="status" className="rounded-lg border border-wait-fill bg-wait-bg p-6">
+    <div role="status" className="rounded-group border border-wait-fill bg-wait-bg p-6">
       <p className="font-medium text-wait-text">Not built yet — planned in {part}</p>
-      <p className="mt-1 text-sm text-wait-text">{children}</p>
+      <p className="mt-1 text-body text-wait-text">{children}</p>
     </div>
   );
 }

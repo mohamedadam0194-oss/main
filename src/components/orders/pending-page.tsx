@@ -37,7 +37,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const warnCount: Record<string, number | undefined> = counts ? { overdue: counts.collection_overdue, approaching: counts.collection_approaching, long_wait: counts.long_wait } : {};
 
   const cells: Record<string, Cell> = {
-    order_status: function StatusCell(r) { return <span className="flex flex-wrap items-center gap-1"><StatusBadge status={r.order_status as string} />{r.newly_registered ? <span className="rounded bg-brand-soft px-1.5 text-xs text-brand">newly registered</span> : null}</span>; },
+    order_status: function StatusCell(r) { return <span className="flex flex-wrap items-center gap-1"><StatusBadge status={r.order_status as string} />{r.newly_registered ? <span className="rounded-control bg-brand-soft px-1.5 text-note text-brand">newly registered</span> : null}</span>; },
     order_received_at: (r) => formatDateTime(r.order_received_at as string), expected_collection_at: (r) => formatDateTime(r.expected_collection_at as string),
     waiting_seconds: (r) => formatDuration(r.waiting_seconds as number), delay_seconds: (r) => formatDuration(r.delay_seconds as number | null),
     sla_status: function SlaCell(r) {
@@ -45,7 +45,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
       return (
         <span className="flex flex-col gap-1">
           <StatusBadge status={SLA_LABELS[k]} tone={SLA_TONES[k]} />
-          {k !== 'unavailable' && <span className="text-xs text-ink">{stageLabel(String(r.sla_stage))} · due {formatDateTime(r.sla_deadline_at as string)} <span className="text-muted">({r.sla_calendar_mode === 'working' ? 'working hours' : 'elapsed time'})</span></span>}
+          {k !== 'unavailable' && <span className="text-note text-ink">{stageLabel(String(r.sla_stage))} · due {formatDateTime(r.sla_deadline_at as string)} <span className="text-muted">({r.sla_calendar_mode === 'working' ? 'working hours' : 'elapsed time'})</span></span>}
         </span>
       );
     },
@@ -100,7 +100,7 @@ export function PendingPage({ searchParams }: { searchParams: Promise<RawParams>
   return (
     <>
       <PageHeader title="Pending Orders" />
-      <p className="mb-4 text-sm text-ink">“Waiting in stage” is elapsed clock time since the stage began. <strong>SLA status</strong> comes from the targets configured in System settings (working hours and holidays only where a calendar is configured) and is recalculated automatically as time passes. <strong>Collection overdue</strong> compares the expected collection date and is separate from the SLA deadline. “Collection due soon” and “Long wait” appear only when their windows are set in System settings. This page refreshes every minute.</p>
+      <p className="mb-4 text-body text-ink">“Waiting in stage” is elapsed clock time since the stage began. <strong>SLA status</strong> comes from the targets configured in System settings (working hours and holidays only where a calendar is configured) and is recalculated automatically as time passes. <strong>Collection overdue</strong> compares the expected collection date and is separate from the SLA deadline. “Collection due soon” and “Long wait” appear only when their windows are set in System settings. This page refreshes every minute.</p>
       <AutoRefresh seconds={60} />
       <Suspense fallback={<TableSkeleton />}><Content searchParams={searchParams} /></Suspense>
     </>

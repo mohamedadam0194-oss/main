@@ -93,7 +93,7 @@ export function OrderForm({ mode, action, reps, canRegister, defaults, hidden, c
       )}
 
       {dup && (
-        <div role="alert" className={`rounded-lg border p-4 text-body ${dup.kind === 'confirmed' ? 'border-late-fill bg-late-bg text-late-text' : 'border-wait-fill bg-wait-bg text-wait-text'}`}>
+        <div role="alert" className={`rounded-group border p-4 text-body ${dup.kind === 'confirmed' ? 'border-late-fill bg-late-bg text-late-text' : 'border-wait-fill bg-wait-bg text-wait-text'}`}>
           {dup.kind === 'confirmed' ? (
             <p><strong>Duplicate — not saved.</strong> An order with the same external reference already exists{dup.matches[0] ? <>: <Link className="underline" href={`/orders/${dup.matches[0].order_id}`}>{dup.matches[0].order_number}</Link></> : ''}. This cannot be overridden.</p>
           ) : (

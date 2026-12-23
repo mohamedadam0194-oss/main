@@ -37,7 +37,7 @@ function paymentCell(role: Role, names: Map<string, string>): Cell {
     return (
       <span className="flex flex-col gap-1">
         <StatusBadge status={`Payment ${String(r.payment_status).toLowerCase()}`} tone={r.payment_status === 'Confirmed' ? 'green' : 'yellow'} />
-        {r.payment_status === 'Confirmed' && <span className="text-xs text-ink">{formatDateTime(r.payment_confirmed_at as string)} · {who}
+        {r.payment_status === 'Confirmed' && <span className="text-note text-ink">{formatDateTime(r.payment_confirmed_at as string)} · {who}
           {r.payment_amount != null && <> · {formatMoney(r.payment_amount as string, (r.payment_currency as string) ?? 'EGP')}</>}
           {r.payment_method ? <> · {String(r.payment_method)}</> : null}{r.payment_evidence ? <> · ref {String(r.payment_evidence)}</> : null}</span>}
         {acts.map((a) => <ActionButton key={a.command} compact action={runCommand} label={a.label} reasonRequired={a.reason} destructive={a.destructive} payment={a.command === 'confirm_payment'}
@@ -58,9 +58,9 @@ function cellsFor(role: Role, names: Map<string, string>): Record<string, Cell> 
     const acts = availableActions(r as unknown as OrderState, role).filter((a) => a.command === 'verify_delivery');
     return (
       <span className="flex flex-col gap-1">
-        {acts.length === 0 ? <span className="text-sm text-ink">Waiting for Sales Operations</span>
+        {acts.length === 0 ? <span className="text-body text-ink">Waiting for Sales Operations</span>
           : acts.map((a) => <ActionButton key={a.command} checkbox action={runCommand} label="Verify delivery" reasonRequired={false} destructive={false} fields={{ orderId: String(r.id), command: a.command, version: String(r.row_version) }} />)}
-        {r.last_reversal_at ? <span className="text-xs text-wait-text">Returned after reversal on {formatDateTime(r.last_reversal_at as string)} by {names.get(String(r.last_reversal_by)) ?? 'Unknown user'}: {String(r.last_reversal_reason ?? '')}</span> : null}
+        {r.last_reversal_at ? <span className="text-note text-wait-text">Returned after reversal on {formatDateTime(r.last_reversal_at as string)} by {names.get(String(r.last_reversal_by)) ?? 'Unknown user'}: {String(r.last_reversal_reason ?? '')}</span> : null}
       </span>
     );
   };
@@ -75,8 +75,8 @@ function SectionView({ section, list, params, query, columns, role, retry, filte
   const t = SECTION_TEXT[section];
   return (
     <section aria-labelledby={t.id} className="mb-8">
-      <h2 id={t.id} className="text-lg font-semibold">{t.title} <span className="text-sm font-normal text-ink">({list.total})</span></h2>
-      <p className="mb-2 text-sm text-ink">{t.desc}</p>
+      <h2 id={t.id} className="text-section">{t.title} <span className="text-body font-normal text-ink">({list.total})</span></h2>
+      <p className="mb-2 text-body text-ink">{t.desc}</p>
       {list.error ? <ErrorState title={`${t.title} could not be loaded`} retryHref={retry} />
         : list.rows.length === 0 ? <EmptyState title={filtered ? 'No orders match these filters' : t.empty} />
         : <DataTable base="/delivered" params={params} columns={columns} query={query} rows={list.rows} total={list.total} cells={cellsFor(role, list.names)} keys={KEYS[section]} caption={t.title}
@@ -99,7 +99,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const filtered = Boolean(pq.q || pq.rep || pq.payment || pq.dateRange);
   return (
     <>
-      {counts && <p className="mb-3 text-sm" aria-live="polite">{counts.total} delivered order{counts.total === 1 ? '' : 's'}: <strong>{counts.pending_confirmation}</strong> awaiting verification, <strong>{counts.confirmed}</strong> verified. Payment: <strong>{counts.payment_pending}</strong> pending, <strong>{counts.payment_confirmed}</strong> confirmed. <span className="text-ink">(Verification and payment are independent.)</span></p>}
+      {counts && <p className="mb-3 text-body" aria-live="polite">{counts.total} delivered order{counts.total === 1 ? '' : 's'}: <strong>{counts.pending_confirmation}</strong> awaiting verification, <strong>{counts.confirmed}</strong> verified. Payment: <strong>{counts.payment_pending}</strong> pending, <strong>{counts.payment_confirmed}</strong> confirmed. <span className="text-ink">(Verification and payment are independent.)</span></p>}
       <LinkTabs label="Delivered orders" active={tab === 'pending' ? 'to-verify' : 'verified'} tabs={[
         { key: 'to-verify', label: 'To verify', count: counts?.pending_confirmation ?? null, href: hrefWith('/delivered', params, { tab: null, peek: null }), hint: 'Delivered, awaiting Sales Operations verification' },
         { key: 'verified', label: 'Verified', count: counts?.confirmed ?? null, href: hrefWith('/delivered', params, { tab: 'verified', peek: null }), hint: 'Verified deliveries' }]} />
@@ -109,7 +109,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
       {tab === 'pending' ? <SectionView section="pending" list={pl} params={params} query={pq} columns={PENDING_SECTION_COLUMNS} role={me.role as Role} retry={retry} filtered={filtered} />
         : <SectionView section="confirmed" list={cl} params={params} query={cq} columns={confirmedCols} role={me.role as Role} retry={retry} filtered={filtered} />}
       {peek && <Suspense fallback={null}><OrderSheet id={peek} /></Suspense>}
-      <p className="text-xs text-ink">Looking for an order that is not delivered yet? Use <Link href="/orders" className="underline">Add &amp; Manage Orders</Link> or <Link href="/pending" className="underline">Pending Orders</Link>.</p>
+      <p className="text-note text-ink">Looking for an order that is not delivered yet? Use <Link href="/orders" className="underline">Add &amp; Manage Orders</Link> or <Link href="/pending" className="underline">Pending Orders</Link>.</p>
     </>
   );
 }

@@ -110,7 +110,7 @@ export function ImportWizard() {
               {needs.length > shown.length && <span className="text-ink">Showing the first {shown.length} of {showAll ? rows.length : needs.length}.</span>}
             </div>
             {shown.length === 0 ? <p className="rounded-control bg-done-bg p-3 text-body text-done-text">{needs.length === 0 ? 'Every row is ready to import.' : 'No rows to show.'}</p> : (
-              <div className="overflow-x-auto"><table className="min-w-full text-left text-body">
+              <div className="overflow-x-auto"><table className="min-w-full text-start text-body">
                 <caption className="sr-only">Typed preview of the import rows</caption>
                 <thead className="bg-sunken text-note text-muted"><tr><th scope="col" className="px-2 py-1">Row</th><th scope="col" className="px-2 py-1">Status</th><th scope="col" className="px-2 py-1">Customer</th><th scope="col" className="px-2 py-1">Phone</th><th scope="col" className="px-2 py-1">Received</th><th scope="col" className="px-2 py-1">What to fix</th></tr></thead>
                 <tbody className="divide-y divide-line">{shown.map((r) => <RowView key={r.row} r={r} edit={(c, v) => tableEdit(r.row, c, v)} edited={edits[String(r.row)] ?? {}} override={Boolean(overrides[String(r.row)])} setOverride={(b) => { const o = { ...overrides, [String(r.row)]: b }; setOverrides(o); }} />)}</tbody>
@@ -161,10 +161,10 @@ function RowView({ r, edit, edited, override, setOverride }: { r: ValidatedRow; 
 
 function ResultPanel({ result, onAgain, onForce }: { result: Result; onAgain: () => void; onForce?: () => void }) {
   if (result.blocked) return (
-    <div role="alert" className="rounded-lg border border-wait-fill bg-wait-bg p-4 text-body text-wait-text">
+    <div role="alert" className="rounded-group border border-wait-fill bg-wait-bg p-4 text-body text-wait-text">
       <p className="font-medium">This exact file was already imported.</p>
       <p className="mt-1">Importing it again would find every row as a duplicate. <Link className="underline" href={`/orders/import/${result.batch_id}`}>See the earlier import</Link>.</p>
-      <div className="mt-3 flex gap-2">{onForce && <button type="button" onClick={onForce} className="rounded border border-wait-fill px-3 py-1.5">Import it again anyway</button>}<button type="button" onClick={onAgain} className="inline-flex min-h-10 items-center rounded-control border border-control px-3">Choose another file</button></div>
+      <div className="mt-3 flex gap-2">{onForce && <button type="button" onClick={onForce} className="rounded-control border border-wait-fill px-3 py-1.5">Import it again anyway</button>}<button type="button" onClick={onAgain} className="inline-flex min-h-10 items-center rounded-control border border-control px-3">Choose another file</button></div>
     </div>
   );
   const o = result.outcome ?? '';

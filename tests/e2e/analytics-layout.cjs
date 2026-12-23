@@ -18,7 +18,7 @@ fs.mkdirSync(out, { recursive: true });
       return { scrollW: de.scrollWidth, clientW: de.clientWidth, cards: cards.length, cols, over, small, tables, svgs: [...document.querySelectorAll('svg')].every((s) => s.getBoundingClientRect().width <= de.clientWidth + 1) };
     });
     check(m.scrollW <= m.clientW + 1, `${name}: no horizontal page scroll`, `${m.scrollW} > ${m.clientW}`); check(m.over.length === 0, `${name}: nothing outside the viewport except scrollable tables`, m.over.join(', '));
-    check(m.cards === 12, `${name}: 12 advanced cards`); check(w < 640 ? m.cols === 1 : w < 1280 ? m.cols === 2 : m.cols === 3, `${name}: card columns for width`, `cols=${m.cols}`); check(m.tables === 0, `${name}: every table sits in a scroll container`, String(m.tables));
+    check(m.cards === 12, `${name}: 12 comparison rows`); check(m.cols === 1, `${name}: comparison rows are one per line at every width`, `cols=${m.cols}`); check(m.tables === 0, `${name}: every table sits in a scroll container`, String(m.tables));
     check(m.svgs, `${name}: charts fit`); check(m.small.length === 0, `${name}: controls at least 24px`, m.small.slice(0, 4).join(' | '));
     await p.screenshot({ path: path.join(out, `${name}.png`), fullPage: true }); console.log(name, JSON.stringify({ cols: m.cols, scrollW: m.scrollW, clientW: m.clientW })); await ctx.close();
   }

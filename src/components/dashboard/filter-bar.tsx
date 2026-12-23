@@ -37,7 +37,7 @@ export function FilterBar({ action, query, raw, grain, repOptions, deptOptions, 
             <select name="range2" defaultValue={val('range2')} className={field}><option value="">Choose…</option>{DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}</select></label>
           <label className="flex flex-col gap-1 text-note font-medium">From (second, custom)<input name="from2" type="date" defaultValue={val('from2')} className={field} /></label>
           <label className="flex flex-col gap-1 text-note font-medium">To (second, custom)<input name="to2" type="date" defaultValue={val('to2')} className={field} /></label>
-          <p className="max-w-xs pb-1.5 text-xs text-muted">Only used when “A second period I choose” is selected.</p>
+          <p className="max-w-xs pb-1.5 text-note text-muted">Only used when “A second period I choose” is selected.</p>
         </div></details>
       <details className="mt-2" open={advanced}><summary className="cursor-pointer list-item cursor-pointer py-2.5 text-body font-medium text-brand">More filters</summary>
         <div className="mt-2 flex flex-wrap items-end gap-3">

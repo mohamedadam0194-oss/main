@@ -6,7 +6,9 @@ import { parseKpiQuery } from '@/lib/kpi/filters';
 import { defaultGrain, GRAINS, type Grain } from '@/lib/dashboard/config';
 import { buildAdvanced } from '@/lib/analytics/advanced';
 import { MEASURE_BY_ID, parseSelection } from '@/lib/analytics/sales';
-import type { RawParams } from '@/lib/list-query';
+import { hrefWith, type RawParams } from '@/lib/list-query';
+import { LinkTabs } from '@/components/ui/link-tabs';
+import { createClient } from '@/lib/supabase/server';
 import { FilterBar } from '@/components/dashboard/filter-bar';
 import { AdvancedOverview } from './advanced-overview';
 import { SalesAnalytics, SalesSelector } from './sales-analytics';
@@ -27,24 +29,51 @@ import { TableSkeleton } from '@/components/ui/states';
 const clock = () => new Date();   // request time; wrapped so the purity lint accepts it in a server component
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Page 5, sections 1–2: advanced overview and Sales analytics, one shared period/filter form. */
-async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
+export const TABS = [
+  { key: 'overview', label: 'Overview' }, { key: 'sales', label: 'Sales' }, { key: 'warehouse', label: 'Warehouse' }, { key: 'delivery', label: 'Delivery' },
+  { key: 'efficiency', label: 'Efficiency' }, { key: 'bottlenecks', label: 'Bottlenecks' }, { key: 'finance', label: 'Finance' }, { key: 'sla', label: 'SLA' },
+] as const;
+export type TabKey = (typeof TABS)[number]['key'];
+export const parseTab = (v: string | string[] | undefined): TabKey => { const t = Array.isArray(v) ? v[0] : v; return (TABS.find((x) => x.key === t)?.key ?? 'overview'); };
+
+/** Only the open tab is read and drawn. Overview and Sales share one load (the Sales load also supplies the filter lists); every other tab loads its own data and only a light list of names for the filters. */
+async function filterOptions() {
+  const user = await createClient();
+  const [reps, depts] = await Promise.all([user.from('sales_representatives').select('id, name').order('name'), user.from('departments').select('id, name').order('name')]);
+  return { repOptions: (reps.data ?? []).map((r) => ({ id: r.id, name: r.name })), deptOptions: (depts.data ?? []).map((d) => ({ id: d.id, name: d.name })) };
+}
+async function Content({ searchParams, tab }: { searchParams: Promise<RawParams>; tab: TabKey }) {
   const raw = await searchParams; const me = await getSessionProfile(); if (!me) redirect('/login');
   const query = parseKpiQuery(raw, clock()); const g = one(raw.grain) as Grain | undefined;
   const grain: Grain = g && (GRAINS as readonly string[]).includes(g) ? g : defaultGrain(query.period.from, query.period.to);
   const rankBy = MEASURE_BY_ID.has(one(raw.rank) ?? '') ? one(raw.rank)! : 'submitted';
   const sel = parseSelection(raw.reps);
-  const [adv, sales] = await Promise.all([loadAdvanced(me.id, query), loadSales(me.id, query, grain, sel.ids.length ? sel.ids : null)]);
-  const rows = buildAdvanced(adv.a, adv.b);
+  const hiddenTab = <input type="hidden" name="tab" value={tab} />;
+  const errors = query.errors.length > 0 && <div role="alert" className="mb-3 rounded-control border border-wait-fill bg-wait-bg p-3 text-body text-wait-text"><ul className="list-disc ps-5">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>;
+  if (tab === 'overview' || tab === 'sales') {
+    const sales = await loadSales(me.id, query, grain, sel.ids.length ? sel.ids : null);
+    const adv = tab === 'overview' ? await loadAdvanced(me.id, query) : null;
+    return (
+      <>
+        <AutoRefresh seconds={60} />
+        <FilterBar action="/analytics" query={query} raw={raw} grain={grain} repOptions={sales.repOptions} deptOptions={sales.deptOptions} extra={<>{hiddenTab}{tab === 'sales' && <SalesSelector repOptions={sales.repOptions} selected={sel.ids} rankBy={rankBy} />}</>} />
+        {errors}
+        {adv ? <AdvancedOverview rows={buildAdvanced(adv.a, adv.b)} query={query} raw={raw} failed={adv.a === null || (query.compare.period !== null && adv.b === null)} /> : <SalesAnalytics d={{ query, raw, grain, payload: sales.sales, series: sales.series, repOptions: sales.repOptions, selected: sel.ids, rankBy, errors: sel.errors }} />}
+      </>
+    );
+  }
+  const opts = await filterOptions();
   return (
     <>
-      <AutoRefresh seconds={60} />
-      <FilterBar action="/analytics" query={query} raw={raw} grain={grain} repOptions={sales.repOptions} deptOptions={sales.deptOptions} extra={<SalesSelector repOptions={sales.repOptions} selected={sel.ids} rankBy={rankBy} />} />
-      {query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-wait-fill bg-wait-bg p-3 text-sm text-wait-text"><ul className="list-disc pl-5">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      <nav aria-label="Analytics sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#advanced" className="text-brand underline">Advanced overview</a><a href="#sales" className="text-brand underline">Sales analytics</a><a href="#warehouse" className="text-brand underline">Warehouse</a><a href="#delivery" className="text-brand underline">Delivery</a><a href="#finance" className="text-brand underline">Finance</a><a href="#efficiency" className="text-brand underline">Efficiency</a><a href="#bottlenecks" className="text-brand underline">Bottlenecks</a><a href="#sla" className="text-brand underline">SLA performance</a></nav>
-      <details open id="advanced" className="mb-4 rounded-lg border border-line bg-canvas"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Advanced overview</summary><div className="p-3 pt-1"><AdvancedOverview rows={rows} query={query} raw={raw} failed={adv.a === null || (query.compare.period !== null && adv.b === null)} /></div></details>
-      <details open id="sales" className="mb-4 rounded-lg border border-line bg-canvas"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">Sales analytics</summary><div className="p-3 pt-1">
-        <SalesAnalytics d={{ query, raw, grain, payload: sales.sales, series: sales.series, repOptions: sales.repOptions, selected: sel.ids, rankBy, errors: sel.errors }} /></div></details>
+      <FilterBar action="/analytics" query={query} raw={raw} grain={grain} repOptions={opts.repOptions} deptOptions={opts.deptOptions} extra={hiddenTab} />
+      {errors}
+      <Suspense fallback={<TableSkeleton rows={6} />}>
+        {tab === 'warehouse' && <WarehouseContent searchParams={searchParams} />}
+        {tab === 'delivery' && <DeliveryContent searchParams={searchParams} />}
+        {tab === 'efficiency' && <EfficiencyContent searchParams={searchParams} />}
+        {tab === 'bottlenecks' && <BottleneckContent searchParams={searchParams} />}
+        {tab === 'finance' && <FinanceContent searchParams={searchParams} />}
+      </Suspense>
     </>
   );
 }
@@ -75,19 +104,9 @@ async function BottleneckContent({ searchParams }: { searchParams: Promise<RawPa
   const b = await loadBottlenecks(me.id, from, to, pp.from.toISOString(), pp.to.toISOString(), filters, mode, grain);
   return <BottleneckAnalytics d={{ model: buildBottlenecks(b.cur, b.prev, b.stats, b.hist, b.baseline, b.depts), series: b.series, query, prevLabel: pp.label.replace(/^Previous period: /, ''), raw, grain }} />;
 }
-const box = 'mb-4 rounded-lg border border-line bg-canvas'; const sum = 'cursor-pointer px-3 py-2.5 text-base font-semibold';
-/** Page 5, sections 3–4: warehouse and delivery analytics. Each streams in on its own; both share one cached set of database calls. */
-export function WarehouseDeliverySections({ searchParams }: { searchParams: Promise<RawParams> }) {
-  return (
-    <>
-      <details open id="warehouse" className={box}><summary className={sum}>Warehouse analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><WarehouseContent searchParams={searchParams} /></Suspense></div></details>
-      <details open id="delivery" className={box}><summary className={sum}>Delivery analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><DeliveryContent searchParams={searchParams} /></Suspense></div></details>
-      <details open id="efficiency" className={box}><summary className={sum}>End-to-end operational efficiency</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><EfficiencyContent searchParams={searchParams} /></Suspense></div></details>
-      <details open id="bottlenecks" className={box}><summary className={sum}>Bottlenecks and delay analysis</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><BottleneckContent searchParams={searchParams} /></Suspense></div></details>
-      <details open id="finance" className={box}><summary className={sum}>Finance analytics</summary><div className="p-3 pt-1"><Suspense fallback={<TableSkeleton rows={6} />}><FinanceContent searchParams={searchParams} /></Suspense></div></details>
-    </>
-  );
+export function AnalyticsTabs({ raw, tab }: { raw: RawParams; tab: TabKey }) {
+  return <LinkTabs label="Analytics sections" active={tab} tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: hrefWith('/analytics', raw, { tab: t.key === 'overview' ? null : t.key }) }))} />;
 }
-export function AnalyticsMain({ searchParams }: { searchParams: Promise<RawParams> }) {
-  return <Suspense fallback={<TableSkeleton rows={8} />}><Content searchParams={searchParams} /></Suspense>;
+export function AnalyticsMain({ searchParams, tab }: { searchParams: Promise<RawParams>; tab: TabKey }) {
+  return <Suspense fallback={<TableSkeleton rows={8} />}><Content searchParams={searchParams} tab={tab} /></Suspense>;
 }

@@ -29,22 +29,22 @@ function changeText(c: NonNullable<CardView['change']>): string {
 function Card({ c, raw }: { c: CardView; raw: RawParams }) {
   const href = drillHref(raw, c.metric, c.segment);
   return (
-    <article className="flex min-w-0 flex-col rounded-lg border border-line bg-surface p-3" aria-label={c.label}>
-      <h3 className="text-xs font-medium text-ink"><span title={c.help}>{c.label}</span></h3>
+    <article className="flex min-w-0 flex-col rounded-group border border-line bg-surface p-3" aria-label={c.label}>
+      <h3 className="text-note font-medium text-ink"><span title={c.help}>{c.label}</span></h3>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">
         {c.state === 'value' && c.value !== null && c.value > 0 || (c.state === 'value' && c.value === 0) ? <Link href={href} prefetch={false} className="-my-1 inline-block min-h-8 min-w-8 py-1 underline decoration-line underline-offset-4 hover:decoration-brand">{c.display}</Link> : <span title={c.notes[0]}>{c.display}</span>}
       </p>
-      {c.sub && <p className="text-xs text-muted">{c.sub}{c.extraLink && <> · <Link href={drillHref(raw, c.extraLink.metric, c.extraLink.segment)} prefetch={false} className="inline-block min-h-6 min-w-6 py-1 text-brand underline">{c.extraLink.label}</Link></>}</p>}
-      {c.change && <p className={`mt-1 text-xs ${TONE[c.change.verdict]}`}>{changeText(c.change)} <span className="text-muted">vs {c.previousDisplay}</span></p>}
-      {c.notes.length > 0 && <p className="mt-1 text-xs text-muted">{c.notes[0]}</p>}
+      {c.sub && <p className="text-note text-muted">{c.sub}{c.extraLink && <> · <Link href={drillHref(raw, c.extraLink.metric, c.extraLink.segment)} prefetch={false} className="inline-block min-h-6 min-w-6 py-1 text-brand underline">{c.extraLink.label}</Link></>}</p>}
+      {c.change && <p className={`mt-1 text-note ${TONE[c.change.verdict]}`}>{changeText(c.change)} <span className="text-muted">vs {c.previousDisplay}</span></p>}
+      {c.notes.length > 0 && <p className="mt-1 text-note text-muted">{c.notes[0]}</p>}
     </article>
   );
 }
 
 function Section({ title, hint, open, children, id }: { title: string; hint?: string; open?: boolean; children: React.ReactNode; id: string }) {
   return (
-    <details open={open} className="mb-4 rounded-lg border border-line bg-canvas" id={id}>
-      <summary className="cursor-pointer px-3 py-2.5 text-base font-semibold text-ink">{title}{hint && <span className="ml-2 text-xs font-normal text-muted">{hint}</span>}</summary>
+    <details open={open} className="mb-4 rounded-group border border-line bg-canvas" id={id}>
+      <summary className="cursor-pointer px-3 py-2.5 text-section text-ink">{title}{hint && <span className="ms-2 text-note font-normal text-muted">{hint}</span>}</summary>
       <div className="grid gap-3 p-3 pt-1 lg:grid-cols-2">{children}</div>
     </details>
   );
@@ -61,9 +61,9 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
   return (
     <>
       <FilterBar action="/dashboard" query={d.query} raw={d.raw} grain={d.grain} repOptions={d.repOptions} deptOptions={d.deptOptions} />
-      <p className="mb-3 text-sm text-ink" data-testid="period-label">Showing <b>{d.query.period.label}</b>{d.query.compare.period ? <> compared with <b>{d.query.compare.period.label}</b></> : null}. Times are in Africa/Cairo. {d.query.mode === 'asof' ? 'States are read as of the end of the period.' : 'States are read as they are now.'}</p>
-      {d.query.errors.length > 0 && <div role="alert" className="mb-3 rounded border border-wait-fill bg-wait-bg p-3 text-sm text-wait-text"><ul className="list-disc pl-5">{d.query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
-      {d.failed.cards && <div role="alert" className="mb-3 rounded border border-late-fill bg-late-bg p-3 text-sm text-late-text">The figures could not be calculated. Nothing is shown as zero. <Link href={dashboardHref(raw)} prefetch={false} className="underline">Retry</Link></div>}
+      <p className="mb-3 text-body text-ink" data-testid="period-label">Showing <b>{d.query.period.label}</b>{d.query.compare.period ? <> compared with <b>{d.query.compare.period.label}</b></> : null}. Times are in Africa/Cairo. {d.query.mode === 'asof' ? 'States are read as of the end of the period.' : 'States are read as they are now.'}</p>
+      {d.query.errors.length > 0 && <div role="alert" className="mb-3 rounded-control border border-wait-fill bg-wait-bg p-3 text-body text-wait-text"><ul className="list-disc ps-5">{d.query.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
+      {d.failed.cards && <div role="alert" className="mb-3 rounded-control border border-late-fill bg-late-bg p-3 text-body text-late-text">The figures could not be calculated. Nothing is shown as zero. <Link href={dashboardHref(raw)} prefetch={false} className="underline">Retry</Link></div>}
 
       <div className="mb-4 space-y-4">
         <FlowBand ops={d.ops} cards={d.cards} raw={raw} />
@@ -81,12 +81,12 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
 
       <Section id="operations" title="Operational overview" hint="position at the end of the period" open>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-2" data-testid="ops">
-          {d.ops.map((o) => <div key={o.id} className="rounded-lg border border-line bg-surface p-3"><p className="text-xs font-medium text-ink" title={o.help}>{o.label}</p>
+          {d.ops.map((o) => <div key={o.id} className="rounded-group border border-line bg-surface p-3"><p className="text-note font-medium text-ink" title={o.help}>{o.label}</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{o.n === null ? 'Unavailable' : o.n === 0 ? <span>0</span> : <Link href={drillHref(raw, 'ops', o.segment)} prefetch={false} className="inline-block min-h-8 min-w-8 py-1 underline decoration-line underline-offset-4">{formatNumber(o.n)}</Link>}</p>
-            {o.id === 'approaching' && d.slaConfigured === false && <p className="text-xs text-muted">No SLA targets configured.</p>}</div>)}
+            {o.id === 'approaching' && d.slaConfigured === false && <p className="text-note text-muted">No SLA targets configured.</p>}</div>)}
         </div>
         <HBarChart title="Delayed orders by department" caption="Open orders past their date or SLA target, by responsible department" color="var(--chart-3)" bars={d.deptDelays.map((x) => ({ label: x.name, value: x.n, href: drillHref(raw, 'ops', `delayed_dept:${x.code}`) }))} />
-        <div className="rounded-lg border border-line bg-surface p-3 text-xs text-ink"><p className="mb-1 font-semibold text-ink">How these lists overlap</p><ul className="list-disc space-y-1 pl-4">{OVERLAP_NOTES.map((t) => <li key={t}>{t}</li>)}</ul></div>
+        <div className="rounded-group border border-line bg-surface p-3 text-note text-ink"><p className="mb-1 font-semibold text-ink">How these lists overlap</p><ul className="list-disc space-y-1 ps-4">{OVERLAP_NOTES.map((t) => <li key={t}>{t}</li>)}</ul></div>
       </Section>
 
       <Tabs label="Detail by area" defaultValue="delivery" tabs={[
@@ -101,15 +101,15 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
         <ColumnChart title={`${GRAIN_LABELS[grain]} order intake`} caption="Orders received in each period" points={received.map((p) => ({ ...ptsCol(p, 'orders'), href: drillHref(raw, 'received', 'orders', { bucket: p.bucket, grain }) }))} />
         <HBarChart title="Distribution of orders" caption="Each representative’s share of orders received" unit="share" bars={share(reps, 'received').map((s) => ({ label: s.name, value: Math.round(s.pct * 10) / 10, sub: `${s.n} orders` }))} />
         <HBarChart title="Top representatives by volume" caption="Five highest by orders received" bars={topN.filter((r) => r.received > 0).map((r, i) => ({ label: `${i + 1}. ${r.name}`, value: r.received, href: r.rep_id ? drillHref(raw, 'received', 'orders', { rep: r.rep_id }) : undefined }))} />
-        <div className="min-w-0 rounded-lg border border-line bg-surface p-3 lg:col-span-2"><p className="mb-2 text-sm font-semibold text-ink">Comparative performance</p>
-          {reps.length === 0 ? <p className="py-4 text-center text-sm text-muted" role="status">No representative activity in this period.</p> : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-left text-sm"><thead><tr className="border-b border-line text-xs"><th scope="col" className="py-1 pr-3">Representative</th><th scope="col" className="py-1 pr-3 text-right">Received</th><th scope="col" className="py-1 pr-3 text-right">Delivered</th><th scope="col" className="py-1 pr-3 text-right">Completed</th><th scope="col" className="py-1 text-right">Delivery rate</th></tr></thead>
-              <tbody>{reps.map((r) => { const rt = repRate(r); return <tr key={r.rep_id ?? 'none'} className="border-b border-line"><th scope="row" className="py-1 pr-3 font-normal">{r.name}</th><td className="py-1 pr-3 text-right tabular-nums">{r.received}</td><td className="py-1 pr-3 text-right tabular-nums">{r.delivered}</td><td className="py-1 pr-3 text-right tabular-nums">{r.completed}</td><td className="py-1 text-right tabular-nums">{rt === null ? 'N/A' : `${rt.toFixed(1)}%`}</td></tr>; })}</tbody></table></div>)}
-          <p className="mt-2 text-xs text-muted">Received and delivery rate count orders received in the period; Delivered and Completed count events in the period.</p></div>
+        <div className="min-w-0 rounded-group border border-line bg-surface p-3 lg:col-span-2"><p className="mb-2 text-body font-semibold text-ink">Comparative performance</p>
+          {reps.length === 0 ? <p className="py-4 text-center text-body text-muted" role="status">No representative activity in this period.</p> : (
+            <div className="overflow-x-auto"><table className="w-full min-w-[30rem] text-start text-body"><thead><tr className="border-b border-line text-note"><th scope="col" className="py-1 pe-3">Representative</th><th scope="col" className="py-1 pe-3 text-right">Received</th><th scope="col" className="py-1 pe-3 text-right">Delivered</th><th scope="col" className="py-1 pe-3 text-right">Completed</th><th scope="col" className="py-1 text-right">Delivery rate</th></tr></thead>
+              <tbody>{reps.map((r) => { const rt = repRate(r); return <tr key={r.rep_id ?? 'none'} className="border-b border-line"><th scope="row" className="py-1 pe-3 font-normal">{r.name}</th><td className="py-1 pe-3 text-right tabular-nums">{r.received}</td><td className="py-1 pe-3 text-right tabular-nums">{r.delivered}</td><td className="py-1 pe-3 text-right tabular-nums">{r.completed}</td><td className="py-1 text-right tabular-nums">{rt === null ? 'N/A' : `${rt.toFixed(1)}%`}</td></tr>; })}</tbody></table></div>)}
+          <p className="mt-2 text-note text-muted">Received and delivery rate count orders received in the period; Delivered and Completed count events in the period.</p></div>
         </> },
         { value: 'finance', label: 'Finance', panel: <>
         <HBarChart title="Confirmed vs pending payments" caption="Orders delivered in the period" color="var(--chart-2)" bars={[{ label: 'Confirmed', value: payOk, href: drillHref(raw, 'payment_confirmation', 'numerator') }, { label: 'Pending', value: payNo, href: drillHref(raw, 'payment_confirmation', 'pending_payment') }]} />
-        <div className="rounded-lg border border-line bg-surface p-3"><p className="text-sm font-semibold text-ink">Payment confirmation rate</p><p className="mt-1 text-2xl font-semibold tabular-nums">{card('payment_rate').display}</p><p className="text-xs text-muted">{card('payment_rate').sub ?? card('payment_rate').notes[0] ?? ''}</p></div>
+        <div className="rounded-group border border-line bg-surface p-3"><p className="text-body font-semibold text-ink">Payment confirmation rate</p><p className="mt-1 text-2xl font-semibold tabular-nums">{card('payment_rate').display}</p><p className="text-note text-muted">{card('payment_rate').sub ?? card('payment_rate').notes[0] ?? ''}</p></div>
         <ColumnChart title={`${GRAIN_LABELS[grain]} payment confirmations`} caption="Payments confirmed in each period (by confirmation date)" color="var(--chart-2)" points={payEv.map((p) => ({ ...ptsCol(p, 'confirmed'), href: drillHref(raw, 'payment_events', 'confirmed', { bucket: p.bucket, grain }) }))} />
         <LineChart title="Payment confirmation rate trend" caption="Share of orders delivered in each period whose payment is confirmed" color="var(--chart-2)" points={prate.map((p) => ({ label: lab(p.bucket), value: p.rate, detail: `${p.values.numerator} of ${p.values.denominator}` }))} />
         <Money m={d.money} failed={d.failed.money} />
@@ -117,20 +117,20 @@ export function DashboardView({ d }: { d: DashboardViewData }) {
       ]} />
 
 
-      <p className="mb-6 text-xs text-muted">Numbers on cards and charts open the exact orders behind them. Everything here is limited to the orders your role may see.</p>
+      <p className="mb-6 text-note text-muted">Numbers on cards and charts open the exact orders behind them. Everything here is limited to the orders your role may see.</p>
     </>
   );
 }
 
 function Money({ m, failed }: { m: MoneyPayload | null; failed: boolean }) {
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-surface p-3 lg:col-span-2"><p className="text-sm font-semibold text-ink">Payment values</p>
-      {failed || !m ? <p role="alert" className="mt-1 text-sm text-late-text">Payment values could not be loaded.</p>
-        : !m.visible ? <p className="mt-1 text-sm text-muted">Amounts are not shown for your role.</p>
-        : m.currencies.length === 0 ? <p className="mt-1 text-sm text-muted" role="status">No amounts are recorded for the orders in this period, so no monetary value is shown.</p>
-        : <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[26rem] text-left text-sm"><thead><tr className="border-b border-line text-xs"><th scope="col" className="py-1 pr-3">Currency</th><th scope="col" className="py-1 pr-3 text-right">Confirmed (payment records)</th><th scope="col" className="py-1 text-right">Awaiting confirmation (order amounts)</th></tr></thead>
-          <tbody>{m.currencies.map((c) => <tr key={c.currency} className="border-b border-line"><th scope="row" className="py-1 pr-3 font-normal">{c.currency}</th><td className="py-1 pr-3 text-right tabular-nums">{m.receipts_visible === false ? <span className="text-xs text-muted">Finance and administrators only</span> : <>{formatMoney(c.confirmed_amount, c.currency)} <span className="text-xs text-muted">({c.confirmed_with_amount} {c.confirmed_with_amount === 1 ? 'record' : 'records'})</span></>}</td><td className="py-1 text-right tabular-nums">{formatMoney(c.pending_amount, c.currency)} <span className="text-xs text-muted">({c.pending_with_amount} {c.pending_with_amount === 1 ? 'order' : 'orders'})</span></td></tr>)}</tbody></table>
-          {((m.confirmed_without_amount ?? 0) > 0 || (m.pending_without_amount ?? 0) > 0) && <p className="mt-1 text-xs text-muted">Not included, no amount recorded: {m.receipts_visible === false ? '' : `${m.confirmed_without_amount ?? 0} confirmed payment(s) and `}{m.pending_without_amount ?? 0} pending order(s).</p>}</div>}
+    <div className="min-w-0 rounded-group border border-line bg-surface p-3 lg:col-span-2"><p className="text-body font-semibold text-ink">Payment values</p>
+      {failed || !m ? <p role="alert" className="mt-1 text-body text-late-text">Payment values could not be loaded.</p>
+        : !m.visible ? <p className="mt-1 text-body text-muted">Amounts are not shown for your role.</p>
+        : m.currencies.length === 0 ? <p className="mt-1 text-body text-muted" role="status">No amounts are recorded for the orders in this period, so no monetary value is shown.</p>
+        : <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[26rem] text-start text-body"><thead><tr className="border-b border-line text-note"><th scope="col" className="py-1 pe-3">Currency</th><th scope="col" className="py-1 pe-3 text-right">Confirmed (payment records)</th><th scope="col" className="py-1 text-right">Awaiting confirmation (order amounts)</th></tr></thead>
+          <tbody>{m.currencies.map((c) => <tr key={c.currency} className="border-b border-line"><th scope="row" className="py-1 pe-3 font-normal">{c.currency}</th><td className="py-1 pe-3 text-right tabular-nums">{m.receipts_visible === false ? <span className="text-note text-muted">Finance and administrators only</span> : <>{formatMoney(c.confirmed_amount, c.currency)} <span className="text-note text-muted">({c.confirmed_with_amount} {c.confirmed_with_amount === 1 ? 'record' : 'records'})</span></>}</td><td className="py-1 text-right tabular-nums">{formatMoney(c.pending_amount, c.currency)} <span className="text-note text-muted">({c.pending_with_amount} {c.pending_with_amount === 1 ? 'order' : 'orders'})</span></td></tr>)}</tbody></table>
+          {((m.confirmed_without_amount ?? 0) > 0 || (m.pending_without_amount ?? 0) > 0) && <p className="mt-1 text-note text-muted">Not included, no amount recorded: {m.receipts_visible === false ? '' : `${m.confirmed_without_amount ?? 0} confirmed payment(s) and `}{m.pending_without_amount ?? 0} pending order(s).</p>}</div>}
     </div>
   );
 }

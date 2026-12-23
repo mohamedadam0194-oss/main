@@ -14,22 +14,22 @@ const link = (raw: RawParams, metric: string, segment: string, text: string, rep
 
 export function DeliveryAnalytics({ d }: { d: DeliveryViewData }) {
   const { model: m, raw, grain } = d;
-  if (m.failed) return <div role="alert" className="rounded border border-late-fill bg-late-bg p-3 text-sm text-late-text">Delivery figures could not be calculated. Nothing is shown as zero.</div>;
+  if (m.failed) return <div role="alert" className="rounded-control border border-late-fill bg-late-bg p-3 text-body text-late-text">Delivery figures could not be calculated. Nothing is shown as zero.</div>;
   const days = (['day', 'week', 'month'] as const).map((g) => ({ g, pts: buildSeries(d.series, `del_${g}`, g, ['orders']) }));
   const ver = buildSeries(d.series, 'ver', grain, ['confirmed']); const vmean = seriesMeans(d.seriesStats, 'verif', grain);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink" data-testid="del-period">{d.query.period.label} · Africa/Cairo.</p>
+      <p className="text-body text-ink" data-testid="del-period">{d.query.period.label} · Africa/Cairo.</p>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" data-testid="del-cards">
         {m.cards.map((c) => (
-          <article key={c.id} aria-label={c.label} className="min-w-0 rounded-lg border border-line bg-surface p-3"><h3 className="text-xs font-medium text-ink" title={c.note}>{c.label}</h3>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{c.display === 'N/A' || c.display === 'Unavailable' ? c.display : link(raw, c.metric, c.segment, c.display)}</p>{c.sub && <p className="text-xs text-muted">{c.sub}</p>}<p className="mt-1 text-xs text-muted">{c.note}</p></article>))}
+          <article key={c.id} aria-label={c.label} className="min-w-0 rounded-group border border-line bg-surface p-3"><h3 className="text-note font-medium text-ink" title={c.note}>{c.label}</h3>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{c.display === 'N/A' || c.display === 'Unavailable' ? c.display : link(raw, c.metric, c.segment, c.display)}</p>{c.sub && <p className="text-note text-muted">{c.sub}</p>}<p className="mt-1 text-note text-muted">{c.note}</p></article>))}
       </div>
-      <div role="note" className="rounded-lg border border-wait-fill bg-wait-bg p-3 text-sm text-wait-text" data-testid="late-vs-overdue"><b>Delivered late and overdue now are different things.</b> “Delivered late” counts deliveries already made after the expected date: it is history and can only grow as time passes. “Overdue now” counts orders still waiting, past their date: it is open work and falls when they are delivered. An order whose delivery was reversed returns to overdue and leaves delivered-late.</div>
+      <div role="note" className="rounded-group border border-wait-fill bg-wait-bg p-3 text-body text-wait-text" data-testid="late-vs-overdue"><b>Delivered late and overdue now are different things.</b> “Delivered late” counts deliveries already made after the expected date: it is history and can only grow as time passes. “Overdue now” counts orders still waiting, past their date: it is open work and falls when they are delivered. An order whose delivery was reversed returns to overdue and leaves delivered-late.</div>
 
-      <section aria-label="Delivery times" className="min-w-0 rounded-lg border border-line bg-surface p-3"><h3 className="mb-2 text-sm font-semibold">Delivery and verification times: minimum, mean, median, maximum</h3>
+      <section aria-label="Delivery times" className="min-w-0 rounded-group border border-line bg-surface p-3"><h3 className="mb-2 text-body font-semibold">Delivery and verification times: minimum, mean, median, maximum</h3>
         <DurationTable raw={raw} rows={[m.deliveryTime, m.verificationTime, m.lateTime, m.overdueTime]} />
-        <p className="mt-2 text-xs text-muted">Orders whose timestamps are missing or out of order are listed and linked, never averaged. “How late” and “How overdue” measure from the expected collection date.</p></section>
+        <p className="mt-2 text-note text-muted">Orders whose timestamps are missing or out of order are listed and linked, never averaged. “How late” and “How overdue” measure from the expected collection date.</p></section>
 
       <div className="grid gap-3 lg:grid-cols-2">
         {days.map(({ g, pts }) => <ColumnChart key={g} title={`${GRAIN_LABELS[g]} deliveries`} caption="Orders delivered in each period (by delivery date)" points={pts.map((p) => ({ label: bucketLabel(p.bucket, g), value: p.values.orders, href: drillHref(raw, 'delivered', 'orders', { bucket: p.bucket, grain: g, src: 'analytics' }) }))} />)}
@@ -42,11 +42,11 @@ export function DeliveryAnalytics({ d }: { d: DeliveryViewData }) {
         <ColumnChart title="Overdue now: how overdue (open work)" caption="Orders not yet delivered past the expected date, by how overdue." color="var(--chart-3)" points={m.overdueBins.map((b) => ({ label: b.label, value: b.n, href: b.n > 0 ? drillHref(raw, 'delayed', 'past_deadline', { src: 'analytics', vf: b.from, vt: b.to }) : undefined }))} />
       </div>
 
-      <section aria-label="By representative" className="min-w-0 rounded-lg border border-line bg-surface p-3"><h3 className="mb-2 text-sm font-semibold">Deliveries by representative</h3>
-        {m.reps.length === 0 ? <p className="py-3 text-center text-sm text-muted" role="status">No deliveries or overdue orders in this period.</p> : (
-          <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-left text-sm" data-testid="del-rep-table"><thead><tr className="border-b border-line text-xs"><th scope="col" className="py-1 pr-3">Representative</th><th scope="col" className="py-1 pr-3 text-right">Delivered</th><th scope="col" className="py-1 pr-3 text-right">Verified</th><th scope="col" className="py-1 pr-3 text-right">Unverified</th><th scope="col" className="py-1 pr-3 text-right">Delivered late (history)</th><th scope="col" className="py-1 text-right">Overdue now</th></tr></thead>
-            <tbody>{m.reps.map((r) => <tr key={r.rep_id ?? 'none'} className="border-b border-line"><th scope="row" className="py-1 pr-3 font-normal">{r.name}</th>
-              {([['delivered', 'delivered', 'orders'], ['verified', 'delivery_confirmation', 'numerator'], ['unverified', 'delivery_confirmation', 'pending_confirmation'], ['late', 'on_time_delivery', 'late'], ['overdue', 'delayed', 'past_deadline']] as const).map(([k, metric, segment]) => <td key={k} className="py-1 pr-3 text-right tabular-nums last:pr-0">{r[k] > 0 && r.rep_id ? link(raw, metric, segment, String(r[k]), r.rep_id) : r[k]}</td>)}</tr>)}</tbody></table></div>)}</section>
+      <section aria-label="By representative" className="min-w-0 rounded-group border border-line bg-surface p-3"><h3 className="mb-2 text-body font-semibold">Deliveries by representative</h3>
+        {m.reps.length === 0 ? <p className="py-3 text-center text-body text-muted" role="status">No deliveries or overdue orders in this period.</p> : (
+          <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-start text-body" data-testid="del-rep-table"><thead><tr className="border-b border-line text-note"><th scope="col" className="py-1 pe-3">Representative</th><th scope="col" className="py-1 pe-3 text-right">Delivered</th><th scope="col" className="py-1 pe-3 text-right">Verified</th><th scope="col" className="py-1 pe-3 text-right">Unverified</th><th scope="col" className="py-1 pe-3 text-right">Delivered late (history)</th><th scope="col" className="py-1 text-right">Overdue now</th></tr></thead>
+            <tbody>{m.reps.map((r) => <tr key={r.rep_id ?? 'none'} className="border-b border-line"><th scope="row" className="py-1 pe-3 font-normal">{r.name}</th>
+              {([['delivered', 'delivered', 'orders'], ['verified', 'delivery_confirmation', 'numerator'], ['unverified', 'delivery_confirmation', 'pending_confirmation'], ['late', 'on_time_delivery', 'late'], ['overdue', 'delayed', 'past_deadline']] as const).map(([k, metric, segment]) => <td key={k} className="py-1 pe-3 text-right tabular-nums last:pe-0">{r[k] > 0 && r.rep_id ? link(raw, metric, segment, String(r[k]), r.rep_id) : r[k]}</td>)}</tr>)}</tbody></table></div>)}</section>
     </div>
   );
 }

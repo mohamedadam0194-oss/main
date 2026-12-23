@@ -7,13 +7,13 @@ export interface Bar { label: string; value: number; href?: string; sub?: string
 
 export function ChartFrame({ title, caption, children, table, empty }: { title: string; caption?: string; children: React.ReactNode; table?: { head: string[]; rows: (string | number)[][] }; empty?: boolean }) {
   return (
-    <figure className="min-w-0 rounded-lg border border-line bg-surface p-3">
-      <figcaption className="mb-2"><span className="block text-sm font-semibold text-ink">{title}</span>{caption && <span className="block text-xs text-muted">{caption}</span>}</figcaption>
+    <figure className="min-w-0 rounded-group border border-line bg-surface p-3">
+      <figcaption className="mb-2"><span className="block text-body font-semibold text-ink">{title}</span>{caption && <span className="block text-note text-muted">{caption}</span>}</figcaption>
       {empty ? <p role="status" className="py-8 text-center text-body text-muted">No data in this period.</p> : <ChartTip>{children}</ChartTip>}
       {table && !empty && (
-        <details className="mt-2 text-xs"><summary className="cursor-pointer text-brand underline">Show data table</summary>
-          <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[16rem] text-left"><thead><tr>{table.head.map((h) => <th key={h} scope="col" className="border-b border-line py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="border-b border-line py-1 pr-3 tabular-nums">{c}</td>)}</tr>)}</tbody></table></div></details>
+        <details className="mt-2 text-note"><summary className="cursor-pointer text-brand underline">Show data table</summary>
+          <div className="mt-1 overflow-x-auto"><table className="w-full min-w-[16rem] text-start"><thead><tr>{table.head.map((h) => <th key={h} scope="col" className="border-b border-line py-1 pe-3 font-medium">{h}</th>)}</tr></thead>
+            <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="border-b border-line py-1 pe-3 tabular-nums">{c}</td>)}</tr>)}</tbody></table></div></details>
       )}
     </figure>
   );
@@ -58,13 +58,13 @@ export function HBarChart({ title, caption, bars, unit = 'orders', color = PAL.b
     <ChartFrame title={title} caption={caption} empty={bars.length === 0} table={{ head: ['Item', unit, ''], rows: bars.map((b) => [b.label, b.value, b.sub ?? '']) }}>
       <ul className="space-y-1.5" aria-label={title}>
         {bars.map((b, i) => (
-          <li key={i} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 text-xs sm:grid-cols-[minmax(0,9rem)_1fr_auto]">
+          <li key={i} className="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-2 text-note sm:grid-cols-[minmax(0,9rem)_1fr_auto]">
             <span className="truncate" title={b.label}>{b.label}</span>
-            <span className="h-3 rounded bg-sunken" aria-hidden="true"><span className="block h-3 rounded" style={{ width: `${(b.value / max) * 100}%`, background: color }} /></span>
+            <span className="h-3 rounded-control bg-sunken" aria-hidden="true"><span className="block h-3 rounded" style={{ width: `${(b.value / max) * 100}%`, background: color }} /></span>
             {b.href ? <Link href={b.href} prefetch={false} className="inline-block min-h-6 min-w-6 py-1 text-right tabular-nums font-medium text-brand underline">{b.value}{b.sub ? ` · ${b.sub}` : ''}</Link> : <span className="tabular-nums font-medium">{b.value}{b.sub ? ` · ${b.sub}` : ''}</span>}
           </li>))}
       </ul>
-      {bars.length === 0 && emptyNote && <p className="text-sm text-muted">{emptyNote}</p>}
+      {bars.length === 0 && emptyNote && <p className="text-body text-muted">{emptyNote}</p>}
     </ChartFrame>
   );
 }
@@ -75,7 +75,7 @@ export function SplitBar({ title, caption, a, b, href }: { title: string; captio
   return (
     <ChartFrame title={title} caption={caption} empty={t === 0} table={{ head: ['Part', 'Orders', 'Share'], rows: [[a.label, a.value, t ? `${((a.value / t) * 100).toFixed(1)}%` : 'N/A'], [b.label, b.value, t ? `${((b.value / t) * 100).toFixed(1)}%` : 'N/A']] }}>
       <div className="flex h-5 overflow-hidden rounded" role="img" aria-label={`${a.label} ${a.value}, ${b.label} ${b.value}`}><span style={{ width: `${(a.value / (t || 1)) * 100}%`, background: PAL.bar }} /><span style={{ width: `${(b.value / (t || 1)) * 100}%`, background: PAL.bar2 }} /></div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-note">
         {[[a, PAL.bar], [b, PAL.bar2]].map(([x, col]) => { const p = x as typeof a; return <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: col as string }} />{p.href ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.value}</b> ({t ? ((p.value / t) * 100).toFixed(1) : 'N/A'}%)</li>; })}
       </ul>
     </ChartFrame>
@@ -100,8 +100,8 @@ export function MultiLineChart({ title, caption, labels, series, unit = 'orders'
           {s.values.map((v, i) => <g key={i}><Marker i={si} x={x(i)} y={y(v)} color={SERIES_COLORS[si]} /><title>{`${s.name} — ${labels[i]}: ${v} ${unit}`}</title></g>)}</g>)}
         {labels.map((l, i) => i % every === 0 && <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fill={PAL.text}>{l}</text>)}
       </svg>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Legend">{drawn.map((s, i) => <li key={s.name} className="flex items-center gap-1"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><Marker i={i} x={7} y={7} color={SERIES_COLORS[i]} /></svg>{s.name}</li>)}</ul>
-      {(hidden > 0 || series.length > drawn.length) && <p className="mt-1 text-xs text-muted">Only the first {SERIES_COLORS.length} are drawn; all {series.length + hidden} are in the data table.</p>}
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-note" aria-label="Legend">{drawn.map((s, i) => <li key={s.name} className="flex items-center gap-1"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><Marker i={i} x={7} y={7} color={SERIES_COLORS[i]} /></svg>{s.name}</li>)}</ul>
+      {(hidden > 0 || series.length > drawn.length) && <p className="mt-1 text-note text-muted">Only the first {SERIES_COLORS.length} are drawn; all {series.length + hidden} are in the data table.</p>}
     </ChartFrame>
   );
 }
@@ -112,10 +112,10 @@ export function StackedBars({ title, caption, rows, aLabel, bLabel }: { title: s
   return (
     <ChartFrame title={title} caption={caption} empty={rows.length === 0 || rows.every((r) => r.a + r.b === 0)} table={{ head: ['Representative', aLabel, bLabel], rows: rows.map((r) => [r.label, r.a, r.b]) }}>
       <ul className="space-y-2" aria-label={title}>{rows.map((r) => (
-        <li key={r.label} className="text-xs"><div className="mb-0.5 flex justify-between gap-2"><span className="truncate" title={r.label}>{r.label}</span><span className="tabular-nums">
+        <li key={r.label} className="text-note"><div className="mb-0.5 flex justify-between gap-2"><span className="truncate" title={r.label}>{r.label}</span><span className="tabular-nums">
           {r.hrefA ? <Link href={r.hrefA} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{aLabel} {r.a}</Link> : `${aLabel} ${r.a}`} · {r.hrefB ? <Link href={r.hrefB} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{bLabel} {r.b}</Link> : `${bLabel} ${r.b}`}</span></div>
-          <div className="flex h-3 overflow-hidden rounded bg-sunken" aria-hidden="true" style={{ width: `${((r.a + r.b) / max) * 100}%`, minWidth: '2px' }}><span style={{ width: `${r.a + r.b ? (r.a / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar }} /><span style={{ width: `${r.a + r.b ? (r.b / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar2 }} /></div></li>))}</ul>
-      <p className="mt-2 flex gap-4 text-xs"><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar }} />{aLabel}</span><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar2 }} />{bLabel}</span></p>
+          <div className="flex h-3 overflow-hidden rounded-control bg-sunken" aria-hidden="true" style={{ width: `${((r.a + r.b) / max) * 100}%`, minWidth: '2px' }}><span style={{ width: `${r.a + r.b ? (r.a / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar }} /><span style={{ width: `${r.a + r.b ? (r.b / (r.a + r.b)) * 100 : 0}%`, background: PAL.bar2 }} /></div></li>))}</ul>
+      <p className="mt-2 flex gap-4 text-note"><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar }} />{aLabel}</span><span className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PAL.bar2 }} />{bLabel}</span></p>
     </ChartFrame>
   );
 }
@@ -143,8 +143,8 @@ export function PartsBar({ title, caption, parts }: { title: string; caption?: s
   const t = parts.reduce((s, p) => s + p.n, 0);
   return (
     <ChartFrame title={title} caption={caption} empty={t === 0} table={{ head: ['Status', 'Orders', 'Share'], rows: parts.map((p) => [p.label, p.n, t ? `${((p.n / t) * 100).toFixed(1)}%` : 'N/A']) }}>
-      <div className="flex h-5 overflow-hidden rounded bg-sunken" role="img" aria-label={parts.map((p) => `${p.label} ${p.n}`).join(', ')}>{parts.map((p, i) => <span key={p.label} style={{ width: `${(p.n / (t || 1)) * 100}%`, background: PART_COLORS[i % PART_COLORS.length] }} />)}</div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">{parts.map((p, i) => <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
+      <div className="flex h-5 overflow-hidden rounded-control bg-sunken" role="img" aria-label={parts.map((p) => `${p.label} ${p.n}`).join(', ')}>{parts.map((p, i) => <span key={p.label} style={{ width: `${(p.n / (t || 1)) * 100}%`, background: PART_COLORS[i % PART_COLORS.length] }} />)}</div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-note">{parts.map((p, i) => <li key={p.label} className="flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
         {p.href && p.n > 0 ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.n}</b> ({t ? ((p.n / t) * 100).toFixed(1) : 'N/A'}%)</li>)}</ul>
     </ChartFrame>
   );
@@ -156,10 +156,10 @@ export function DurationBars({ title, caption, rows, note }: { title: string; ca
   return (
     <ChartFrame title={title} caption={caption} empty={!any} table={{ head: ['Stage', 'Mean', 'Orders (n)'], rows: rows.map((r) => [r.label, r.text, r.n]) }}>
       <ul className="space-y-2" aria-label={title}>{rows.map((r) => (
-        <li key={r.label} className="text-xs"><div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-2"><span className={r.longest ? 'font-semibold' : ''}>{r.label}{r.tag && <span className="ml-1 rounded bg-sunken px-1 text-ink">{r.tag}</span>}{r.longest && <span className="ml-1 rounded bg-wait-bg px-1 font-medium text-wait-text">longest</span>}</span>
+        <li key={r.label} className="text-note"><div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-2"><span className={r.longest ? 'font-semibold' : ''}>{r.label}{r.tag && <span className="ms-1 rounded-control bg-sunken px-1 text-ink">{r.tag}</span>}{r.longest && <span className="ms-1 rounded-control bg-wait-bg px-1 font-medium text-wait-text">longest</span>}</span>
           <span className="tabular-nums">{r.href && r.n > 0 ? <Link href={r.href} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{r.text}</Link> : r.text} <span className="text-muted">(n={r.n})</span></span></div>
-          <div className="h-3 rounded bg-sunken" aria-hidden="true"><div className="h-3 rounded" style={{ width: `${r.seconds === null ? 0 : (r.seconds / max) * 100}%`, background: r.longest ? 'var(--chart-3)' : PAL.bar }} /></div></li>))}</ul>
-      {note && <p className="mt-2 text-xs text-muted">{note}</p>}
+          <div className="h-3 rounded-control bg-sunken" aria-hidden="true"><div className="h-3 rounded" style={{ width: `${r.seconds === null ? 0 : (r.seconds / max) * 100}%`, background: r.longest ? 'var(--chart-3)' : PAL.bar }} /></div></li>))}</ul>
+      {note && <p className="mt-2 text-note text-muted">{note}</p>}
     </ChartFrame>
   );
 }
@@ -168,11 +168,11 @@ export function DurationShareBar({ title, caption, parts, total, note }: { title
   const sum = parts.reduce((s, p) => s + (p.seconds ?? 0), 0);
   return (
     <ChartFrame title={title} caption={caption} empty={sum === 0} table={{ head: ['Part', 'Time (sum over matched orders)', 'Share', 'Orders (n)'], rows: parts.map((p) => [p.label, p.text, p.share === null ? 'N/A' : `${p.share.toFixed(1)}%`, p.n]) }}>
-      <div className="flex h-5 overflow-hidden rounded bg-sunken" role="img" aria-label={`${title}: ${parts.map((p) => `${p.label} ${p.share === null ? 'N/A' : p.share.toFixed(1) + '%'}`).join(', ')}`}>
+      <div className="flex h-5 overflow-hidden rounded-control bg-sunken" role="img" aria-label={`${title}: ${parts.map((p) => `${p.label} ${p.share === null ? 'N/A' : p.share.toFixed(1) + '%'}`).join(', ')}`}>
         {parts.map((p, i) => <span key={p.label} style={{ width: `${sum ? ((p.seconds ?? 0) / sum) * 100 : 0}%`, background: PART_COLORS[i % PART_COLORS.length], borderRight: '1px solid var(--surface)' }} />)}</div>
-      <ul className="mt-2 space-y-1 text-xs">{parts.map((p, i) => <li key={p.label} className="flex items-start gap-1"><span aria-hidden="true" className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
+      <ul className="mt-2 space-y-1 text-note">{parts.map((p, i) => <li key={p.label} className="flex items-start gap-1"><span aria-hidden="true" className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PART_COLORS[i % PART_COLORS.length] }} />
         <span>{p.href && p.n > 0 ? <Link href={p.href} prefetch={false} className="inline-block min-h-6 py-1 text-brand underline">{p.label}</Link> : p.label}: <b className="tabular-nums">{p.share === null ? 'N/A' : `${p.share.toFixed(1)}%`}</b> <span className="text-muted">({p.text} · n={p.n})</span></span></li>)}</ul>
-      <p className="mt-1 text-xs text-ink">Whole cycle (warehouse receipt → completion), mean: <b>{total}</b>. {note}</p>
+      <p className="mt-1 text-note text-ink">Whole cycle (warehouse receipt → completion), mean: <b>{total}</b>. {note}</p>
     </ChartFrame>
   );
 }
