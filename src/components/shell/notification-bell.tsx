@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Bell } from 'lucide-react';
 import { Menu, MenuPopup } from '@/components/ui/menu';
 import { markNotificationsReadAction } from '@/app/(app)/notifications/actions';
+import { registerDeviceAction } from '@/app/(app)/notifications/device';
 import type { NotificationItem } from '@/lib/notifications';
 
 type LocalNotifications = {
@@ -15,6 +16,14 @@ type LocalNotifications = {
 const nativeLocal = (): LocalNotifications | null => {
   const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { LocalNotifications?: LocalNotifications } } }).Capacitor;
   return cap?.isNativePlatform?.() ? cap.Plugins?.LocalNotifications ?? null : null;
+};
+type PushPlugin = {
+  requestPermissions: () => Promise<{ receive: string }>; register: () => Promise<void>;
+  addListener: (e: string, cb: (a: never) => void) => unknown;
+};
+const nativePush = (): PushPlugin | null => {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { PushNotifications?: PushPlugin } } }).Capacitor;
+  return cap?.isNativePlatform?.() ? cap.Plugins?.PushNotifications ?? null : null;
 };
 const numericId = (uuid: string) => parseInt(uuid.replace(/-/g, '').slice(0, 7), 16);   // Android wants a 32-bit integer per notification
 const SEEN_KEY = 'so-notified-at';
@@ -31,6 +40,14 @@ export function NotificationBell({ items, unread }: { items: NotificationItem[];
   useEffect(() => {
     const t = setInterval(() => { if (document.visibilityState === 'visible') router.refresh(); }, 60000);
     return () => clearInterval(t);
+  }, [router]);
+
+  // Phone push: ask permission, register with Firebase, and hand the device token to the server. Without Firebase configured in the app build, registration simply fails and in-app alerts keep working.
+  useEffect(() => {
+    const pn = nativePush(); if (!pn) return;
+    void pn.addListener('registration', ((t: { value: string }) => { void registerDeviceAction(t.value); }) as never);
+    void pn.addListener('pushNotificationActionPerformed', ((a: { notification: { data?: { href?: string } } }) => { const h = a.notification.data?.href; if (h && h.startsWith('/')) router.push(h); }) as never);
+    void pn.requestPermissions().then((p) => { if (p.receive === 'granted') void pn.register().catch(() => undefined); }).catch(() => undefined);
   }, [router]);
 
   useEffect(() => {

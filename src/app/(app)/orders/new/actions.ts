@@ -1,5 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
+import { dispatchPush } from '@/server/push';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireSession } from '@/server/session';
@@ -23,6 +25,7 @@ export async function createOrderAction(_prev: FormState | undefined, form: Form
   const out = await createOrder(adminRpc(), me.id, `ui:${key.data}`, p.data);
   if (out.kind === 'error') return { message: out.message, values };
   if (out.kind === 'duplicate') return { duplicate: out.info, values };
+  after(() => dispatchPush());
   revalidatePath('/orders'); revalidatePath('/pending');
   redirect(`/orders/${out.orderId}`);
 }

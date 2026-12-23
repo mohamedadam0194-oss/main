@@ -35,3 +35,21 @@ describe('in-app notifications follow the hand-offs', () => {
     expect(denied.code).toBe('42501');
   });
 });
+
+describe('phone push batches', () => {
+  it('claims each unsent notification once, only for people with a registered phone, and prunes dead tokens', async () => {
+    const tok = 'tok_' + 'x'.repeat(40);
+    await c.query(`select public.register_device_token($1, $2, 'android')`, [A.warehouse, tok]);
+    await c.query(`select public.register_device_token($1, $2, 'android')`, [A.finance, tok]);       // same phone re-registered to another person: moves, never duplicates
+    expect((await c.query(`select count(*)::int n from public.device_tokens`)).rows[0].n).toBe(1);
+    await c.query(`select public.register_device_token($1, $2, 'android')`, [A.warehouse, tok]);
+    const id = await newOrder(c, A); await run(c, id, 'register', A.sales_operations);
+    const first = (await c.query(`select * from public.claim_push_batch(50)`)).rows;
+    expect(first.length).toBeGreaterThan(0); expect(first.every((r) => r.user_id === A.warehouse && r.token === tok)).toBe(true);
+    expect((await c.query(`select * from public.claim_push_batch(50)`)).rows).toEqual([]);
+    await c.query(`select public.remove_device_token($1)`, [tok]);
+    expect((await c.query(`select count(*)::int n from public.device_tokens`)).rows[0].n).toBe(0);
+    const denied = await asApi(c, 'authenticated', A.warehouse, `select * from public.claim_push_batch(5)`);
+    expect((denied as { code?: string }).code).toBe('42501');
+  });
+});
