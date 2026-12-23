@@ -1,5 +1,8 @@
 # PROGRESS / HANDOFF
 
+## Date.now() prerender error fixed — 2026-12-23
+Cause: the Supabase auth client reads the clock while it starts, and Next flagged that during prerender (logged on /orders/[id], /admin/users, /admin/settings, /dashboard, /orders/new; pages still worked). Fix: `src/lib/supabase/server.ts` awaits `connection()` so the client is only built for a real request. Deployed to production as 9aa9bdf (dpl_FKJ4DKkRDKSZLyHBvex8muT7C6b5). After the lifecycle test and an order-page visit, that deployment has no error or fatal logs. /dashboard and /admin/* had not been visited since. Roll back by redeploying ba149f2.
+Still open for the owner: disable the exposed Supabase secret key (starts sb_secret_WFoGW); delete test orders ("Lifecycle Test LC-…", "Dbg") and remove or disable the five throwaway test users before real use; decide the remaining owner decisions OD-19…93.
 ## Redesign merged and deployed to production — 2026-12-23
 `redesign/ui` fast-forwarded into `claude/tender-keller-i18wq5` (ba149f2) and deployed to production (dpl_7SGTbC8L4bWsujZG5LHc24SWRkk2, READY). The lifecycle test was re-run against the redesigned production: 16 of 17 pass; the one failure is the script's own event-code check (known script error, the page shows readable labels, verified earlier). `supabase/` unchanged. Previous production commit: 9cd83ee (roll back by redeploying it).
 ## Production lifecycle test — 2026-12-23 (production build of 9cd83ee, before the redesign)
