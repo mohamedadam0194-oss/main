@@ -10,8 +10,8 @@ interface Summary { submitted: number; valid: number; invalid: number; duplicate
 interface Result { batch_id?: string; outcome?: string; mode?: string; submitted?: number; succeeded?: number; failed?: number; skipped?: number; rejected?: boolean; replayed?: boolean; blocked?: string; imported?: boolean }
 type Edits = Record<string, Partial<Record<FieldKey, string>>>;
 
-const input = 'w-full rounded border border-gray-400 bg-white px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-blue-700';
-const btn = 'rounded bg-blue-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+const input = 'w-full rounded border border-control bg-surface px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-brand';
+const btn = 'rounded bg-brand px-4 py-2 text-sm font-medium text-on-fill disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const outcomeTone = (o?: string) => (o === 'committed' ? 'green' : o === 'committed_valid_rows_only' ? 'yellow' : o === 'failed' || o === 'rolled_back' ? 'red' : 'gray') as 'green' | 'yellow' | 'red' | 'gray';
 const OUTCOME_LABEL: Record<string, string> = { committed: 'Imported', committed_valid_rows_only: 'Imported valid rows only', failed: 'Nothing imported', rolled_back: 'Rolled back' };
 
@@ -70,23 +70,23 @@ export function ImportWizard() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby={`${uid}-up`} className="rounded-lg border border-gray-200 bg-white p-4">
+      <section aria-labelledby={`${uid}-up`} className="rounded-lg border border-line bg-surface p-4">
         <h2 id={`${uid}-up`} className="mb-2 font-semibold">1. Choose a file</h2>
-        <p className="mb-3 text-sm text-gray-700">Excel (.xlsx) or CSV (UTF-8), up to 2 MB and 2000 rows. Download a template to see the columns: <a className="underline" href="/api/import/template?format=xlsx" download>Excel template</a> · <a className="underline" href="/api/import/template?format=csv" download>CSV template</a>. Nothing is saved until you confirm in step 4.</p>
+        <p className="mb-3 text-sm text-ink">Excel (.xlsx) or CSV (UTF-8), up to 2 MB and 2000 rows. Download a template to see the columns: <a className="underline" href="/api/import/template?format=xlsx" download>Excel template</a> · <a className="underline" href="/api/import/template?format=csv" download>CSV template</a>. Nothing is saved until you confirm in step 4.</p>
         <form onSubmit={onUpload} className="flex flex-wrap items-end gap-3">
           <label className="text-sm font-medium">File<input ref={fileRef} type="file" accept=".xlsx,.csv" required className="mt-1 block text-sm font-normal" /></label>
-          <label className="text-sm font-medium">Default external source <span className="font-normal text-gray-600">(optional)</span><input value={defaultSource} onChange={(e) => setDefaultSource(e.target.value)} maxLength={100} className={`${input} mt-1 w-48`} /></label>
+          <label className="text-sm font-medium">Default external source <span className="font-normal text-muted">(optional)</span><input value={defaultSource} onChange={(e) => setDefaultSource(e.target.value)} maxLength={100} className={`${input} mt-1 w-48`} /></label>
           <button className={btn} disabled={busy !== null}>{busy === 'preview' ? 'Reading…' : preview ? 'Read a different file' : 'Read file'}</button>
         </form>
       </section>
-      {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-900">{error}</p>}
+      {error && <p role="alert" className="rounded border border-late-fill bg-late-bg p-3 text-sm text-late-text">{error}</p>}
 
       {preview && summary && (
         <>
-          <section aria-labelledby={`${uid}-map`} className="rounded-lg border border-gray-200 bg-white p-4">
+          <section aria-labelledby={`${uid}-map`} className="rounded-lg border border-line bg-surface p-4">
             <h2 id={`${uid}-map`} className="mb-1 font-semibold">2. Check the columns</h2>
-            <p className="mb-3 text-sm text-gray-700">{preview.file.name} · {preview.file.format.toUpperCase()}{preview.file.sheetName ? ` · sheet “${preview.file.sheetName}”` : ''} · {preview.table.rows.length} data rows. Match each field to a column of your file.</p>
-            {preview.file.warnings.map((w) => <p key={w} className="mb-1 text-sm text-yellow-900">⚠ {w}</p>)}
+            <p className="mb-3 text-sm text-ink">{preview.file.name} · {preview.file.format.toUpperCase()}{preview.file.sheetName ? ` · sheet “${preview.file.sheetName}”` : ''} · {preview.table.rows.length} data rows. Match each field to a column of your file.</p>
+            {preview.file.warnings.map((w) => <p key={w} className="mb-1 text-sm text-wait-text">⚠ {w}</p>)}
             <div className="grid gap-3 md:grid-cols-3">
               {TARGET_FIELDS.map((f) => (
                 <label key={f.key} className="text-sm font-medium">{f.label}{f.required ? ' *' : ''}
@@ -94,28 +94,28 @@ export function ImportWizard() {
                     <option value="">— not mapped —</option>{preview.table.headers.map((h, i) => <option key={i} value={i}>{h || `(column ${i + 1})`}</option>)}
                   </select></label>))}
             </div>
-            {mapIssues.map((m) => <p key={m} role="alert" className="mt-2 text-sm text-red-800">{m}</p>)}
+            {mapIssues.map((m) => <p key={m} role="alert" className="mt-2 text-sm text-late-text">{m}</p>)}
           </section>
 
-          <section aria-labelledby={`${uid}-rows`} className="rounded-lg border border-gray-200 bg-white p-4">
+          <section aria-labelledby={`${uid}-rows`} className="rounded-lg border border-line bg-surface p-4">
             <h2 id={`${uid}-rows`} className="mb-2 font-semibold">3. Review and correct</h2>
-            <p className="mb-2 text-sm" aria-live="polite"><strong>{summary.submitted}</strong> rows: <span className="text-green-800"><strong>{summary.valid}</strong> ready</span> · <span className="text-red-800"><strong>{summary.invalid}</strong> need correction</span> · <span className="text-yellow-900"><strong>{summary.duplicate}</strong> duplicates</span></p>
+            <p className="mb-2 text-sm" aria-live="polite"><strong>{summary.submitted}</strong> rows: <span className="text-done-text"><strong>{summary.valid}</strong> ready</span> · <span className="text-late-text"><strong>{summary.invalid}</strong> need correction</span> · <span className="text-wait-text"><strong>{summary.duplicate}</strong> duplicates</span></p>
             <div className="mb-2 flex flex-wrap items-center gap-3 text-sm">
               <label className="flex items-center gap-1"><input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />Show rows that are ready too</label>
-              <button type="button" className="rounded border border-gray-400 px-3 py-1" disabled={busy !== null} onClick={() => revalidate()}>{busy === 'validate' ? 'Checking…' : 'Re-check all rows'}</button>
-              {needs.length > shown.length && <span className="text-gray-700">Showing the first {shown.length} of {showAll ? rows.length : needs.length}.</span>}
+              <button type="button" className="rounded border border-control px-3 py-1" disabled={busy !== null} onClick={() => revalidate()}>{busy === 'validate' ? 'Checking…' : 'Re-check all rows'}</button>
+              {needs.length > shown.length && <span className="text-ink">Showing the first {shown.length} of {showAll ? rows.length : needs.length}.</span>}
             </div>
-            {shown.length === 0 ? <p className="rounded bg-green-50 p-3 text-sm text-green-900">{needs.length === 0 ? 'Every row is ready to import.' : 'No rows to show.'}</p> : (
+            {shown.length === 0 ? <p className="rounded bg-done-bg p-3 text-sm text-done-text">{needs.length === 0 ? 'Every row is ready to import.' : 'No rows to show.'}</p> : (
               <div className="overflow-x-auto"><table className="min-w-full text-left text-sm">
                 <caption className="sr-only">Typed preview of the import rows</caption>
-                <thead className="bg-gray-50 text-xs uppercase text-gray-600"><tr><th scope="col" className="px-2 py-1">Row</th><th scope="col" className="px-2 py-1">Status</th><th scope="col" className="px-2 py-1">Customer</th><th scope="col" className="px-2 py-1">Phone</th><th scope="col" className="px-2 py-1">Received</th><th scope="col" className="px-2 py-1">What to fix</th></tr></thead>
-                <tbody className="divide-y divide-gray-100">{shown.map((r) => <RowView key={r.row} r={r} edit={(c, v) => tableEdit(r.row, c, v)} edited={edits[String(r.row)] ?? {}} override={Boolean(overrides[String(r.row)])} setOverride={(b) => { const o = { ...overrides, [String(r.row)]: b }; setOverrides(o); }} />)}</tbody>
+                <thead className="bg-canvas text-xs uppercase text-muted"><tr><th scope="col" className="px-2 py-1">Row</th><th scope="col" className="px-2 py-1">Status</th><th scope="col" className="px-2 py-1">Customer</th><th scope="col" className="px-2 py-1">Phone</th><th scope="col" className="px-2 py-1">Received</th><th scope="col" className="px-2 py-1">What to fix</th></tr></thead>
+                <tbody className="divide-y divide-line">{shown.map((r) => <RowView key={r.row} r={r} edit={(c, v) => tableEdit(r.row, c, v)} edited={edits[String(r.row)] ?? {}} override={Boolean(overrides[String(r.row)])} setOverride={(b) => { const o = { ...overrides, [String(r.row)]: b }; setOverrides(o); }} />)}</tbody>
               </table></div>)}
             {Object.keys(edits).length + Object.values(overrides).filter(Boolean).length > 0 && <button type="button" className={`${btn} mt-3`} disabled={busy !== null} onClick={() => revalidate()}>{busy === 'validate' ? 'Checking…' : 'Apply corrections and re-check'}</button>}
             {Object.values(overrides).some(Boolean) && <label className="mt-3 block text-sm font-medium">Reason for importing possible duplicates (required)<input value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} maxLength={500} className={`${input} mt-1`} /></label>}
           </section>
 
-          <section aria-labelledby={`${uid}-go`} className="rounded-lg border border-gray-200 bg-white p-4">
+          <section aria-labelledby={`${uid}-go`} className="rounded-lg border border-line bg-surface p-4">
             <h2 id={`${uid}-go`} className="mb-2 font-semibold">4. Import</h2>
             <fieldset className="space-y-2 text-sm"><legend className="font-medium">If some rows have problems</legend>
               <label className="flex items-start gap-2"><input type="radio" name={`${uid}-mode`} checked={mode === 'all_or_nothing'} onChange={() => setMode('all_or_nothing')} className="mt-1" /><span><strong>Import nothing</strong> unless every row is valid (recommended). The problems are listed so you can fix the file.</span></label>
@@ -124,13 +124,13 @@ export function ImportWizard() {
             <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={register} onChange={(e) => setRegister(e.target.checked)} />Register the imported orders now (otherwise they stay as New submissions)</label>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" className={btn} disabled={!canCommit} onClick={() => { setConfirming(true); dlg.current?.showModal(); }}>{busy === 'commit' ? 'Importing…' : `Import ${summary.valid} order${summary.valid === 1 ? '' : 's'}…`}</button>
-              {!canCommit && busy === null && <span className="text-sm text-gray-700">{blockedByMapping ? 'Fix the column mapping first.' : summary.valid === 0 ? 'No row is valid yet.' : 'Some rows still have problems: correct them, or choose “Import only the valid rows”.'}</span>}
+              {!canCommit && busy === null && <span className="text-sm text-ink">{blockedByMapping ? 'Fix the column mapping first.' : summary.valid === 0 ? 'No row is valid yet.' : 'Some rows still have problems: correct them, or choose “Import only the valid rows”.'}</span>}
             </div>
           </section>
-          <dialog ref={dlg} aria-labelledby={`${uid}-cd`} className="m-auto w-full max-w-md rounded-lg p-0 backdrop:bg-black/40" onClose={() => setConfirming(false)}>
+          <dialog ref={dlg} aria-labelledby={`${uid}-cd`} className="m-auto w-full max-w-md rounded-lg p-0 backdrop:bg-ink/40" onClose={() => setConfirming(false)}>
             <div className="space-y-3 p-5"><h2 id={`${uid}-cd`} className="text-lg font-semibold">Import now?</h2>
               <p className="text-sm">{mode === 'all_or_nothing' ? <>All <strong>{summary.valid}</strong> orders will be created together or not at all.</> : <><strong>{summary.valid}</strong> orders will be created; <strong>{willSkip}</strong> row{willSkip === 1 ? '' : 's'} will be skipped and listed in the report.</>}{register ? ' They will be registered.' : ''} The server checks every row again first.</p>
-              <div className="flex justify-end gap-2"><button type="button" className="rounded border border-gray-400 px-3 py-1.5 text-sm" onClick={() => dlg.current?.close()}>Cancel</button><button type="button" className={btn} disabled={!confirming} onClick={() => commit(false)}>Import</button></div></div>
+              <div className="flex justify-end gap-2"><button type="button" className="rounded border border-control px-3 py-1.5 text-sm" onClick={() => dlg.current?.close()}>Cancel</button><button type="button" className={btn} disabled={!confirming} onClick={() => commit(false)}>Import</button></div></div>
           </dialog>
         </>
       )}
@@ -147,7 +147,7 @@ function RowView({ r, edit, edited, override, setOverride }: { r: ValidatedRow; 
       <td className="px-2 py-1 font-medium">{r.row}</td><td className="px-2 py-1"><StatusBadge status={r.status === 'valid' ? 'Ready' : r.status === 'duplicate' ? 'Duplicate' : 'Needs correction'} tone={tone} /></td>
       <td className="px-2 py-1">{r.values.customer_name || '—'}</td><td className="px-2 py-1">{r.values.customer_phone || '—'}</td><td className="px-2 py-1">{r.values.order_received_at || '—'}</td>
       <td className="px-2 py-1">
-        {r.issues.map((i: Issue, k) => <p key={k} className="text-red-800">{i.column ? `${fieldLabel(i.column)}: ` : ''}{i.message}</p>)}
+        {r.issues.map((i: Issue, k) => <p key={k} className="text-late-text">{i.column ? `${fieldLabel(i.column)}: ` : ''}{i.message}</p>)}
         {cols.length > 0 && <div className="mt-1 grid gap-1 md:grid-cols-2">{cols.map((c) => <label key={c} className="text-xs">{fieldLabel(c)}<input className={input} aria-label={`Row ${r.row} ${fieldLabel(c)}`} value={edited[c] ?? r.values[c] ?? ''} onChange={(e) => edit(c, e.target.value)} /></label>)}</div>}
         {suspected && <label className="mt-1 flex items-center gap-2 text-xs"><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} />Import anyway (this is a different order)</label>}
       </td>
@@ -157,26 +157,26 @@ function RowView({ r, edit, edited, override, setOverride }: { r: ValidatedRow; 
 
 function ResultPanel({ result, onAgain, onForce }: { result: Result; onAgain: () => void; onForce?: () => void }) {
   if (result.blocked) return (
-    <div role="alert" className="rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-sm text-yellow-900">
+    <div role="alert" className="rounded-lg border border-wait-fill bg-wait-bg p-4 text-sm text-wait-text">
       <p className="font-medium">This exact file was already imported.</p>
       <p className="mt-1">Importing it again would find every row as a duplicate. <Link className="underline" href={`/orders/import/${result.batch_id}`}>See the earlier import</Link>.</p>
-      <div className="mt-3 flex gap-2">{onForce && <button type="button" onClick={onForce} className="rounded border border-yellow-800 px-3 py-1.5">Import it again anyway</button>}<button type="button" onClick={onAgain} className="rounded border border-gray-400 px-3 py-1.5">Choose another file</button></div>
+      <div className="mt-3 flex gap-2">{onForce && <button type="button" onClick={onForce} className="rounded border border-wait-fill px-3 py-1.5">Import it again anyway</button>}<button type="button" onClick={onAgain} className="rounded border border-control px-3 py-1.5">Choose another file</button></div>
     </div>
   );
   const o = result.outcome ?? '';
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4" role="status">
+    <div className="rounded-lg border border-line bg-surface p-4" role="status">
       <h2 className="mb-2 text-lg font-semibold">Import result <StatusBadge status={OUTCOME_LABEL[o] ?? o} tone={outcomeTone(o)} /></h2>
       <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
-        {[['Submitted', result.submitted], ['Imported', result.succeeded], ['Failed', result.failed], ['Skipped (duplicates)', result.skipped]].map(([k, v]) => <div key={String(k)}><dt className="text-xs uppercase text-gray-600">{k}</dt><dd className="text-2xl font-semibold">{v ?? 0}</dd></div>)}
-        <div><dt className="text-xs uppercase text-gray-600">Batch</dt><dd className="break-all text-xs">{result.batch_id}</dd></div>
+        {[['Submitted', result.submitted], ['Imported', result.succeeded], ['Failed', result.failed], ['Skipped (duplicates)', result.skipped]].map(([k, v]) => <div key={String(k)}><dt className="text-xs uppercase text-muted">{k}</dt><dd className="text-2xl font-semibold">{v ?? 0}</dd></div>)}
+        <div><dt className="text-xs uppercase text-muted">Batch</dt><dd className="break-all text-xs">{result.batch_id}</dd></div>
       </dl>
-      {result.rejected && <p className="mt-3 text-sm text-red-900">The batch was rejected as a whole because some rows have problems, so <strong>nothing was imported</strong>. Fix the rows (or choose “Import only the valid rows”) and import again.</p>}
-      {result.replayed && <p className="mt-3 text-sm text-gray-700">This was a repeat of an earlier request; nothing was imported twice.</p>}
+      {result.rejected && <p className="mt-3 text-sm text-late-text">The batch was rejected as a whole because some rows have problems, so <strong>nothing was imported</strong>. Fix the rows (or choose “Import only the valid rows”) and import again.</p>}
+      {result.replayed && <p className="mt-3 text-sm text-ink">This was a repeat of an earlier request; nothing was imported twice.</p>}
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
-        <Link className="rounded bg-blue-800 px-3 py-1.5 text-white" href={`/orders/import/${result.batch_id}`}>View batch details</Link>
-        {(result.failed ?? 0) + (result.skipped ?? 0) > 0 && <><a className="rounded border border-gray-400 px-3 py-1.5" href={`/api/import/${result.batch_id}/errors?format=xlsx`} download>Error report (.xlsx)</a><a className="rounded border border-gray-400 px-3 py-1.5" href={`/api/import/${result.batch_id}/errors?format=csv`} download>Error report (.csv)</a></>}
-        <button type="button" onClick={onAgain} className="rounded border border-gray-400 px-3 py-1.5">Import another file</button>
+        <Link className="rounded bg-brand px-3 py-1.5 text-on-fill" href={`/orders/import/${result.batch_id}`}>View batch details</Link>
+        {(result.failed ?? 0) + (result.skipped ?? 0) > 0 && <><a className="rounded border border-control px-3 py-1.5" href={`/api/import/${result.batch_id}/errors?format=xlsx`} download>Error report (.xlsx)</a><a className="rounded border border-control px-3 py-1.5" href={`/api/import/${result.batch_id}/errors?format=csv`} download>Error report (.csv)</a></>}
+        <button type="button" onClick={onAgain} className="rounded border border-control px-3 py-1.5">Import another file</button>
       </div>
     </div>
   );

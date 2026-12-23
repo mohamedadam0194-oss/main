@@ -33,7 +33,7 @@ const get = (p, o = {}) => fetch(BASE + p, { redirect: 'manual', ...o });
     rec('sign-in leaves /login', !new URL(page.url()).pathname.startsWith('/login'), new URL(page.url()).pathname);
     for (const p of ['/dashboard', '/orders', '/analytics', '/reports']) { const resp = await page.goto(BASE + p); rec(`signed-in ${p} loads`, !!resp && resp.status() < 400 && !new URL(page.url()).pathname.startsWith('/login'), `status ${resp && resp.status()}`); }
     rec('no console or page errors while signed in', errors.length === 0, errors.slice(0, 3).join(' | '));
-    const so = page.getByRole('button', { name: /sign out|log out/i }); if (await so.count()) { await so.first().click(); await page.waitForURL(/\/login/, { timeout: 15000 }).catch(() => null); rec('sign-out returns to /login', /\/login/.test(page.url())); await page.goto(BASE + '/orders'); rec('after sign-out /orders redirects to /login', /\/login/.test(page.url())); } else rec('sign-out control found', false);
+    await page.getByRole('button', { name: /account menu/i }).first().click().catch(() => null); const so = page.getByRole('menuitem', { name: /sign out|log out/i }); if (await so.count()) { await so.first().click(); await page.waitForURL(/\/login/, { timeout: 15000 }).catch(() => null); rec('sign-out returns to /login', /\/login/.test(page.url())); await page.goto(BASE + '/orders'); rec('after sign-out /orders redirects to /login', /\/login/.test(page.url())); } else rec('sign-out control found', false);
     await b.close();
   }
   const failed = out.filter((x) => !x.ok).length; console.log(`\n${out.length - failed} passed, ${failed} failed${email && password ? '' : ', signed-in part SKIPPED'}`); process.exit(failed ? 1 : 0);

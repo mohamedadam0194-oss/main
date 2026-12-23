@@ -140,3 +140,15 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **OD-92 Production data target**: reuse Supabase project `arjxezuvfvsljtscgwni` as production, or create a separate production project (Part 00 keeps preprod and production separate). No default taken; nothing was changed.
 - **OD-93 Stable URL**: the production `.vercel.app` alias is publicly reachable (verified live); choose whether to keep it or attach a custom domain. Preview URLs are protected. No default taken.
 
+
+## UI redesign (branch redesign/ui)
+- **D-UI-01 Reference file missing.** The brief points to `reference/overview.html`, which was not in the repository or the message. Phase 1 uses the token values printed in the brief's colour table; everything the table does not give (status fill/text/background, brand-soft, chart series, shadow) was chosen here. Phase 2's "matches the reference in feel" cannot be checked until the owner supplies the file.
+- **D-UI-02 Status colours.** Light: done #2F8F5B/#1E6B42/#E4F3EA, wait #D9A21B/#7A5400/#FBF1D3, active #3B76D0/#234E94/#E3ECFA, late #D14343/#A12626/#FBE4E4, void #8A8799/#4F4B5E/#E9EAF0 (fill/text/background). Dark equivalents lighten fills and darken backgrounds. Text-on-background contrast was chosen to be at least 4.5:1; axe finds no violation on the phase-1 screens, a full contrast audit is phase 6.
+- **D-UI-03 Chart series** use brand first, then teal, amber and slate-blue (not the status colours), so a series never reads as "late" or "done".
+- **D-UI-04 Token names** describe meaning (`done-*`, `wait-*`, `active-*`, `late-*`, `void-*`) rather than hues, mapped from the old palette classes by script. Old `blue-*` text became `brand` (links), old `blue-*` status became `active-*`.
+- **D-UI-05 Theme** is stored in `localStorage` (`so-theme`: light, dark, system) and applied by an inline `next/script` (beforeInteractive) before content paints; without JavaScript the system preference applies through CSS.
+- **D-UI-06 Fonts** IBM Plex Sans + IBM Plex Sans Arabic through `next/font/google` (self-hosted by Next at build time, so the CSP is unchanged).
+- **D-UI-07 Packages added:** `lucide-react` (icons), `@base-ui/react` (menus now; sheets, tabs, popovers, tooltips, command menu in later phases), dev dependency `axe-core` (accessibility scans). No chart library.
+- **D-UI-08 Navigation counts:** Pending shows `pending_queue_counts_api.total_unique`, Delivered shows `delivered_queue_counts_api.pending_confirmation` for the signed-in role, read with the user's own client; a failed read shows no count rather than a wrong one.
+- **D-UI-09 Sign out** moved into the account menu (accessible name "<name> <role>, account menu"); `tests/e2e/prod-smoke.cjs` opens the menu first.
+- **D-UI-10 `/dev/ui/[screen]`** renders real components with fixed sample data, never touches Supabase, and is closed in production by the proxy (404) and by the page (`notFound`). `tests/unit/theme-and-dev-ui.test.ts` covers both; a production build answers 404.

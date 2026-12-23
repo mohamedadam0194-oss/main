@@ -19,16 +19,16 @@ async function History() {
   if (error) return <ErrorState title="Import history could not be loaded" retryHref="/orders/import/history" />;
   if (!data || data.length === 0) return <EmptyState title="No imports yet">Imported files appear here with their outcome and counts.</EmptyState>;
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white"><table className="min-w-full text-left text-sm">
+    <div className="overflow-x-auto rounded-lg border border-line bg-surface"><table className="min-w-full text-left text-sm">
       <caption className="sr-only">Import batches</caption>
-      <thead className="bg-gray-50 text-xs uppercase text-gray-600"><tr>{['When', 'File', 'Format', 'Mode', 'Outcome', 'Submitted', 'Imported', 'Failed', 'Skipped', 'Operator'].map((h) => <th key={h} scope="col" className="px-3 py-2">{h}</th>)}</tr></thead>
-      <tbody className="divide-y divide-gray-100">{data.map((b) => (
-        <tr key={b.id}><td className="px-3 py-2"><Link className="text-blue-800 underline" href={`/orders/import/${b.id}`}>{formatDateTime(b.created_at)}</Link></td><td className="px-3 py-2">{b.file_name}</td><td className="px-3 py-2 uppercase">{b.format}</td>
+      <thead className="bg-canvas text-xs uppercase text-muted"><tr>{['When', 'File', 'Format', 'Mode', 'Outcome', 'Submitted', 'Imported', 'Failed', 'Skipped', 'Operator'].map((h) => <th key={h} scope="col" className="px-3 py-2">{h}</th>)}</tr></thead>
+      <tbody className="divide-y divide-line">{data.map((b) => (
+        <tr key={b.id}><td className="px-3 py-2"><Link className="text-brand underline" href={`/orders/import/${b.id}`}>{formatDateTime(b.created_at)}</Link></td><td className="px-3 py-2">{b.file_name}</td><td className="px-3 py-2 uppercase">{b.format}</td>
           <td className="px-3 py-2">{b.mode === 'all_or_nothing' ? 'All or nothing' : 'Valid rows only'}</td><td className="px-3 py-2"><StatusBadge status={LABEL[b.outcome ?? ''] ?? b.outcome} tone={TONE[b.outcome ?? ''] ?? 'gray'} /></td>
           <td className="px-3 py-2">{b.rows_submitted}</td><td className="px-3 py-2">{b.rows_succeeded}</td><td className="px-3 py-2">{b.rows_failed}</td><td className="px-3 py-2">{b.rows_skipped}</td><td className="px-3 py-2">{b.operator_name ?? '—'}</td></tr>))}</tbody>
     </table></div>
   );
 }
 export default function Page() {
-  return (<><p className="mb-2 text-sm"><Link href="/orders/import" className="text-blue-800 underline">← Import orders</Link></p><PageHeader title="Import history" /><Suspense fallback={<TableSkeleton />}><History /></Suspense></>);
+  return (<><p className="mb-2 text-sm"><Link href="/orders/import" className="text-brand underline">← Import orders</Link></p><PageHeader title="Import history" /><Suspense fallback={<TableSkeleton />}><History /></Suspense></>);
 }

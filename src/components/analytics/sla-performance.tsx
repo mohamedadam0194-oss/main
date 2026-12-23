@@ -30,7 +30,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   }
   const order = SLA_STAGES.map((s) => s.key as string);
   const rows = [...map.values()].sort((x, y) => order.indexOf(x.stage) - order.indexOf(y.stage) || x.dept.localeCompare(y.dept));
-  const input = 'rounded border border-gray-400 bg-white px-2 py-1.5 text-sm';
+  const input = 'rounded border border-control bg-surface px-2 py-1.5 text-sm';
   return (
     <>
       <form method="get" action="/analytics" className="mb-3 flex flex-wrap items-end gap-3">
@@ -38,17 +38,17 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
           <select name="range" defaultValue={q.range ?? ''} className={input}><option value="">Any time</option>{DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}</select></label>
         <label className="flex flex-col gap-1 text-xs font-medium">From (custom)<input name="from" type="date" defaultValue={q.from ?? ''} className={input} /></label>
         <label className="flex flex-col gap-1 text-xs font-medium">To (custom)<input name="to" type="date" defaultValue={q.to ?? ''} className={input} /></label>
-        <button type="submit" className="rounded bg-blue-800 px-4 py-1.5 text-sm font-medium text-white">Apply</button>
-        <Link href="/analytics" prefetch={false} className="rounded border border-gray-400 px-4 py-1.5 text-sm">Reset</Link>
+        <button type="submit" className="rounded bg-brand px-4 py-1.5 text-sm font-medium text-on-fill">Apply</button>
+        <Link href="/analytics" prefetch={false} className="rounded border border-control px-4 py-1.5 text-sm">Reset</Link>
       </form>
-      {q.rangeError && <p role="alert" className="mb-2 text-sm text-red-800">{q.rangeError}</p>}
+      {q.rangeError && <p role="alert" className="mb-2 text-sm text-late-text">{q.rangeError}</p>}
       {rows.length === 0 ? <EmptyState title="No SLA stage records in this period">Stage records appear as orders move through the workflow.</EmptyState> : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="min-w-full text-left text-sm">
             <caption className="sr-only">SLA performance by stage and responsible department</caption>
-            <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-600"><tr>
+            <thead className="bg-canvas text-xs uppercase tracking-wide text-muted"><tr>
               {['Stage', 'Department', 'Stage records', 'Completed within', 'Completed outside', 'Completed within SLA %', 'Within SLA (open)', 'Approaching', 'Breached', 'No target', 'Average time (completed)'].map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-gray-100">{rows.map((r) => {
+            <tbody className="divide-y divide-line">{rows.map((r) => {
               const done = r.cw + r.co;
               return (<tr key={`${r.stage}|${r.dept}`}><th scope="row" className="px-3 py-2 font-medium">{stageLabel(r.stage)}</th><td className="px-3 py-2">{r.dept}</td><td className="px-3 py-2">{formatNumber(r.intervals)}</td>
                 <td className="px-3 py-2">{formatNumber(r.cw)}</td><td className="px-3 py-2">{formatNumber(r.co)}</td><td className="px-3 py-2">{done === 0 ? '—' : `${Math.round((r.cw / done) * 1000) / 10} %`}</td>
@@ -57,7 +57,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
             })}</tbody>
           </table>
         </div>)}
-      <p className="mt-2 text-xs text-gray-700">Rates use only stage records that have a configured target (“No target” records are shown, never counted as within SLA). Times are working hours where the stage’s calendar has them, otherwise elapsed time. The table refreshes every minute because open records change with the clock.</p>
+      <p className="mt-2 text-xs text-ink">Rates use only stage records that have a configured target (“No target” records are shown, never counted as within SLA). Times are working hours where the stage’s calendar has them, otherwise elapsed time. The table refreshes every minute because open records change with the clock.</p>
       <AutoRefresh seconds={60} />
     </>
   );

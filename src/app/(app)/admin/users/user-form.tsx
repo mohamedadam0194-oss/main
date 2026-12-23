@@ -11,9 +11,9 @@ export function UserForm() {
       <input name="fullName" placeholder="Full name" required className="rounded border p-2" />
       <select name="role" required className="rounded border p-2">{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select>
       <input name="password" type="password" minLength={12} placeholder="Temporary password (12+ chars)" autoComplete="new-password" required className="rounded border p-2" />
-      {s?.error && <p role="alert" className="text-red-700">{s.error}</p>}
-      {s?.ok && <p role="status" className="text-green-700">User created.</p>}
-      <button disabled={pending} className="rounded bg-black p-2 text-white disabled:opacity-60">{pending ? 'Saving…' : 'Create user'}</button>
+      {s?.error && <p role="alert" className="text-late-text">{s.error}</p>}
+      {s?.ok && <p role="status" className="text-done-text">User created.</p>}
+      <button disabled={pending} className="rounded bg-ink p-2 text-on-fill disabled:opacity-60">{pending ? 'Saving…' : 'Create user'}</button>
     </form>
   );
 }

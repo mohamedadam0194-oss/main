@@ -16,7 +16,7 @@ import type { RawParams } from '@/lib/list-query';
 
 export const metadata: Metadata = { title: 'Reports & Complete History' };
 const clock = () => new Date();
-const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => <details open id={id} className="mb-4 rounded-lg border border-gray-200 bg-gray-50"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">{title}</summary><div className="p-3 pt-1">{children}</div></details>;
+const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => <details open id={id} className="mb-4 rounded-lg border border-line bg-canvas"><summary className="cursor-pointer px-3 py-2.5 text-base font-semibold">{title}</summary><div className="p-3 pt-1">{children}</div></details>;
 
 async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const raw = await searchParams; const me = await getSessionProfile(); if (!me) redirect('/login');
@@ -30,22 +30,22 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
     me.role === 'administrator' ? historyActivity(me.id, {}, PAGE, 0) : Promise.resolve(undefined), staff ? recentImports(8) : Promise.resolve(undefined)]);
   return (
     <>
-      <nav aria-label="Reports sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#events" className="text-blue-800 underline">Order history</a><a href="#snapshots" className="text-blue-800 underline">Past states</a><a href="#exports" className="text-blue-800 underline">Report exports</a><a href="#imports" className="text-blue-800 underline">Import history</a>{me.role === 'administrator' && <a href="#activity" className="text-blue-800 underline">User activity</a>}</nav>
+      <nav aria-label="Reports sections" className="mb-3 flex flex-wrap gap-4 text-sm"><a href="#events" className="text-brand underline">Order history</a><a href="#snapshots" className="text-brand underline">Past states</a><a href="#exports" className="text-brand underline">Report exports</a><a href="#imports" className="text-brand underline">Import history</a>{me.role === 'administrator' && <a href="#activity" className="text-brand underline">User activity</a>}</nav>
       {staff ? (
         <>
           <Section id="events" title="Order history — every event, with who and when"><EventFeed h={h} raw={raw} data={events ?? null} reps={repOptions} depts={deptCodes} /></Section>
           <Section id="snapshots" title="Past states — an order, or all orders, as they stood on a given day"><SnapshotView s={s} raw={raw} snap={snap ?? null} diff={diff ?? null} reps={repOptions} depts={deptCodes} /></Section>
         </>
-      ) : <Section id="events" title="Order history"><p className="text-sm text-gray-700">The complete history search and past-state reconstruction are available to administrators and Sales Operations. Each order’s own timeline is on its page.</p></Section>}
+      ) : <Section id="events" title="Order history"><p className="text-sm text-ink">The complete history search and past-state reconstruction are available to administrators and Sales Operations. Each order’s own timeline is on its page.</p></Section>}
       <Section id="exports" title="Report exports — Excel and CSV">
         {me.role === 'administrator' || me.role === 'sales_operations' || me.role === 'finance' ? <FilterBar action="/reports#exports" query={query} raw={raw} grain="day" repOptions={repOptions} deptOptions={deptOptions} hideRepFilter={false} /> : null}
-        {query.errors.length > 0 && <ul role="alert" className="mb-2 list-disc rounded border border-yellow-400 bg-yellow-50 p-3 pl-7 text-sm text-yellow-900">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+        {query.errors.length > 0 && <ul role="alert" className="mb-2 list-disc rounded border border-wait-fill bg-wait-bg p-3 pl-7 text-sm text-wait-text">{query.errors.map((e) => <li key={e}>{e}</li>)}</ul>}
         <ReportExports role={me.role} raw={raw} />
       </Section>
       <Section id="imports" title="Import history">
-        {!staff ? <p className="text-sm text-gray-700">Import history is visible to administrators and Sales Operations.</p> : imports === null ? <ErrorState title="Import history could not be loaded" retryHref="/reports#imports" /> : !imports || imports.length === 0 ? <EmptyState title="No imports yet" /> : (
-          <><ul className="space-y-1 text-sm">{imports.map((b) => <li key={b.id}><Link prefetch={false} className="text-blue-800 underline" href={`/orders/import/${b.id}`}>{b.file_name}</Link> — {b.format?.toUpperCase()}, {b.mode}, {b.outcome} · {b.rows_succeeded} imported, {b.rows_failed} rejected, {b.rows_skipped} skipped of {b.rows_submitted} · {formatDateTime(b.created_at)}</li>)}</ul>
-            <p className="mt-2 text-sm"><Link prefetch={false} href="/orders/import/history" className="text-blue-800 underline">All batches and their error reports</Link></p></>)}
+        {!staff ? <p className="text-sm text-ink">Import history is visible to administrators and Sales Operations.</p> : imports === null ? <ErrorState title="Import history could not be loaded" retryHref="/reports#imports" /> : !imports || imports.length === 0 ? <EmptyState title="No imports yet" /> : (
+          <><ul className="space-y-1 text-sm">{imports.map((b) => <li key={b.id}><Link prefetch={false} className="text-brand underline" href={`/orders/import/${b.id}`}>{b.file_name}</Link> — {b.format?.toUpperCase()}, {b.mode}, {b.outcome} · {b.rows_succeeded} imported, {b.rows_failed} rejected, {b.rows_skipped} skipped of {b.rows_submitted} · {formatDateTime(b.created_at)}</li>)}</ul>
+            <p className="mt-2 text-sm"><Link prefetch={false} href="/orders/import/history" className="text-brand underline">All batches and their error reports</Link></p></>)}
       </Section>
       {me.role === 'administrator' && <Section id="activity" title="User activity"><ActivityLog raw={raw} data={activity ?? null} /></Section>}
     </>

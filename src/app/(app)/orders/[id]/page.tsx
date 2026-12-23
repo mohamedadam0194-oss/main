@@ -50,23 +50,23 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const noteVis = me.role === 'administrator' || me.role === 'sales_operations' ? ['internal', 'sales', 'warehouse', 'finance'] : [me.role];
   const canSeeAssignments = me.role === 'administrator' || me.role === 'sales_operations';
   const responsible = (asg.data ?? []).filter((a) => a.kind === 'user').map((a) => who(a.user_id));
-  const dl = (k: string, v: React.ReactNode) => <div><dt className="text-xs uppercase tracking-wide text-gray-600">{k}</dt><dd className="mt-0.5 text-sm">{v ?? '—'}</dd></div>;
+  const dl = (k: string, v: React.ReactNode) => <div><dt className="text-xs uppercase tracking-wide text-muted">{k}</dt><dd className="mt-0.5 text-sm">{v ?? '—'}</dd></div>;
   return (
     <>
-      <p className="mb-2 text-sm"><Link href={back} prefetch={false} className="text-blue-800 underline">← Back to list</Link></p>
+      <p className="mb-2 text-sm"><Link href={back} prefetch={false} className="text-brand underline">← Back to list</Link></p>
       <PageHeader title={`Order ${order.order_number}`}>
-        {canEditOrder(me.role, order) && <Link href={`/orders/${id}/edit`} prefetch={false} className="rounded border border-blue-800 px-3 py-1.5 text-sm font-medium text-blue-900">Edit order</Link>}
+        {canEditOrder(me.role, order) && <Link href={`/orders/${id}/edit`} prefetch={false} className="rounded border border-brand px-3 py-1.5 text-sm font-medium text-brand">Edit order</Link>}
       </PageHeader>
-      <section aria-labelledby="st" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+      <section aria-labelledby="st" className="mb-6 rounded-lg border border-line bg-surface p-4">
         <h2 id="st" className="mb-3 font-semibold">Statuses</h2>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-5">
           {dl('Order', <StatusBadge status={order.order_status} />)}{dl('Warehouse', <StatusBadge status={order.warehouse_status} />)}
           {dl('Delivery', <StatusBadge status={order.delivery_status} />)}{dl('Delivery confirmation', <StatusBadge status={order.delivery_confirmation_status} />)}
           {dl('Payment', <StatusBadge status={order.payment_status} />)}
         </dl>
-        {order.delay_reason && <p className="mt-3 rounded bg-red-50 p-2 text-sm text-red-900"><strong>Delay reason:</strong> {order.delay_reason}</p>}
+        {order.delay_reason && <p className="mt-3 rounded bg-late-bg p-2 text-sm text-late-text"><strong>Delay reason:</strong> {order.delay_reason}</p>}
       </section>
-      <section aria-labelledby="ov" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+      <section aria-labelledby="ov" className="mb-6 rounded-lg border border-line bg-surface p-4">
         <h2 id="ov" className="mb-3 font-semibold">Order</h2>
         <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {dl('Customer', order.customer_name)}{dl('Phone', order.customer_phone)}{dl('Sales rep', order.sales_representative_name)}{dl('Department', order.responsible_department_name)}
@@ -77,61 +77,61 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         {order.order_description && <p className="mt-3 text-sm">{order.order_description}</p>}
       </section>
       {m && (
-        <section aria-labelledby="mt" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+        <section aria-labelledby="mt" className="mb-6 rounded-lg border border-line bg-surface p-4">
           <h2 id="mt" className="mb-3 font-semibold">Stage times</h2>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {dl('Registered', formatDateTime(m.registered_at))}{dl('Received by warehouse', formatDateTime(m.warehouse_received_at))}{dl('Preparation started', formatDateTime(m.preparation_started_at))}
             {dl('Preparation completed', formatDateTime(m.preparation_completed_at))}{dl('Ready for collection', formatDateTime(m.ready_at))}{dl('Customer handover', formatDateTime(m.handover_at))}
             {dl('Delivery recorded', formatDateTime(m.delivered_at))}{dl('Delivery verified', formatDateTime(m.verified_at))}{dl('Payment confirmed', formatDateTime(m.payment_confirmed_at))}
           </dl>
-          <p className="mt-2 text-xs text-gray-600">Each time is the actual time of the event; who recorded it, and when, is in the timeline below.</p>
+          <p className="mt-2 text-xs text-muted">Each time is the actual time of the event; who recorded it, and when, is in the timeline below.</p>
         </section>)}
-      <section aria-labelledby="sl" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+      <section aria-labelledby="sl" className="mb-6 rounded-lg border border-line bg-surface p-4">
         <h2 id="sl" className="mb-3 font-semibold">SLA by stage</h2>
-        {sla.error ? <p className="text-sm text-red-800">SLA details could not be loaded.</p> : (sla.data ?? []).length === 0 ? <p className="text-sm text-gray-700">No SLA stages have started for this order yet.</p> : (
+        {sla.error ? <p className="text-sm text-late-text">SLA details could not be loaded.</p> : (sla.data ?? []).length === 0 ? <p className="text-sm text-ink">No SLA stages have started for this order yet.</p> : (
           <div className="overflow-x-auto"><table className="min-w-full text-left text-sm">
-            <thead className="text-xs uppercase text-gray-600"><tr><th scope="col" className="pr-4">Stage</th><th scope="col" className="pr-4">Started</th><th scope="col" className="pr-4">Ended</th><th scope="col" className="pr-4">Target</th><th scope="col" className="pr-4">Elapsed</th><th scope="col" className="pr-4">Deadline</th><th scope="col">Status</th></tr></thead>
+            <thead className="text-xs uppercase text-muted"><tr><th scope="col" className="pr-4">Stage</th><th scope="col" className="pr-4">Started</th><th scope="col" className="pr-4">Ended</th><th scope="col" className="pr-4">Target</th><th scope="col" className="pr-4">Elapsed</th><th scope="col" className="pr-4">Deadline</th><th scope="col">Status</th></tr></thead>
             <tbody>{(sla.data ?? []).map((r) => { const k = ((r.sla_class as string) || 'unavailable') as SlaClass; return (
-              <tr key={r.snapshot_id} className="border-t border-gray-100"><td className="py-1 pr-4">{stageLabel(String(r.stage))}</td><td className="pr-4">{formatDateTime(r.entered_at)}</td><td className="pr-4">{r.is_open ? 'In progress' : formatDateTime(r.exited_at)}</td>
-                <td className="pr-4">{r.target_seconds ? formatDuration(r.target_seconds) : '—'} <span className="text-xs text-gray-600">({r.time_basis})</span></td><td className="pr-4">{formatDuration(r.elapsed_seconds)}</td><td className="pr-4">{formatDateTime(r.deadline_at)}</td>
+              <tr key={r.snapshot_id} className="border-t border-line"><td className="py-1 pr-4">{stageLabel(String(r.stage))}</td><td className="pr-4">{formatDateTime(r.entered_at)}</td><td className="pr-4">{r.is_open ? 'In progress' : formatDateTime(r.exited_at)}</td>
+                <td className="pr-4">{r.target_seconds ? formatDuration(r.target_seconds) : '—'} <span className="text-xs text-muted">({r.time_basis})</span></td><td className="pr-4">{formatDuration(r.elapsed_seconds)}</td><td className="pr-4">{formatDateTime(r.deadline_at)}</td>
                 <td><StatusBadge status={SLA_LABELS[k]} tone={SLA_TONES[k]} /></td></tr>); })}</tbody>
           </table></div>)}
-        <p className="mt-2 text-xs text-gray-600">Targets are copied when each stage starts, so later changes to the settings never alter these rows. The SLA deadline is separate from the expected collection date.</p>
+        <p className="mt-2 text-xs text-muted">Targets are copied when each stage starts, so later changes to the settings never alter these rows. The SLA deadline is separate from the expected collection date.</p>
         <AutoRefresh seconds={60} />
       </section>
-      <section aria-labelledby="ac" className="mb-6 rounded-lg border border-gray-200 bg-white p-4">
+      <section aria-labelledby="ac" className="mb-6 rounded-lg border border-line bg-surface p-4">
         <h2 id="ac" className="mb-3 font-semibold">Actions</h2>
-        {actions.length === 0 ? <p className="text-sm text-gray-700">No actions are available to you for this order in its current state.</p> : (
+        {actions.length === 0 ? <p className="text-sm text-ink">No actions are available to you for this order in its current state.</p> : (
           <div className="flex flex-wrap items-center gap-2">
             {actions.map((a) => <ActionButton key={a.command} action={runCommand} label={a.label} reasonRequired={a.reason} destructive={a.destructive} allowActualTime={a.timeBearing} reasonLabel={a.reasonLabel} departments={a.needsDepartment ? otherDepts : undefined} fields={{ orderId: id, command: a.command, version: String(order.row_version) }} />)}
           </div>)}
       </section>
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="tl" className="rounded-lg border border-gray-200 bg-white p-4">
+        <section aria-labelledby="tl" className="rounded-lg border border-line bg-surface p-4">
           <h2 id="tl" className="mb-3 font-semibold">Timeline</h2>
           {(ev.data ?? []).length === 0 ? <EmptyState title="No events recorded yet" /> : (
             <ol className="space-y-3">
               {(ev.data ?? []).map((e) => (
-                <li key={e.id} className="border-l-2 border-blue-300 pl-3 text-sm">
+                <li key={e.id} className="border-l-2 border-brand pl-3 text-sm">
                   <p className="font-medium">{EVENT_LABELS[e.event_type ?? ''] ?? e.event_type}</p>
-                  <p className="text-gray-700">{formatDateTime(e.effective_at)} · {who(e.actor_id)}{e.actor_role ? ` (${e.actor_role.replace('_', ' ')})` : ''}</p>
-                  {e.reason && <p className="text-gray-700">Reason: {e.reason}</p>}
+                  <p className="text-ink">{formatDateTime(e.effective_at)} · {who(e.actor_id)}{e.actor_role ? ` (${e.actor_role.replace('_', ' ')})` : ''}</p>
+                  {e.reason && <p className="text-ink">Reason: {e.reason}</p>}
                 </li>))}
             </ol>)}
         </section>
         <div className="space-y-6">
-          <section aria-labelledby="cf" className="rounded-lg border border-gray-200 bg-white p-4">
+          <section aria-labelledby="cf" className="rounded-lg border border-line bg-surface p-4">
             <h2 id="cf" className="mb-3 font-semibold">Confirmations</h2>
-            {(dc.data ?? []).length + (pc.data ?? []).length === 0 ? <p className="text-sm text-gray-700">No confirmations recorded.</p> : (
+            {(dc.data ?? []).length + (pc.data ?? []).length === 0 ? <p className="text-sm text-ink">No confirmations recorded.</p> : (
               <ul className="space-y-2 text-sm">
                 {(dc.data ?? []).map((c) => <li key={c.id}>Delivery {c.action} — {who(c.actor_id)}, {formatDateTime(c.at)}{c.reason ? ` — ${c.reason}` : ''}</li>)}
                 {(pc.data ?? []).map((c) => <li key={c.id}>Payment {c.action} — {who(c.actor_id)}, {formatDateTime(c.at)}{c.amount ? ` — ${formatMoney(c.amount, c.currency ?? 'EGP')}` : ''}{c.reason ? ` — ${c.reason}` : ''}</li>)}
               </ul>)}
           </section>
-          <section aria-labelledby="nt" className="rounded-lg border border-gray-200 bg-white p-4">
+          <section aria-labelledby="nt" className="rounded-lg border border-line bg-surface p-4">
             <h2 id="nt" className="mb-3 font-semibold">Notes</h2>
-            {(notes.data ?? []).length === 0 ? <p className="mb-3 text-sm text-gray-700">No notes you can see.</p> : (
-              <ul className="mb-4 space-y-2 text-sm">{(notes.data ?? []).map((n) => <li key={n.id} className="rounded bg-gray-50 p-2"><p>{n.body}</p><p className="text-xs text-gray-600">{who(n.author_id)} · {formatDateTime(n.created_at)} · visible to {n.visibility}</p></li>)}</ul>)}
+            {(notes.data ?? []).length === 0 ? <p className="mb-3 text-sm text-ink">No notes you can see.</p> : (
+              <ul className="mb-4 space-y-2 text-sm">{(notes.data ?? []).map((n) => <li key={n.id} className="rounded bg-canvas p-2"><p>{n.body}</p><p className="text-xs text-muted">{who(n.author_id)} · {formatDateTime(n.created_at)} · visible to {n.visibility}</p></li>)}</ul>)}
             <NoteForm action={addNote} orderId={id} visibilities={noteVis} />
           </section>
         </div>

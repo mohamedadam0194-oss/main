@@ -22,8 +22,11 @@ const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 describe('navigation', () => {
   it('renders the six primary pages in order, marks the parent of a nested route as current', () => {
     const h = html(<NavLinks isAdmin={false} />);
-    const labels = [...h.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1]);
-    expect(labels).toEqual(['Overview Dashboard', 'Add &amp; Manage Orders', 'Delivered Orders', 'Pending Orders', 'Full Analytics &amp; Business Intelligence', 'Reports &amp; Complete History']);
+    // Accessible name = the full page name (screen-reader-only text); the visible label is the short one.
+    const names = [...h.matchAll(/<a [^>]*>.*?<span class="sr-only">([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(names).toEqual(['Overview Dashboard', 'Add &amp; Manage Orders', 'Delivered Orders', 'Pending Orders', 'Full Analytics &amp; Business Intelligence', 'Reports &amp; Complete History']);
+    const visible = [...h.matchAll(/<span aria-hidden="true" class="[^"]*">([^<]+)<\/span>/g)].map((m) => m[1]);
+    expect(visible).toEqual(['Overview', 'Orders', 'Delivered', 'Pending', 'Analytics', 'Reports']);
     expect(h.match(/aria-current="page"/g)).toHaveLength(1);
     expect(h).toMatch(/href="\/orders"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/orders"/);
     expect(h).not.toContain('/admin/');
@@ -39,7 +42,8 @@ describe('status badge', () => {
   it('always carries a text label, not colour alone', () => {
     for (const s of ['Completed', 'Pending Confirmation', 'Preparing', 'Cancelled']) expect(html(<StatusBadge status={s} />)).toContain(s);
     expect(html(<StatusBadge status="Preparing" overdue />)).toMatch(/overdue/);
-    expect(html(<StatusBadge status="Completed" />)).toContain('green'); expect(html(<StatusBadge status="Cancelled" />)).toContain('gray');
+    // Tones are design tokens now: green = done, gray = void (cancelled / inactive).
+    expect(html(<StatusBadge status="Completed" />)).toContain('bg-done-bg'); expect(html(<StatusBadge status="Cancelled" />)).toContain('bg-void-bg'); expect(html(<StatusBadge status="Preparing" overdue />)).toContain('bg-late-bg');
   });
 });
 

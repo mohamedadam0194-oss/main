@@ -13,8 +13,8 @@ async function Actions({ searchParams }: { searchParams: Promise<RawParams> }) {
   const canImport = me?.role === 'administrator' || me?.role === 'sales_operations';
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Link href="/orders/new" className="rounded bg-blue-800 px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">Add order</Link>
-      {canImport && <><Link href="/orders/import" className="rounded border border-blue-800 px-4 py-2 text-sm font-medium text-blue-900">Import from Excel / CSV</Link><Link href="/orders/import/history" className="text-sm text-blue-800 underline">Import history</Link></>}
+      <Link href="/orders/new" className="rounded bg-brand px-4 py-2 text-sm font-medium text-on-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Add order</Link>
+      {canImport && <><Link href="/orders/import" className="rounded border border-brand px-4 py-2 text-sm font-medium text-brand">Import from Excel / CSV</Link><Link href="/orders/import/history" className="text-sm text-brand underline">Import history</Link></>}
       <ExportLinks endpoint="/api/export/orders" params={params} extra={{ scope: 'all' }} />
     </div>
   );

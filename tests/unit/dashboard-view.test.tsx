@@ -57,7 +57,7 @@ describe('overview dashboard rendering', () => {
   it('chart bars link to the orders of that bucket; rep bars link to that representative’s orders', () => {
     const h = html(data()); expect(h).toContain('metric=delivered&amp;segment=orders&amp;b=2026-03-03&amp;bg=day'); expect(h).toContain('metric=received&amp;segment=orders&amp;rep=r2');
   });
-  it('rate gaps: periods without a denominator are N/A in the data table, not 0%', () => { const h = html(data()); expect(h).toContain('<td class="border-b border-gray-100 py-1 pr-3 tabular-nums">N/A</td>'); });
+  it('rate gaps: periods without a denominator are N/A in the data table, not 0%', () => { const h = html(data()); expect(h).toMatch(/<td [^>]*>N\/A<\/td>/); expect(h).not.toMatch(/<td [^>]*>0%<\/td>/); });
   it('untrusted text is escaped', () => { const h = html(data()); expect(h).not.toContain('<script>'); expect(h).toContain('&lt;script&gt;'); });
   it('money is shown only from real records; hidden for roles without amounts; unrecorded amounts are counted not zeroed', () => {
     expect(html(data())).toContain('EGP'); expect(html(data())).toContain('1 confirmed payment(s)'); expect(html(data({ money: { visible: false, currencies: [] } }))).toContain('Amounts are not shown for your role');

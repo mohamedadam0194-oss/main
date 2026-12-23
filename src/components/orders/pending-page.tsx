@@ -19,7 +19,7 @@ import { ExportLinks } from '@/components/ui/export-links';
 import { SLA_LABELS, SLA_TONES, stageLabel, type SlaClass } from '@/domain/sla';
 import type { Role } from '@/domain/status';
 
-const TONE_CARD = 'rounded-lg border bg-white p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700';
+const TONE_CARD = 'rounded-lg border bg-surface p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = await searchParams;
@@ -35,7 +35,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
   const warnCount: Record<string, number | undefined> = counts ? { overdue: counts.collection_overdue, approaching: counts.collection_approaching, long_wait: counts.long_wait } : {};
 
   const cells: Record<string, Cell> = {
-    order_status: function StatusCell(r) { return <span className="flex flex-wrap items-center gap-1"><StatusBadge status={r.order_status as string} />{r.newly_registered ? <span className="rounded bg-blue-50 px-1.5 text-xs text-blue-900">newly registered</span> : null}</span>; },
+    order_status: function StatusCell(r) { return <span className="flex flex-wrap items-center gap-1"><StatusBadge status={r.order_status as string} />{r.newly_registered ? <span className="rounded bg-brand-soft px-1.5 text-xs text-brand">newly registered</span> : null}</span>; },
     order_received_at: (r) => formatDateTime(r.order_received_at as string), expected_collection_at: (r) => formatDateTime(r.expected_collection_at as string),
     waiting_seconds: (r) => formatDuration(r.waiting_seconds as number), delay_seconds: (r) => formatDuration(r.delay_seconds as number | null),
     sla_status: function SlaCell(r) {
@@ -43,7 +43,7 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
       return (
         <span className="flex flex-col gap-1">
           <StatusBadge status={SLA_LABELS[k]} tone={SLA_TONES[k]} />
-          {k !== 'unavailable' && <span className="text-xs text-gray-700">{stageLabel(String(r.sla_stage))} · due {formatDateTime(r.sla_deadline_at as string)} <span className="text-gray-600">({r.sla_calendar_mode === 'working' ? 'working hours' : 'elapsed time'})</span></span>}
+          {k !== 'unavailable' && <span className="text-xs text-ink">{stageLabel(String(r.sla_stage))} · due {formatDateTime(r.sla_deadline_at as string)} <span className="text-muted">({r.sla_calendar_mode === 'working' ? 'working hours' : 'elapsed time'})</span></span>}
         </span>
       );
     },
@@ -65,19 +65,19 @@ async function Content({ searchParams }: { searchParams: Promise<RawParams> }) {
       {counts ? (
         <section aria-label="Queue summary" className="mb-4">
           <ul className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
-            <li><Link prefetch={false} href={hrefWith('/pending', params, { queue: null, page: 1 })} aria-current={!query.queue ? 'true' : undefined} className={`${TONE_CARD} block border-blue-300 ${!query.queue ? 'ring-2 ring-blue-700' : ''}`}>
-              <span className="block text-xs text-gray-700">All unfinished (unique orders)</span><span className="text-2xl font-semibold">{counts.total_unique}</span></Link></li>
+            <li><Link prefetch={false} href={hrefWith('/pending', params, { queue: null, page: 1 })} aria-current={!query.queue ? 'true' : undefined} className={`${TONE_CARD} block border-brand ${!query.queue ? 'ring-2 ring-brand' : ''}`}>
+              <span className="block text-xs text-ink">All unfinished (unique orders)</span><span className="text-2xl font-semibold">{counts.total_unique}</span></Link></li>
             {QUEUES.map((q) => (
               <li key={q.key}><Link prefetch={false} href={hrefWith('/pending', params, { queue: q.key, page: 1 })} title={q.hint} aria-current={query.queue === q.key ? 'true' : undefined}
-                className={`${TONE_CARD} block border-gray-200 ${query.queue === q.key ? 'ring-2 ring-blue-700' : ''}`}>
-                <span className="block text-xs text-gray-700">{q.label}</span><span className="text-2xl font-semibold">{cardCount[q.key] ?? 0}</span></Link></li>))}
+                className={`${TONE_CARD} block border-line ${query.queue === q.key ? 'ring-2 ring-brand' : ''}`}>
+                <span className="block text-xs text-ink">{q.label}</span><span className="text-2xl font-semibold">{cardCount[q.key] ?? 0}</span></Link></li>))}
           </ul>
-          <p className="mt-2 text-xs text-gray-700">Queues are filters over the same orders, so their sum can exceed the unique total: {counts.both_checks_pending} order{counts.both_checks_pending === 1 ? ' is' : 's are'} waiting for <em>both</em> confirmations, and delayed orders also stay in their stage queue.
+          <p className="mt-2 text-xs text-ink">Queues are filters over the same orders, so their sum can exceed the unique total: {counts.both_checks_pending} order{counts.both_checks_pending === 1 ? ' is' : 's are'} waiting for <em>both</em> confirmations, and delayed orders also stay in their stage queue.
             {' '}{counts.new_registered} of {counts.new_orders} new order{counts.new_orders === 1 ? ' is' : 's are'} registered and waiting for warehouse receipt.</p>
-          <p className="mt-1 text-xs text-gray-700">SLA: <strong>{counts.sla_breached}</strong> breached, <strong>{counts.sla_approaching}</strong> approaching, <strong>{counts.sla_within}</strong> within, <strong>{counts.sla_unavailable}</strong> without a configured target.</p>
+          <p className="mt-1 text-xs text-ink">SLA: <strong>{counts.sla_breached}</strong> breached, <strong>{counts.sla_approaching}</strong> approaching, <strong>{counts.sla_within}</strong> within, <strong>{counts.sla_unavailable}</strong> without a configured target.</p>
           <p className="mt-1 flex flex-wrap gap-2 text-xs">
             {WARNINGS.map((w) => <Link key={w.key} prefetch={false} href={hrefWith('/pending', params, { warn: query.warn === w.key ? null : w.key, page: 1 })} aria-current={query.warn === w.key ? 'true' : undefined}
-              className={`rounded border px-2 py-0.5 ${query.warn === w.key ? 'border-blue-700 bg-blue-50 font-semibold' : 'border-gray-300'}`}>{w.label}: {warnCount[w.key] ?? 0}</Link>)}
+              className={`rounded border px-2 py-0.5 ${query.warn === w.key ? 'border-brand bg-brand-soft font-semibold' : 'border-line'}`}>{w.label}: {warnCount[w.key] ?? 0}</Link>)}
           </p>
         </section>
       ) : <div className="mb-4"><ErrorState title="Queue counts could not be loaded" retryHref={retry} /></div>}
@@ -98,7 +98,7 @@ export function PendingPage({ searchParams }: { searchParams: Promise<RawParams>
   return (
     <>
       <PageHeader title="Pending Orders" />
-      <p className="mb-4 text-sm text-gray-700">“Waiting in stage” is elapsed clock time since the stage began. <strong>SLA status</strong> comes from the targets configured in System settings (working hours and holidays only where a calendar is configured) and is recalculated automatically as time passes. <strong>Collection overdue</strong> compares the expected collection date and is separate from the SLA deadline. “Collection due soon” and “Long wait” appear only when their windows are set in System settings. This page refreshes every minute.</p>
+      <p className="mb-4 text-sm text-ink">“Waiting in stage” is elapsed clock time since the stage began. <strong>SLA status</strong> comes from the targets configured in System settings (working hours and holidays only where a calendar is configured) and is recalculated automatically as time passes. <strong>Collection overdue</strong> compares the expected collection date and is separate from the SLA deadline. “Collection due soon” and “Long wait” appear only when their windows are set in System settings. This page refreshes every minute.</p>
       <AutoRefresh seconds={60} />
       <Suspense fallback={<TableSkeleton />}><Content searchParams={searchParams} /></Suspense>
     </>

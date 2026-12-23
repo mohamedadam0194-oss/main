@@ -1,23 +1,22 @@
 'use client';
 import { useRef } from 'react';
-import { NavLinks } from './nav-links';
+import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
+import { BottomBar, NavLinks, type NavCounts } from './nav-links';
+import { BAR_PAGES, isActive } from '@/lib/nav';
 
-/** Mobile navigation in a native modal <dialog>: focus is trapped, Escape closes, focus returns to the button. */
-export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null);
+/** Phone navigation: a bottom bar plus a "More" sheet (native modal <dialog>: focus is trapped, Escape closes, focus returns to the button). */
+export function MobileNav({ isAdmin, counts }: { isAdmin: boolean; counts?: NavCounts }) {
+  const ref = useRef<HTMLDialogElement>(null); const path = usePathname();
+  const moreActive = !BAR_PAGES.some((h) => isActive(path, h)) && path !== '/';
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog"
-        className="rounded border border-gray-400 px-3 py-1.5 text-sm font-medium lg:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-        Menu
-      </button>
-      <dialog ref={ref} aria-label="Navigation" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
-        className="m-0 h-full max-h-none w-72 max-w-[85vw] bg-white p-4 shadow-xl backdrop:bg-black/40">
-        <div className="mb-4 flex items-center justify-between">
-          <span className="font-semibold">Sales Operations</span>
-          <button type="button" onClick={() => ref.current?.close()} className="rounded border border-gray-400 px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-blue-700">Close</button>
-        </div>
-        <NavLinks isAdmin={isAdmin} onNavigate={() => ref.current?.close()} />
+      <BottomBar counts={counts} onMore={() => ref.current?.showModal()} moreActive={moreActive} />
+      <dialog ref={ref} aria-label="More pages" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[80vh] w-full max-w-none overflow-y-auto rounded-b-none rounded-t-band p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="mb-2 flex items-center justify-between"><h2 className="text-section">More</h2>
+          <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="grid size-11 place-items-center rounded-control hover:bg-sunken"><X size={20} aria-hidden /></button></div>
+        <NavLinks isAdmin={isAdmin} counts={counts} variant="sheet" onNavigate={() => ref.current?.close()} />
       </dialog>
     </>
   );

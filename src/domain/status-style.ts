@@ -15,9 +15,9 @@ export function toneFor(status: string | null | undefined, overdue = false): Ton
   return MAP[status] ?? 'gray';
 }
 export const TONE_CLASSES: Record<Tone, string> = {
-  green: 'bg-green-50 text-green-800 ring-green-600/30',
-  yellow: 'bg-yellow-50 text-yellow-900 ring-yellow-600/40',
-  red: 'bg-red-50 text-red-800 ring-red-600/30',
-  blue: 'bg-blue-50 text-blue-800 ring-blue-600/30',
-  gray: 'bg-gray-100 text-gray-700 ring-gray-500/30',
+  green: 'bg-done-bg text-done-text ring-done-fill/40',
+  yellow: 'bg-wait-bg text-wait-text ring-wait-fill/50',
+  red: 'bg-late-bg text-late-text ring-late-fill/40',
+  blue: 'bg-active-bg text-active-text ring-active-fill/40',
+  gray: 'bg-void-bg text-void-text ring-void-fill/40',
 };

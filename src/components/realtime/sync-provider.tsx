@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/browser';
 import { SyncCore, type SyncStatus, type SyncEvent, type ChannelStatus } from '@/lib/realtime/core';
 
 const LABEL: Record<SyncStatus, string> = { connecting: 'Connecting…', live: 'Live', reconnecting: 'Reconnecting…', offline: 'Offline — data may be out of date', paused: 'Live (paused while this tab is hidden)' };
-const DOT: Record<SyncStatus, string> = { connecting: 'bg-gray-400', live: 'bg-green-600', reconnecting: 'bg-yellow-500', offline: 'bg-red-600', paused: 'bg-gray-400' };
+const DOT: Record<SyncStatus, string> = { connecting: 'bg-control', live: 'bg-done-fill', reconnecting: 'bg-wait-fill', offline: 'bg-late-fill', paused: 'bg-control' };
 
 /** Keeps every open page current. One scoped subscription to the data-free signal table; row-level security decides which signals this user receives.
  *  Cleans up when the tab closes, the user signs out (navigation) or the layout unmounts. */
@@ -28,9 +28,13 @@ export function SyncProvider() {
     document.addEventListener('visibilitychange', vis); window.addEventListener('online', on); window.addEventListener('offline', off);
     return () => { document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', on); window.removeEventListener('offline', off); core.stop(); void supabase.removeChannel(channel); };
   }, []);
+  const degraded = status === 'offline' || status === 'reconnecting';
   return (
-    <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-xs text-gray-700" data-sync-status={status}>
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[status]}`} />{LABEL[status]}
-    </span>
+    <>
+      <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-note text-muted" data-sync-status={status}>
+        <span aria-hidden="true" className={`size-2 rounded-full ${DOT[status]}`} /><span className={status === 'live' ? 'sr-only md:not-sr-only' : ''}>{LABEL[status]}</span>
+      </span>
+      {degraded && <div className="fixed inset-x-0 top-0 z-40 bg-wait-bg px-4 py-1.5 text-center text-note font-medium text-wait-text" data-sync-banner>{status === 'offline' ? 'Connection lost. The data on this page may be out of date.' : 'Reconnecting. The data on this page may be out of date.'}</div>}
+    </>
   );
 }

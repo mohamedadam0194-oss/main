@@ -13,12 +13,12 @@ export function NoteForm({ action, orderId, visibilities }: { action: (p: Action
   return (
     <form ref={form} action={formAction} className="space-y-2">
       <input type="hidden" name="orderId" value={orderId} /><input type="hidden" name="key" value={key} />
-      <label className="block text-sm font-medium">Add a note<textarea name="body" required maxLength={4000} rows={3} className="mt-1 w-full rounded border border-gray-400 p-2 font-normal" /></label>
+      <label className="block text-sm font-medium">Add a note<textarea name="body" required maxLength={4000} rows={3} className="mt-1 w-full rounded border border-control p-2 font-normal" /></label>
       <div className="flex items-end gap-2">
-        <label className="text-sm font-medium">Visible to<select name="visibility" className="ml-2 rounded border border-gray-400 p-1.5 font-normal">{visibilities.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
-        <button type="submit" disabled={pending} className="rounded bg-blue-800 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">{pending ? 'Saving…' : 'Save note'}</button>
+        <label className="text-sm font-medium">Visible to<select name="visibility" className="ml-2 rounded border border-control p-1.5 font-normal">{visibilities.map((v) => <option key={v} value={v}>{v}</option>)}</select></label>
+        <button type="submit" disabled={pending} className="rounded bg-brand px-3 py-1.5 text-sm font-medium text-on-fill disabled:opacity-60">{pending ? 'Saving…' : 'Save note'}</button>
       </div>
-      {state?.message && <p role={state.ok ? 'status' : 'alert'} className={`text-sm ${state.ok ? 'text-green-800' : 'text-red-800'}`}>{state.message}</p>}
+      {state?.message && <p role={state.ok ? 'status' : 'alert'} className={`text-sm ${state.ok ? 'text-done-text' : 'text-late-text'}`}>{state.message}</p>}
     </form>
   );
 }
