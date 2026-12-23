@@ -15,7 +15,7 @@ async function Gate() {
 export default function Page() {
   return (
     <>
-      <p className="mb-2 flex gap-4 text-sm"><Link href="/orders" className="text-brand underline">← Back to orders</Link><Link href="/orders/import/history" className="text-brand underline">Import history</Link></p>
+      <p className="mb-2 flex gap-4 text-body"><Link href="/orders" className="inline-flex min-h-11 items-center text-brand underline">← Back to orders</Link><Link href="/orders/import/history" className="inline-flex min-h-11 items-center text-brand underline">Import history</Link></p>
       <PageHeader title="Import orders" />
       <Suspense fallback={<TableSkeleton rows={3} />}><Gate /></Suspense>
     </>

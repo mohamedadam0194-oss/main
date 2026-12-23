@@ -29,7 +29,7 @@ async function NewOrder() {
 export default function Page() {
   return (
     <>
-      <p className="mb-2 text-sm"><Link href="/orders" className="text-brand underline">← Back to orders</Link></p>
+      <p className="mb-2 text-body"><Link href="/orders" className="inline-flex min-h-11 items-center text-brand underline">← Back to orders</Link></p>
       <PageHeader title="New order" />
       <Suspense fallback={<TableSkeleton rows={5} />}><NewOrder /></Suspense>
     </>

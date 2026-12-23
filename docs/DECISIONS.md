@@ -158,3 +158,4 @@ ST-12 (Part 03) Transition authority is a SECURITY DEFINER SQL function executab
 - **D-UI-14 Orders list drops the placeholder SLA column** ("Not configured" on every row). SLA status remains on Pending. Reversible by re-adding a real value once the orders view exposes one.
 - **D-UI-15 Delivered uses `?tab=verified`** and reads only the open tab; paging keys per tab are unchanged.
 - **D-UI-16 Saved layout** is browser storage on the device (`so-cols:<page>`), not a server preference, so it follows the person's browser, not their account.
+- **D-UI-17 Order path** is computed from the nine recorded stage times (`src/lib/order-progress.ts`), not from status text, so it cannot disagree with the Stage times section. Verified and Payment are shown as two parallel checks because the rules allow either order.

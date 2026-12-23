@@ -8,6 +8,7 @@ import { SampleOverview } from '@/components/dev/sample-overview';
 import { SheetFrame } from '@/components/orders/sheet-frame';
 import { OrderSheetBody } from '@/components/orders/order-sheet';
 import { SampleOrders, SamplePending, SampleDelivered } from '@/components/dev/sample-lists';
+import { SampleOrderPage, SampleOrderForm, SampleImport } from '@/components/dev/sample-order';
 import { ShellScreen } from '@/components/dev/shell-screen';
 
 const SCREENS: Record<string, () => React.ReactNode> = {
@@ -19,6 +20,10 @@ const SCREENS: Record<string, () => React.ReactNode> = {
   pending: () => <ShellScreen><SamplePending /></ShellScreen>,
   'pending-board': () => <ShellScreen><SamplePending view="board" /></ShellScreen>,
   delivered: () => <ShellScreen><SampleDelivered /></ShellScreen>,
+  order: () => <ShellScreen><SampleOrderPage /></ShellScreen>,
+  'order-early': () => <ShellScreen><SampleOrderPage stage="early" /></ShellScreen>,
+  'order-new': () => <ShellScreen><SampleOrderForm /></ShellScreen>,
+  import: () => <ShellScreen><SampleImport /></ShellScreen>,
   shell: () => <ShellScreen><div className="space-y-2"><h1 className="text-title">Overview</h1><p className="text-body text-muted">Sample content area.</p></div></ShellScreen>,
 };
 export function generateStaticParams() { return Object.keys(SCREENS).map((screen) => ({ screen })); }
