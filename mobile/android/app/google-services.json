@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "740436939811",
+    "project_id": "eelaf-salesops",
+    "storage_bucket": "eelaf-salesops.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:740436939811:android:17ee2027724e84fd554d96",
+        "android_client_info": {
+          "package_name": "com.eelaf.salesops"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDx2PpDbgOi9ydDSKp-eHE0IM-tXbo2aJQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
