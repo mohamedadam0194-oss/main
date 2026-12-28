@@ -9,7 +9,7 @@ The app runs on **Vercel**, the database and sign-in on **Supabase**. Nothing is
 3. **Sign-in settings** in Supabase, Authentication:
    - Sign In / Providers: turn off "Allow new users to sign up". Email stays on.
    - Email provider: minimum password length 10.
-4. **Vercel project** `riwaq-erp-staging` from this repository, root directory `erp`.
+4. **Vercel project** `riwaq-erp-staging` from this repository, root directory `erp`. The team is on the free Hobby plan, which Vercel's [terms](https://vercel.com/legal/terms) (section 4) limit to "personal or non-commercial use". A company ERP needs the Pro plan; the owner decides when to upgrade.
 5. **Connection.** In the Supabase organisation, Integrations, install the Vercel integration and connect the two projects. It fills in `POSTGRES_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`. Nobody copies a key.
 6. **First administrator.** In Supabase, Authentication, Users, add a user with a password and "Auto Confirm User". Copy its user id into the Vercel variable `ERP_FIRST_ADMIN_UID`, then redeploy. The first sign-in with that account creates the settings, the chart of accounts and the twelve open periods of the current year, and makes the account administrator. The variable has no effect once the company has a user.
 7. **Other people.** ERP, Settings, New user. Send each person their one-time link. It works once, for one hour. At least two people are needed, because nobody can approve their own rate or payment.
@@ -21,7 +21,6 @@ Checks: open every page and report; repeat both worked examples from `ACCOUNTING
 - The accountant has approved the rules marked ◆ in `ACCOUNTING_RULES.md`; opening balances are agreed.
 - Separate Supabase and Vercel projects. Preview deployments must never use the production database.
 - A Supabase plan with daily backups, and a restore that has been tested. The Free plan has no backups to rely on and pauses a quiet project after about a week.
-- A Vercel plan that allows business use.
 - Error monitoring and spending alerts are on.
 - DNS changes for erp.riwaq-smart.com need the owner's approval.
 
