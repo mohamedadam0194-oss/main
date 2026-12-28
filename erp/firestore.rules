@@ -1,0 +1,10 @@
+rules_version = '2';
+// The browser never talks to Firestore. Every read and write goes through the
+// Next.js server, which checks the session, role and business rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
