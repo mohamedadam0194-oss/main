@@ -1,19 +1,10 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { PASSWORD } from "./seed";
+import { expect, test, type Page } from "@playwright/test";
+import { openCompany, signIn } from "./seed";
 
 const SHOTS = process.env.SHOTS_DIR;
 const shot = async (p: Page, name: string) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
 
-async function signIn(browser: Browser, who: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  page.on("pageerror", (e) => { throw e; });
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(`${who}@example.test`);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  return page;
-}
+test.beforeAll(async ({ browser }) => openCompany(browser));
 
 type Values = Record<string, string>;
 /** Opens a dialog, fills it by label, submits, and waits for it to close. */

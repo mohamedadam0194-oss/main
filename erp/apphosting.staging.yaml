@@ -1,5 +1,0 @@
-# Used by a backend whose environment name is "staging". Test data only.
-env:
-  - { variable: APP_ENV, value: staging }
-  - { variable: APP_URL, value: "https://riwaq-erp--riwaq-erp-349cc.europe-west4.hosted.app" }
-  - { variable: FIREBASE_PROJECT_ID, value: riwaq-erp-349cc }

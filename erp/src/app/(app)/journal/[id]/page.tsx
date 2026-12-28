@@ -10,7 +10,7 @@ export default async function Entry({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const e = await one(org, `journalEntries/${id}`);
   if (!e) notFound();
-  const [lines, accounts] = await Promise.all([rows(col(org, "journalLines").where("entryId", "==", id)), all("chartOfAccounts")]);
+  const [lines, accounts] = await Promise.all([rows(col(org, "journalLines").where("entryId", "=", id)), all("chartOfAccounts")]);
   lines.sort((a, b) => a.lineIndex - b.lineIndex);
   const f = fieldsFor(t);
   const some = (n: number) => (n ? <Money minor={n} currency="EGP" /> : "");

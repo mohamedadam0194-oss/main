@@ -13,7 +13,7 @@ export default async function Quotation({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const q = await one(org, `quotations/${id}`);
   if (!q) notFound();
-  const [customers, products, versions] = await Promise.all([all("customers"), all("products"), rows(col(org, "quotationVersions").where("quotationId", "==", id))]);
+  const [customers, products, versions] = await Promise.all([all("customers"), all("products"), rows(col(org, "quotationVersions").where("quotationId", "=", id))]);
   const open = q.status === "open" && can("sales.create");
   return (
     <>

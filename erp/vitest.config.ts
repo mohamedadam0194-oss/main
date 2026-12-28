@@ -13,7 +13,7 @@ export default defineConfig({
       { resolve: { alias }, test: { name: "unit", include: ["tests/unit/**/*.test.ts"] } },
       {
         resolve: { alias },
-        test: { name: "integration", include: ["tests/integration/**/*.test.ts"], testTimeout: 30000, hookTimeout: 60000 },
+        test: { name: "integration", include: ["tests/integration/**/*.test.ts"], env: { POSTGRES_URL: "postgresql://postgres:postgres@127.0.0.1:55322/postgres" }, testTimeout: 30000, hookTimeout: 60000 },
       },
     ],
   },

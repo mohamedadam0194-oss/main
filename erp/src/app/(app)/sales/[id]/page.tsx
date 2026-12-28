@@ -11,7 +11,7 @@ export default async function SalesOrder({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const so = await one(org, `salesOrders/${id}`);
   if (!so) notFound();
-  const [deliveries, invoices, warehouses, taxes] = await Promise.all([rows(col(org, "deliveryOrders").where("salesOrderId", "==", id)), rows(col(org, "invoices").where("salesOrderId", "==", id)), all("warehouses"), all("taxCodes")]);
+  const [deliveries, invoices, warehouses, taxes] = await Promise.all([rows(col(org, "deliveryOrders").where("salesOrderId", "=", id)), rows(col(org, "invoices").where("salesOrderId", "=", id)), all("warehouses"), all("taxCodes")]);
   const f = fieldsFor(t);
   const lines = so.lines.map((l: any, i: number) => ({ ...l, i }));
   const toDeliver = lines.filter((l: any) => l.type === "stock" && l.deliveredMilli < l.qtyMilli);

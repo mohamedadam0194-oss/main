@@ -1,10 +1,15 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
-const env = {
-  APP_ENV: "test", ERP_ORG_ID: "e2e", GCLOUD_PROJECT: "demo-riwaq-erp", FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
-  NEXT_PUBLIC_FIREBASE_API_KEY: "demo-key", NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-riwaq-erp", NEXT_PUBLIC_AUTH_EMULATOR_URL: "http://127.0.0.1:9099",
-};
-Object.assign(process.env, env);
+// Every run uses the local Supabase stack and a new, empty company. Test workers inherit these values.
+if (!process.env.E2E_READY) {
+  const local = JSON.parse(execFileSync("npx", ["supabase", "status", "--output-format", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })) as Record<string, string>;
+  Object.assign(process.env, {
+    E2E_READY: "1", ERP_ORG_ID: `e2e-${Date.now()}`, ERP_FIRST_ADMIN_UID: randomUUID(),
+    POSTGRES_URL: local.DB_URL, SUPABASE_URL: local.API_URL, SUPABASE_PUBLISHABLE_KEY: local.PUBLISHABLE_KEY, SUPABASE_SECRET_KEY: local.SECRET_KEY,
+  });
+}
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,5 +19,5 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: { baseURL: "http://localhost:3100", viewport: { width: 1360, height: 900 }, screenshot: "only-on-failure", launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined } },
-  webServer: { command: "npx next build && npx next start -p 3100", url: "http://localhost:3100/login", timeout: 120_000, env },
+  webServer: { command: "npx next build && npx next start -p 3100", url: "http://localhost:3100/login", timeout: 120_000 },
 });

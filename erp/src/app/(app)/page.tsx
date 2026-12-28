@@ -8,9 +8,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const { t, org, v, rate, today, can, actor } = await page();
   const denied = (await searchParams).denied;
   const waiting = await Promise.all([
-    can("rates.approve") ? rows(col(org, "exchangeRates").where("status", "==", "pending")) : [],
-    can("purchases.approve") ? rows(col(org, "purchaseOrders").where("status", "==", "draft")) : [],
-    can("payments.approve") ? rows(col(org, "payments").where("status", "==", "pending_approval")) : [],
+    can("rates.approve") ? rows(col(org, "exchangeRates").where("status", "=", "pending")) : [],
+    can("purchases.approve") ? rows(col(org, "purchaseOrders").where("status", "=", "draft")) : [],
+    can("payments.approve") ? rows(col(org, "payments").where("status", "=", "pending_approval")) : [],
   ]);
   const queue: [string, string, number][] = [[t("Exchange rates"), "/rates", waiting[0].length], [t("Purchase orders"), "/purchases", waiting[1].length], [t("Payments"), "/payments", waiting[2].length]];
   const approvals = queue.filter(([, , n]) => n > 0);

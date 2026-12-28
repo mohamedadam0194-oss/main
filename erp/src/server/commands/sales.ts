@@ -54,7 +54,7 @@ export const sales = {
     if (q.status !== "open") throw new DomainError("STATUS", "Only an open quotation can be revised");
     c.create(`quotationVersions/${q.id}_${q.version}`, { ...q, quotationId: q.id });
     const content = await quoteContent(c, i.content);
-    c.set(`quotations/${q.id}`, { ...content, number: q.number, version: q.version + 1, status: "open", createdBy: q.createdBy, createdByName: q.createdByName, createdAt: q.createdAt, revisedBy: c.actor.uid, revisedAt: c.now });
+    await c.set(`quotations/${q.id}`, { ...content, number: q.number, version: q.version + 1, status: "open", createdBy: q.createdBy, createdByName: q.createdByName, createdAt: q.createdAt, revisedBy: c.actor.uid, revisedAt: c.now });
     return { id: q.id, version: q.version + 1 };
   }),
   "quotation.accept": define("sales.create", z.object({ quotationId: zId }), async (c, i) => {
@@ -62,7 +62,7 @@ export const sales = {
     if (q.status !== "open") throw new DomainError("STATUS", "This quotation was already closed");
     if (q.validUntil < c.today) throw new DomainError("QUOTE_EXPIRED", "This quotation has expired. Revise it first.");
     const order = createOrder(c, { number: await c.nextNumber("SO"), customerId: q.customerId, customerName: q.customerName, currency: q.currency, date: c.today, quotationId: q.id, lines: q.lines });
-    c.set(`quotations/${q.id}`, { ...q, status: "accepted", salesOrderId: order.id, acceptedAt: c.now });
+    await c.set(`quotations/${q.id}`, { ...q, status: "accepted", salesOrderId: order.id, acceptedAt: c.now });
     return { ...order, salesOrderId: order.id };
   }),
   "order.create": define("sales.create", z.object({ customerId: zId, currency: zCurrency, date: zDate, lines: zOrderLines }), async (c, i) => {
@@ -78,7 +78,7 @@ export const sales = {
 
     const limit = so.currency === "EGP" ? customer.creditLimitEgp : customer.creditLimitUsd;
     if (limit !== undefined && !c.can("sales.overrideCredit")) {
-      const owed = (await c.find(`partyBalances/customer_${so.customerId}`))?.[so.currency]?.originalMinor ?? 0;
+      const owed = (await c.find(`partyBalances/customer_${so.customerId}_${so.currency}`))?.originalMinor ?? 0;
       if (owed + so.totalMinor > limit) throw new DomainError("CREDIT_LIMIT", "This order exceeds the customer's credit limit. A sales manager must confirm it.");
     }
 
@@ -93,7 +93,7 @@ export const sales = {
       }
       l.reservedMilli = await reserve(c, { productId: l.productId, warehouseId: i.warehouseId }, l.qtyMilli);
     }
-    c.set(`salesOrders/${so.id}`, { ...so, lines, status: "confirmed", warehouseId: i.warehouseId, confirmedBy: c.actor.uid, confirmedAt: c.now });
+    await c.set(`salesOrders/${so.id}`, { ...so, lines, status: "confirmed", warehouseId: i.warehouseId, confirmedBy: c.actor.uid, confirmedAt: c.now });
     return { id: so.id, fullyReserved: lines.every((l) => l.type !== "stock" || l.reservedMilli === l.qtyMilli) };
   }),
   "delivery.post": define("stock.deliver", z.object({ salesOrderId: zId, date: zDate, lines: zDocLines }), async (c, i) => {
@@ -119,7 +119,7 @@ export const sales = {
     }
     const entry = cost === 0 ? null : await postJournal(c, { date: i.date, memo: `${number} for ${so.number}`, sourceType: "delivery", sourceId: id, lines: journal });
     const done = lines.every((l) => l.type !== "stock" || l.deliveredMilli === l.qtyMilli);
-    c.set(`salesOrders/${so.id}`, { ...so, lines, deliveryStatus: done ? "delivered" : "partial" });
+    await c.set(`salesOrders/${so.id}`, { ...so, lines, deliveryStatus: done ? "delivered" : "partial" });
     c.create(`deliveryOrders/${id}`, { number, salesOrderId: so.id, salesOrderNumber: so.number, customerName: so.customerName, warehouseId: so.warehouseId, date: i.date, lines: delivered, costMinor: cost, entryId: entry?.id ?? null, ...c.stamp() });
     return { id, number };
   }),
@@ -157,7 +157,7 @@ export const sales = {
         signedLine(ACC.vatPayable, -taxBase, { ...fx, originalMinor: -tax.taxMinor }),
       ],
     });
-    c.set(`salesOrders/${so.id}`, { ...so, lines });
+    await c.set(`salesOrders/${so.id}`, { ...so, lines });
     c.create(`invoices/${id}`, {
       number, salesOrderId: so.id, salesOrderNumber: so.number, partyType: "customer", partyId: so.customerId, partyName: customer.name, date: i.date, dueDate: i.dueDate ?? addDays(i.date, customer.paymentTermsDays ?? 0),
       currency: so.currency, ...rate, lines: invoiced, netMinor: net, ...tax, totalMinor, totalBaseMinor, outstandingMinor: totalMinor, outstandingBaseMinor: totalBaseMinor,
@@ -173,8 +173,8 @@ export const sales = {
     const so = await c.get(`salesOrders/${inv.salesOrderId}`, "sales order");
     const lines = so.lines as SalesLine[];
     for (const l of inv.lines) at(lines, l.lineIndex).invoicedMilli -= l.qtyMilli;
-    c.set(`salesOrders/${so.id}`, { ...so, lines });
-    c.set(`invoices/${inv.id}`, { ...inv, documentStatus: "reversed", outstandingMinor: 0, outstandingBaseMinor: 0, reversalEntryId: r.id, reversedBy: c.actor.uid, reversedAt: c.now, reversalReason: i.reason });
+    await c.set(`salesOrders/${so.id}`, { ...so, lines });
+    await c.set(`invoices/${inv.id}`, { ...inv, documentStatus: "reversed", outstandingMinor: 0, outstandingBaseMinor: 0, reversalEntryId: r.id, reversedBy: c.actor.uid, reversedAt: c.now, reversalReason: i.reason });
     return { id: inv.id, entryId: r.id };
   }),
 };

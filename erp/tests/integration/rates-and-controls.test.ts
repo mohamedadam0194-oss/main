@@ -61,6 +61,20 @@ describe("posting controls", () => {
     await o.run(o.cfo, "period.close", { period: "2026-11" });
     await expect(o.run(o.finance, "journal.post", { date: "2026-11-05", memo: "x", lines: [{ accountCode: "6200", debit: "10", credit: "0" }, { accountCode: "2150", debit: "0", credit: "10" }] })).rejects.toMatchObject({ code: "PERIOD_CLOSED" });
   });
+  test("a closed period can be opened again", async () => {
+    await o.run(o.cfo, "period.close", { period: "2026-10" });
+    await o.run(o.cfo, "period.open", { period: "2026-10" });
+    expect(await o.doc("fiscalPeriods/2026-10")).toMatchObject({ status: "open", changedBy: "cfo" });
+  });
+  test("revising a quotation clears what the new version leaves out and keeps the old version", async () => {
+    const content = { customerId: m.customer, currency: "EGP", date: "2026-06-01", validUntil: "2026-12-31", lines: [{ productId: m.product, qty: "1", unitPrice: "100" }] };
+    const q = await o.run(o.sales, "quotation.create", { ...content, notes: "Old promise" });
+    await o.run(o.sales, "quotation.revise", { quotationId: q.id, content: { ...content, warranty: "2 years" } });
+    const now = await o.doc(`quotations/${q.id}`);
+    expect(now).toMatchObject({ version: 2, warranty: "2 years" });
+    expect(now).not.toHaveProperty("notes");
+    expect((await o.list("quotationVersions")).filter((v) => v.quotationId === q.id)).toEqual([expect.objectContaining({ version: 1, notes: "Old promise" })]);
+  });
   test("a manual journal cannot touch customer, supplier or stock control accounts", async () => {
     for (const accountCode of ["1150", "2120", "1170"])
       await expect(o.run(o.finance, "journal.post", { date: "2026-01-12", memo: "x", lines: [{ accountCode, debit: "10", credit: "0" }, { accountCode: "2150", debit: "0", credit: "10" }] })).rejects.toMatchObject({ code: "CONTROL_ACCOUNT" });

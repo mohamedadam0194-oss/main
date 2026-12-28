@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
-import { webConfig } from "./src/lib/web-config";
 
 const config: NextConfig = {
-  env: webConfig(process.env),
   poweredByHeader: false,
-  serverExternalPackages: ["firebase-admin", "exceljs"],
+  serverExternalPackages: ["pg", "exceljs"],
   outputFileTracingRoot: import.meta.dirname,
   turbopack: { root: import.meta.dirname },
   async headers() {

@@ -67,12 +67,6 @@ function openPayable(c: Command, id: string, d: { number: string; supplierId: st
   });
 }
 
-async function claimSupplierInvoice(c: Command, supplierId: string, supplierInvoiceNo: string, billId: string) {
-  const key = `uniqueKeys/bill_${supplierId}_${encodeURIComponent(supplierInvoiceNo.trim().toUpperCase())}`;
-  if (await c.find(key)) throw new DomainError("DUPLICATE_BILL", `Invoice ${supplierInvoiceNo.trim()} from this supplier was already entered`);
-  c.create(key, { billId });
-}
-
 export const purchasing = {
   "po.create": define(
     "purchases.create",
@@ -94,7 +88,7 @@ export const purchasing = {
     const po = await c.get(`purchaseOrders/${i.purchaseOrderId}`, "purchase order");
     if (po.status !== "draft") throw new DomainError("STATUS", "Only a draft purchase order can be approved");
     c.assertNotSelf(po.createdBy);
-    c.set(`purchaseOrders/${po.id}`, { ...po, status: "approved", approvedBy: c.actor.uid, approvedByName: c.actor.name, approvedAt: c.now });
+    await c.set(`purchaseOrders/${po.id}`, { ...po, status: "approved", approvedBy: c.actor.uid, approvedByName: c.actor.name, approvedAt: c.now });
     return { id: po.id, status: "approved" };
   }),
   "receipt.post": define("stock.receive", z.object({ purchaseOrderId: zId, warehouseId: zId, date: zDate, lines: zDocLines }), async (c, i) => {
@@ -119,10 +113,10 @@ export const purchasing = {
       journal.push(signedLine(ACC.inventory, base, { productId: l.productId }));
       received.push({ lineIndex: r.lineIndex, productId: l.productId, description: l.description, qtyMilli: r.qty, netMinor, baseMinor: base });
       const p = await c.get(`products/${l.productId}`, "product");
-      c.set(`products/${l.productId}`, { ...p, lastPurchase: { currency: po.currency, unitPriceMinor: l.unitPriceMinor, date: i.date, exchangeRate: rate.exchangeRate } });
+      await c.set(`products/${l.productId}`, { ...p, lastPurchase: { currency: po.currency, unitPriceMinor: l.unitPriceMinor, date: i.date, exchangeRate: rate.exchangeRate } });
     }
     const entry = total === 0 ? null : await postJournal(c, { date: i.date, memo: `${number} for ${po.number}`, sourceType: "receipt", sourceId: id, lines: [...journal, signedLine(ACC.grni, -total)] });
-    c.set(`purchaseOrders/${po.id}`, { ...po, lines, status: lines.every((l) => l.receivedMilli === l.qtyMilli) ? "received" : "partially_received" });
+    await c.set(`purchaseOrders/${po.id}`, { ...po, lines, status: lines.every((l) => l.receivedMilli === l.qtyMilli) ? "received" : "partially_received" });
     c.create(`goodsReceipts/${id}`, { number, purchaseOrderId: po.id, purchaseOrderNumber: po.number, supplierName: po.supplierName, warehouseId: i.warehouseId, date: i.date, currency: po.currency, ...rate, lines: received, totalBaseMinor: total, entryId: entry?.id ?? null, ...c.stamp() });
     return { id, number };
   }),
@@ -136,7 +130,6 @@ export const purchasing = {
       const po = await c.get(`purchaseOrders/${i.purchaseOrderId}`, "purchase order");
       const supplier = await c.get(`suppliers/${po.supplierId}`, "supplier");
       const id = c.newId();
-      await claimSupplierInvoice(c, po.supplierId, i.supplierInvoiceNo, id);
       const lines = po.lines as PurchaseLine[];
       let net = 0;
       let grni = 0;
@@ -170,7 +163,7 @@ export const purchasing = {
           signedLine(payableAccount(po.currency), -totalBaseMinor, { currency: po.currency, originalMinor: -totalMinor, exchangeRate: rate.exchangeRate, partyType: "supplier", partyId: po.supplierId }),
         ],
       });
-      c.set(`purchaseOrders/${po.id}`, { ...po, lines });
+      await c.set(`purchaseOrders/${po.id}`, { ...po, lines });
       openPayable(c, id, {
         number, supplierId: po.supplierId, supplierName: supplier.name, supplierInvoiceNo: i.supplierInvoiceNo, date: i.date, dueDate: i.dueDate ?? addDays(i.date, supplier.paymentTermsDays ?? 0),
         currency: po.currency, netMinor: net, taxMinor: tax.taxMinor, totalMinor, totalBaseMinor, rate, entryId: entry.id,
@@ -215,7 +208,6 @@ export const purchasing = {
         } else {
           const s = await c.get(`suppliers/${x.supplierId}`, "supplier");
           const billId = c.newId();
-          await claimSupplierInvoice(c, s.id, x.supplierInvoiceNo!, billId);
           const billNumber = await c.nextNumber("BILL");
           credits.push(signedLine(payableAccount(x.currency), -base, { ...money, partyType: "supplier", partyId: s.id }));
           payables.push(() => openPayable(c, billId, {

@@ -11,7 +11,7 @@ export default async function Purchase({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const po = await one(org, `purchaseOrders/${id}`);
   if (!po) notFound();
-  const [receipts, bills, warehouses, taxes, treasury, suppliers, landed] = await Promise.all([rows(col(org, "goodsReceipts").where("purchaseOrderId", "==", id)), rows(col(org, "vendorBills").where("purchaseOrderId", "==", id)), all("warehouses"), all("taxCodes"), all("treasuryAccounts"), all("suppliers"), all("landedCosts")]);
+  const [receipts, bills, warehouses, taxes, treasury, suppliers, landed] = await Promise.all([rows(col(org, "goodsReceipts").where("purchaseOrderId", "=", id)), rows(col(org, "vendorBills").where("purchaseOrderId", "=", id)), all("warehouses"), all("taxCodes"), all("treasuryAccounts"), all("suppliers"), all("landedCosts")]);
   const f = fieldsFor(t);
   const costs = can("costs.view");
   const lines = po.lines.map((l: any, i: number) => ({ ...l, i }));

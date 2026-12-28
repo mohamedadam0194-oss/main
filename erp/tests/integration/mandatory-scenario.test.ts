@@ -37,11 +37,11 @@ describe("import in USD and sell in EGP", () => {
   });
   test("the supplier owes nothing in either currency", async () => {
     expect(await o.doc(`vendorBills/${bill}`)).toMatchObject({ outstandingMinor: 0, outstandingBaseMinor: 0, paymentStatus: "paid" });
-    expect(await o.doc(`partyBalances/supplier_${m.supplier}`)).toMatchObject({ USD: { originalMinor: 0, baseMinor: 0 } });
+    expect(await o.doc(`partyBalances/supplier_${m.supplier}_USD`)).toMatchObject({ originalMinor: 0, baseMinor: 0 });
   });
   test("the customer owes 120,000 EGP", async () => {
     expect(await o.doc(`invoices/${invoice}`)).toMatchObject({ outstandingMinor: 12_000_000, paymentStatus: "partially_paid" });
-    expect(await o.doc(`partyBalances/customer_${m.customer}`)).toMatchObject({ EGP: { originalMinor: 12_000_000, baseMinor: 12_000_000 } });
+    expect(await o.doc(`partyBalances/customer_${m.customer}_EGP`)).toMatchObject({ originalMinor: 12_000_000, baseMinor: 12_000_000 });
   });
   test("the settlement journal is Dr payables 500,000, Dr FX loss 20,000, Cr bank 520,000", async () => {
     const entry = (await o.list("journalEntries")).find((e) => e.sourceType === "payment" && e.totalMinor === 52_000_000)!;

@@ -12,7 +12,7 @@ export default async function Invoice({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const x = await one(org, `invoices/${id}`);
   if (!x) notFound();
-  const [products, payments] = await Promise.all([all("products"), rows(col(org, "paymentAllocations").where("documentId", "==", id))]);
+  const [products, payments] = await Promise.all([all("products"), rows(col(org, "paymentAllocations").where("documentId", "=", id))]);
   const f = fieldsFor(t);
   const reversed = x.documentStatus === "reversed";
   return (

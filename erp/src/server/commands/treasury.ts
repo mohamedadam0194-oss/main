@@ -65,9 +65,9 @@ async function plan(c: Command, p: PaymentInput) {
 
 const paymentStatus = (outstanding: number, total: number) => (outstanding === 0 ? "paid" : outstanding === total ? "unpaid" : "partially_paid");
 
-function applyTo(c: Command, collection: string, doc: Found<Record<string, any>>, amountMinor: number, baseMinor: number) {
+async function applyTo(c: Command, collection: string, doc: Found<Record<string, any>>, amountMinor: number, baseMinor: number) {
   const outstandingMinor = doc.outstandingMinor - amountMinor;
-  c.set(`${collection}/${doc.id}`, { ...doc, outstandingMinor, outstandingBaseMinor: doc.outstandingBaseMinor - baseMinor, paymentStatus: paymentStatus(outstandingMinor, doc.totalMinor) });
+  await c.set(`${collection}/${doc.id}`, { ...doc, outstandingMinor, outstandingBaseMinor: doc.outstandingBaseMinor - baseMinor, paymentStatus: paymentStatus(outstandingMinor, doc.totalMinor) });
 }
 
 async function post(c: Command, id: string, number: string, p: PaymentInput) {
@@ -86,7 +86,7 @@ async function post(c: Command, id: string, number: string, p: PaymentInput) {
   }
   const entry = await postJournal(c, { date: p.date, memo: `${number} ${x.partyName}`, sourceType: "payment", sourceId: id, lines });
   for (const s of x.items) {
-    applyTo(c, s.collection, s.doc, s.amountMinor, s.carryingMinor);
+    await applyTo(c, s.collection, s.doc, s.amountMinor, s.carryingMinor);
     c.create(`paymentAllocations/${id}_${s.doc.id}`, { paymentId: id, collection: s.collection, documentId: s.doc.id, documentNumber: s.doc.number, currency: x.currency, amountMinor: s.amountMinor, carryingMinor: s.carryingMinor, settlementBaseMinor: s.settlementBaseMinor, fxGainMinor: s.fxGainMinor, date: p.date, documentRate: s.doc.exchangeRate, settlementRate: x.settlementRate });
   }
   return { status: "posted", entryId: entry.id, currency: x.t.currency, documentCurrency: x.currency, ...x.rate, settlementRate: x.settlementRate, baseMinor: x.cashBase, fxGainMinor: x.fxGainMinor, partyId: x.partyId, partyName: x.partyName, accountName: x.t.name, postedBy: c.actor.uid, postedAt: c.now };
@@ -164,13 +164,13 @@ export const treasury = {
     if (p.status !== "pending_approval") throw new DomainError("STATUS", "This payment is not waiting for approval");
     c.assertNotSelf(p.createdBy);
     const posted = await post(c, p.id, p.number, p as unknown as PaymentInput);
-    c.set(`payments/${p.id}`, { ...p, ...posted, approvedBy: c.actor.uid, approvedByName: c.actor.name, approvedAt: c.now });
+    await c.set(`payments/${p.id}`, { ...p, ...posted, approvedBy: c.actor.uid, approvedByName: c.actor.name, approvedAt: c.now });
     return { id: p.id, status: "posted", fxGainMinor: posted.fxGainMinor };
   }),
   "payment.reject": define("payments.approve", z.object({ paymentId: zId, reason: zText }), async (c, i) => {
     const p = await c.get(`payments/${i.paymentId}`, "payment");
     if (p.status !== "pending_approval") throw new DomainError("STATUS", "This payment is not waiting for approval");
-    c.set(`payments/${p.id}`, { ...p, status: "rejected", rejectedBy: c.actor.uid, rejectedAt: c.now, rejectionReason: i.reason });
+    await c.set(`payments/${p.id}`, { ...p, status: "rejected", rejectedBy: c.actor.uid, rejectedAt: c.now, rejectionReason: i.reason });
     return { id: p.id, status: "rejected" };
   }),
   "payment.reverse": define("payments.reverse", z.object({ paymentId: zId, date: zDate, reason: zText }), async (c, i) => {
@@ -180,10 +180,10 @@ export const treasury = {
     const r = await reverseEntry(c, p.entryId, i.date, `Reversal of ${p.number}: ${i.reason}`);
     for (const a of p.allocations as { documentId: string }[]) {
       const x = await c.get(`paymentAllocations/${p.id}_${a.documentId}`, "payment allocation");
-      applyTo(c, x.collection, await c.get(`${x.collection}/${x.documentId}`, "document"), -x.amountMinor, -x.carryingMinor);
-      c.set(`paymentAllocations/${x.id}`, { ...x, reversed: true });
+      await applyTo(c, x.collection, await c.get(`${x.collection}/${x.documentId}`, "document"), -x.amountMinor, -x.carryingMinor);
+      await c.set(`paymentAllocations/${x.id}`, { ...x, reversed: true });
     }
-    c.set(`payments/${p.id}`, { ...p, status: "reversed", reversalEntryId: r.id, reversedBy: c.actor.uid, reversedAt: c.now, reversalReason: i.reason });
+    await c.set(`payments/${p.id}`, { ...p, status: "reversed", reversalEntryId: r.id, reversedBy: c.actor.uid, reversedAt: c.now, reversalReason: i.reason });
     return { id: p.id, status: "reversed" };
   }),
 };

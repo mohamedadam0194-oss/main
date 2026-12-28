@@ -20,8 +20,8 @@ export const stockBalance = async (c: Command, m: { productId: string; warehouse
 export const valuation = async (c: Command, productId: string) =>
   (await c.find<{ qtyMilli: number; valueMinor: number }>(`stockValuations/${productId}`)) ?? { qtyMilli: 0, valueMinor: 0 };
 
-function setBalance(c: Command, m: { productId: string; warehouseId: string }, b: Balance) {
-  c.set(balancePath(m), { productId: m.productId, warehouseId: m.warehouseId, onHandMilli: b.onHandMilli, reservedMilli: b.reservedMilli });
+async function setBalance(c: Command, m: { productId: string; warehouseId: string }, b: Balance) {
+  await c.set(balancePath(m), { productId: m.productId, warehouseId: m.warehouseId, onHandMilli: b.onHandMilli, reservedMilli: b.reservedMilli });
 }
 function record(c: Command, m: Move, qtyMilli: number, valueMinor: number) {
   c.create(`stockMovements/${c.newId()}`, { ...m, qtyMilli, valueMinor, ...c.stamp() });
@@ -31,8 +31,8 @@ export async function stockIn(c: Command, m: Move, qtyMilli: number, valueMinor:
   await c.get(`warehouses/${m.warehouseId}`, "warehouse");
   const b = await stockBalance(c, m);
   const v = await valuation(c, m.productId);
-  setBalance(c, m, { ...b, onHandMilli: b.onHandMilli + qtyMilli });
-  c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli + qtyMilli, valueMinor: v.valueMinor + valueMinor });
+  await setBalance(c, m, { ...b, onHandMilli: b.onHandMilli + qtyMilli });
+  await c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli + qtyMilli, valueMinor: v.valueMinor + valueMinor });
   record(c, m, qtyMilli, valueMinor);
 }
 
@@ -42,8 +42,8 @@ export async function stockOut(c: Command, m: Move, qtyMilli: number, fromReserv
   if (qtyMilli - fromReservation > b.onHandMilli - b.reservedMilli) throw new DomainError("STOCK_INSUFFICIENT", "There is not enough available stock in this warehouse");
   const v = await valuation(c, m.productId);
   const cost = issueCost(v, qtyMilli);
-  setBalance(c, m, { onHandMilli: b.onHandMilli - qtyMilli, reservedMilli: b.reservedMilli - fromReservation });
-  c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli - qtyMilli, valueMinor: v.valueMinor - cost });
+  await setBalance(c, m, { onHandMilli: b.onHandMilli - qtyMilli, reservedMilli: b.reservedMilli - fromReservation });
+  await c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli - qtyMilli, valueMinor: v.valueMinor - cost });
   record(c, m, -qtyMilli, -cost);
   return cost;
 }
@@ -52,14 +52,14 @@ export async function stockOut(c: Command, m: Move, qtyMilli: number, fromReserv
 export async function reserve(c: Command, m: { productId: string; warehouseId: string }, qtyMilli: number): Promise<number> {
   const b = await stockBalance(c, m);
   const take = Math.max(0, Math.min(qtyMilli, b.onHandMilli - b.reservedMilli));
-  if (take) setBalance(c, m, { ...b, reservedMilli: b.reservedMilli + take });
+  if (take) await setBalance(c, m, { ...b, reservedMilli: b.reservedMilli + take });
   return take;
 }
 
 /** Value-only change, used when landed cost arrives after the goods. */
 export async function revalueStock(c: Command, m: Move, valueMinor: number) {
   const v = await valuation(c, m.productId);
-  c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli, valueMinor: v.valueMinor + valueMinor });
+  await c.set(`stockValuations/${m.productId}`, { productId: m.productId, qtyMilli: v.qtyMilli, valueMinor: v.valueMinor + valueMinor });
   record(c, m, 0, valueMinor);
 }
 
@@ -70,8 +70,8 @@ export async function moveStock(c: Command, m: Move, toWarehouseId: string, qtyM
   if (qtyMilli > from.onHandMilli - from.reservedMilli) throw new DomainError("STOCK_INSUFFICIENT", "There is not enough available stock in this warehouse");
   const target = { productId: m.productId, warehouseId: toWarehouseId };
   const to = await stockBalance(c, target);
-  setBalance(c, m, { ...from, onHandMilli: from.onHandMilli - qtyMilli });
-  setBalance(c, target, { ...to, onHandMilli: to.onHandMilli + qtyMilli });
+  await setBalance(c, m, { ...from, onHandMilli: from.onHandMilli - qtyMilli });
+  await setBalance(c, target, { ...to, onHandMilli: to.onHandMilli + qtyMilli });
   record(c, m, -qtyMilli, 0);
   record(c, { ...m, warehouseId: toWarehouseId }, qtyMilli, 0);
 }

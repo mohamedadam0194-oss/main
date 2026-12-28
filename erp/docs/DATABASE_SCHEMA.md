@@ -1,88 +1,85 @@
-# Database schema (Cloud Firestore)
+# Database schema (Supabase Postgres)
 
-Everything is under `organizations/{orgId}`. This lists what the code writes today. Collections proposed in `CONTEXT.md` but absent here do not exist yet.
+All tables are in the schema `erp`, created by `supabase/migrations/`. The migration is the exact definition; this page explains it. Every table has `org_id` and `id`, which together are its primary key. The code uses camelCase names (`totalMinor`), the database snake_case (`total_minor`); `src/server/db.ts` converts.
+
+Tables proposed in `CONTEXT.md` but absent here do not exist yet.
 
 ## Conventions
 
-| Suffix or field | Type and meaning |
+| Suffix or column | Type and meaning |
 |---|---|
-| `…Minor` | integer, piastres or cents. `…BaseMinor` is always EGP |
-| `…Milli` | integer, thousandths of a unit |
-| `…Bps` | integer, hundredths of a percent |
-| `amount`, `fromAmount`, `toAmount`, `fee` | integer minor units of the document's currency |
-| `exchangeRate`, `accountingRate` | decimal text, EGP for 1 USD, up to 8 decimals |
-| `date`, `postingDate`, `effectiveDate` | text `YYYY-MM-DD`, Africa/Cairo |
-| `createdAt`, `postedAt`, `at` | text, ISO 8601 in UTC |
-| `currency` | `EGP` or `USD` |
-| *created stamp* | `createdBy`, `createdByName`, `createdAt` |
-| *used rate* | `exchangeRate`, `exchangeRateId`, `exchangeRateDate`, `exchangeRateSource`, copied at posting |
+| `…_minor` | bigint, piastres or cents. `…_base_minor` is always EGP |
+| `…_milli` | bigint, thousandths of a unit |
+| `…_bps` | integer, hundredths of a percent |
+| `amount`, `from_amount`, `to_amount`, `fee` | bigint minor units of the document's currency |
+| `exchange_rate`, `accounting_rate` | numeric, EGP for 1 USD, handled as decimal text in the code |
+| `date`, `posting_date`, `effective_date` | date, Africa/Cairo |
+| `created_at`, `posted_at`, `at` | timestamptz |
+| `currency` | `EGP` or `USD`, checked |
+| *created stamp* | `created_by`, `created_by_name`, `created_at` |
+| *used rate* | `exchange_rate`, `exchange_rate_id`, `exchange_rate_date`, `exchange_rate_source`, copied at posting |
 
-## Collections
+## Tables
 
 **Kind**: *ledger* is never changed after it is written · *document* changes only through its workflow · *derived* can be rebuilt from ledger records · *setup* is configuration.
 
-| Collection (id) | Kind | Main fields | Refers to |
+| Table (id) | Kind | Main content | Refers to |
 |---|---|---|---|
-| `settings` (`accounting`) | setup | rateMaxAgeDays, maxSettlementRateDeviationBps, minMarginBps, valuationMethod | |
-| `currencies` (code) | setup | name, nameAr, symbol, decimals, base | |
-| `chartOfAccounts` (code) | setup | name, nameAr, type, parent, postable, currency, control, active | |
-| `fiscalPeriods` (`YYYY-MM`) | setup | period, status `open`/`closed` | |
-| `taxCodes` | setup | name, rateBps, active | |
-| `users` (auth uid) | setup | name, email, roles[], active | Firebase Authentication |
-| `customers`, `suppliers` | document | number, name, nameAr, currency, paymentTermsDays, creditLimitEgp, creditLimitUsd, taxNumber, contact fields | |
-| `products` | document | sku, nameEn, nameAr, type, unit, weightGrams, volumeCm3, minStock, replacementCostUsdMinor, pricing, lastPurchase | |
-| `warehouses` | setup | name, type, active | |
-| `exchangeRates` | document, fixed once decided | effectiveDate, effectiveTime, kind, scope, accountingRate, buyingRate, sellingRate, source, status `pending`/`approved`/`rejected`, decidedBy | |
-| `journalEntries` | ledger (only `reversedBy` is added) | number, postingDate, memo, sourceType, sourceId, totalMinor, lineCount, reversalOf, reversedBy, postedBy | source document |
-| `journalLines` (`{entryId}_{nnn}`) | ledger | entryId, accountCode, debitMinor, creditMinor, currency, originalMinor (signed), exchangeRate, treasuryAccountId, partyType, partyId, productId, postingDate | journalEntries, chartOfAccounts |
-| `accountBalances` (`{date}_{account}`) | derived | debitMinor, creditMinor, usdMinor | journalLines |
-| `treasuryAccounts` | setup | name, kind `cash`/`bank`, currency, accountCode, active | chartOfAccounts |
-| `treasuryBalances` (account id) | derived | currency, originalMinor, baseMinor | journalLines |
-| `partyBalances` (`{type}_{id}`) | derived | EGP and USD: originalMinor, baseMinor | journalLines |
-| `purchaseOrders` | document | number, supplierId, currency, totalMinor, status, lines[]: qtyMilli, unitPriceMinor, discountBps, netMinor, receivedMilli, billedMilli, grniMinor | suppliers, products |
-| `goodsReceipts` | ledger | number, purchaseOrderId, warehouseId, *used rate*, lines[], totalBaseMinor, entryId | purchaseOrders |
-| `vendorBills` | document | number, supplierInvoiceNo, kind `goods`/`landed_cost`, *used rate*, netMinor, taxMinor, totalMinor, totalBaseMinor, outstandingMinor, outstandingBaseMinor, documentStatus, paymentStatus, entryId | purchaseOrders, landedCosts |
-| `landedCosts` | ledger | receiptId, method, components[], allocations[], totalBaseMinor, entryId | goodsReceipts |
-| `stockMovements` | ledger | type, productId, warehouseId, qtyMilli, valueMinor (both signed), date, source | source document |
-| `stockBalances` (`{warehouse}_{product}`) | derived | onHandMilli, reservedMilli | stockMovements |
-| `stockValuations` (product id) | derived | qtyMilli, valueMinor (EGP) | stockMovements |
-| `stockAdjustments` | ledger | direction, qty, unitCost, reason, valueMinor, entryId | products |
-| `quotations`, `quotationVersions` (`{id}_{version}`) | document / ledger | number, version, currency, validUntil, showSecondary, rate, lines[], totalMinor, status | customers |
-| `salesOrders` | document | number, currency, status, deliveryStatus, warehouseId, lines[]: reservedMilli, deliveredMilli, invoicedMilli | customers, quotations |
-| `deliveryOrders` | ledger | number, salesOrderId, lines[], costMinor, entryId | salesOrders |
-| `invoices` | document | as `vendorBills`, for customers | salesOrders |
-| `payments` | document | direction `in`/`out`, treasuryAccountId, amount, fee, allocations[], *used rate*, settlementRate, fxGainMinor, status | invoices or vendorBills |
-| `paymentAllocations` (`{payment}_{document}`) | ledger (only `reversed` is added) | amountMinor, carryingMinor, settlementBaseMinor, fxGainMinor, documentRate, settlementRate | payments |
-| `currencyConversions` | ledger | from and to account, fromAmount, toAmount, actualRate, fee, fxGainMinor, entryId. Same-currency transfers too | treasuryAccounts |
-| `expenses` | ledger | expenseAccount, amount, currency, baseMinor, payee, memo, entryId | treasuryAccounts |
-| `fxRevaluations` (date) | document | *used rate*, adjustments[], status, entryId, reversalEntryId | journalEntries |
-| `documentSequences` (prefix) | setup | next | |
-| `idempotencyKeys` (hash of user and key) | technical | fingerprint, result, command, at | |
-| `uniqueKeys` | technical | supplier invoice numbers, SKUs | |
-| `auditLogs` | ledger | command, entityId, actorId, roles, input, result, at, correlationId | |
+| `organizations` | setup | one row per company; locked while a change is saved | |
+| `settings` (`accounting`), `currencies`, `tax_codes`, `warehouses` | setup | limits, currencies, tax rates, stores | |
+| `chart_of_accounts` (code), `fiscal_periods` (`YYYY-MM`) | setup | accounts, open and closed months | |
+| `users` (Supabase Auth user id) | setup | name, email, roles, active | Supabase Auth |
+| `sessions` (hash of the cookie) | technical | user, expiry after 8 hours | |
+| `customers`, `suppliers`, `products` | document | master data, credit limits, price rule, last purchase | |
+| `exchange_rates` | document, fixed once decided | rate, kind, source, status `pending`/`approved`/`rejected` | |
+| `journal_entries` | ledger (only `reversed_by` is added) | number, date, source, total | itself, for reversals |
+| `journal_lines` (`{entry}_{nnn}`) | ledger | account, debit or credit, original amount and currency, rate, bank account, party, product | entries, accounts, bank accounts, products |
+| `account_balances` (`{date}_{account}`) | derived | debit, credit and USD movement of one day | accounts |
+| `treasury_accounts`, `treasury_balances` | setup, derived | banks and cash, balance in own currency and EGP | accounts |
+| `party_balances` (`{type}_{id}_{currency}`) | derived | what a customer owes or a supplier is owed | |
+| `purchase_orders`, `goods_receipts`, `vendor_bills`, `landed_costs` | document, ledger, document, ledger | purchasing, with quantity still to receive and bill on each order line | each other, entries |
+| `stock_movements` | ledger | signed quantity and EGP value | products, warehouses |
+| `stock_balances`, `stock_valuations` | derived | on hand and reserved; quantity and value | products, warehouses |
+| `stock_adjustments` | ledger | reason, quantity, value | entries |
+| `quotations`, `quotation_versions` | document, ledger | current offer and every earlier version | customers |
+| `sales_orders`, `delivery_orders`, `invoices` | document, ledger, document | sales, with quantity reserved, delivered and invoiced on each order line | each other, entries |
+| `payments`, `payment_allocations` | document, ledger (only `reversed` is added) | money in and out, exchange gain or loss per document | bank accounts, entries |
+| `currency_conversions`, `expenses` | ledger | exchanges, transfers, direct expenses | bank accounts, entries |
+| `fx_revaluations` (date) | document | adjustments, entry and next-day reversal | entries |
+| `document_sequences`, `idempotency_keys` | technical | next number; answers already given to a request | |
+| `audit_logs` | ledger | who did what, when, with which input | |
 
-## Transaction boundaries
+Document lines, landed cost shares and price rules are JSON columns. They record what the document said, and are always read and written together with it.
 
-One command is one Firestore transaction. It reads everything first, then writes the document, journal, balances, stock, number, retry key and audit record together. Concurrent changes make Firestore retry the command from the start, up to ten attempts.
+## Saving a change
 
-Consequences:
+One command is one database transaction. It first locks the company's row, so changes to one company are saved one after another and balances, stock and document numbers cannot race. The document, journal, balances, stock, number, retry key and audit record are saved together or not at all. A command that waits more than 15 seconds for the lock is refused and can be sent again safely.
 
-- Journals and documents are limited to 200 lines, one payment to 100 documents.
-- Document numbers come from one counter per type, and all entries of one day update the same balance records. This suits a company posting a few entries per second, not bulk imports. Migration needs its own staged process.
-- Revaluation reads all USD ledger lines up to its date. It will need period snapshots as history grows.
+Journals and documents are limited to 200 lines, one payment to 100 documents. This suits a company posting a few entries per second. Migration of old data needs its own staged process.
+
+## Rules the database enforces itself
+
+These hold even if the application has a bug. `tests/integration/database-rules.test.ts` goes around the application to prove them.
+
+- A journal entry must balance, have all its lines and fall in an open month, or nothing is saved.
+- Ledger lines, stock movements, posted documents, audit records and approved rates cannot be changed. Only the columns that track settlement or reversal can.
+- Nothing can be deleted, except sign-in sessions.
+- Stock, reserved stock and bank balances cannot go below zero. A document cannot owe more than its total.
+- An SKU, a document number and a supplier's invoice number cannot be used twice.
+- Records can only refer to records that exist.
+
+## Security
+
+Only the server connects to the database. The schema `erp` is not published through Supabase's web API, its public roles have no rights on it, and row level security is on for every table with no policy, so nothing opens by accident. Each command declares its permission and each page checks one.
 
 ## Validation
 
 Every input has a Zod schema next to its command in `src/server/commands/`. Totals, rates, statuses and permissions are recomputed on the server; the browser never sends them. Business rules raise a `DomainError` with a code that has English and Arabic texts.
 
-## Security
+## Changing the schema
 
-`firestore.rules` and `storage.rules` deny every client request. The Admin SDK bypasses rules, so each command declares its permission and each page checks one. An automated test covers the Firestore rules; the Storage rules have not been tested.
-
-## Indexes
-
-`firestore.indexes.json`: exchange rates by kind, status and date; ledger lines by currency and date; ledger lines by account and date. They were derived by reading the queries and are **not yet confirmed on a real Firestore project**.
+Add a new file with `npx supabase migration new <name>`. Never edit a migration that has run on staging or production.
 
 ## Retention
 
-Nothing is deleted. Ledger, document and audit retention periods need the accountant's and legal adviser's decision. `idempotencyKeys` can expire after 30 days once a Firestore time-to-live policy is set; it is not set.
+Nothing expires. Retention periods need the accountant's and legal adviser's decision.

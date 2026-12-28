@@ -25,7 +25,7 @@ export function keys(): string[] {
 test("every interface text has an Arabic translation", () => expect(keys().filter((k) => !AR[k])).toEqual([]));
 test("every business error has an Arabic translation", () => {
   const codes = new Set([...all.matchAll(/new DomainError\("(\w+)"/g)].map((m) => m[1]!));
-  for (const c of ["INVALID", "INTERNAL", "NETWORK"]) codes.add(c);
+  for (const c of ["INVALID", "INTERNAL", "NETWORK", "DUPLICATE_SKU", "DUPLICATE_BILL"]) codes.add(c);
   expect([...codes].filter((c) => !AR_ERRORS[c])).toEqual([]);
 });
 test("translations keep their placeholders", () => {

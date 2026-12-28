@@ -3,19 +3,19 @@
 | # | Decision | Reason | Approved by |
 |---|---|---|---|
 | 1 | The ERP lives in `erp/`; the earlier prototype at the root is untouched | Preserve existing work | Proposed |
-| 2 | All reads and writes go through the server; Firestore and Storage rules deny every client | One place for permissions and accounting rules | Proposed |
-| 3 | One Firestore transaction per command | Ledger, stock, document and audit record succeed or fail together | Proposed |
+| 2 | All reads and writes go through the server; browsers cannot reach the database | One place for permissions and accounting rules | Proposed |
+| 3 | One database transaction per command, and one command at a time per company | Ledger, stock, document and audit record succeed or fail together | Proposed |
 | 4 | Balances are updated with each posting and can be rebuilt | Fast reports that can be proven against the ledger | Proposed |
 | 5 | Weighted average stock cost | Simplest perpetual method; FIFO needs cost layers | Accountant pending |
 | 6 | Revaluation reverses the next day | Prevents recognising a difference twice | Accountant pending |
 | 7 | Quantities in thousandths, money in minor units, rates as text | No floating point in financial figures | Proposed |
 | 8 | The `ENABLE_*` and currency variables proposed in `CONTEXT.md` are not added | Nothing would read them. Currencies are fixed in code and the limits are settings in the database | Proposed |
-| 9 | `firebase-tools` stays on version 15 | Version 16 needs Java 25 | Proposed |
 | 10 | Documents are printed or saved as PDF by the browser | No server PDF engine to run yet | Proposed |
-| 11 | The app runs on Firebase App Hosting instead of Vercel | One platform for app, database and sign-in. Needs the paid Blaze plan | Mohamed, 29 December 2026 |
-| 12 | `riwaq-s-erp.web.app` forwards to the app instead of serving it | Firebase Hosting serves files and passes only one cookie to a server, which would lose the language, theme and currency choices | Proposed |
-| 13 | The app has no Firebase private key. It uses the service account of App Hosting | Nothing to leak or renew | Proposed |
-| 14 | Region `europe-west4` for the app and the database | The only European region App Hosting offers | Proposed |
+| 11 | Supabase holds the database and the sign-in accounts, instead of Firebase | Owner's choice after Google blocked the Firebase server key. It replaces the "no Supabase" rule of version 4.0 | Mohamed, 29 December 2026 |
+| 12 | The app runs on Vercel | Supabase does not host this kind of app | Mohamed, 29 December 2026 |
+| 13 | Accounting rules are also enforced inside the database | A mistake in the code cannot unbalance the ledger or change a posted record | Proposed |
+| 14 | The ERP keeps its own 8-hour sessions | Access ends at once when a session is closed or a password changes | Proposed |
+| 15 | App and database in Frankfurt | Close to Egypt, and close to each other, which matters more for speed | Proposed |
 
 ## Open, for the owner
 

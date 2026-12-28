@@ -7,10 +7,10 @@ Build a production-ready, bilingual enterprise ERP for RiwaQ Smart, an Egyptian 
 ## Mandatory architecture
 
 - Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui.
-- Firebase App Hosting runs the application (owner decision, 29 December 2026; it replaces Vercel); GitHub manages source and CI/CD.
-- Firebase Cloud Firestore is the primary database; Firebase Authentication manages identity; Firebase Cloud Storage holds documents.
-- Trusted Node.js server routes using Firebase Admin SDK handle critical operations. Cloud Functions, Tasks and Scheduler handle asynchronous work where justified. No Supabase or SQL primary database without approval.
-- Separate local emulator, staging Firebase project and production Firebase project. Never use production data for development by default.
+- Vercel runs the application; GitHub manages source and CI/CD.
+- Supabase Postgres is the primary database; Supabase Auth manages identity; Supabase Storage holds documents (owner decision, 29 December 2026; it replaces Firebase). Where a later section names Firestore, Firebase or emulators, read the Supabase equivalent.
+- Trusted Node.js server routes handle critical operations. Scheduled and background jobs run on the server where justified.
+- Separate local stack, staging Supabase project and production Supabase project. Never use production data for development by default.
 - Proposed domains: erp.riwaq-smart.com and staging-erp.riwaq-smart.com; require approval before DNS changes.
 
 ## Business scope
@@ -194,11 +194,11 @@ Track EGP, USD, FX, permissions, source references, tests and blockers per featu
 
 ## Current status and open decisions
 
-Requirements above are the owner's version 4.0. The only change is hosting, which the owner moved from Vercel to Firebase. This section records the state on 29 December 2026.
+Requirements above are the owner's version 4.0. The only change is the platform: the owner replaced Firebase with Supabase. This section records the state on 29 December 2026.
 
-- **Built and tested on the Firebase emulators:** rate approval, EGP/USD conversion, double-entry ledger, purchasing with landed cost, stock at weighted average cost, quotations, orders, deliveries, invoices, payments in either currency, revaluation, statements, USD exposure and rate simulator, roles, audit log, English and Arabic screens. Both reconciliation fixtures pass.
+- **Built and tested on a local Supabase stack:** rate approval, EGP/USD conversion, double-entry ledger, purchasing with landed cost, stock at weighted average cost, quotations, orders, deliveries, invoices, payments in either currency, revaluation, statements, USD exposure and rate simulator, roles, audit log, English and Arabic screens. Both reconciliation fixtures pass.
 - **Not built:** see `docs/IMPLEMENTATION_STATUS.md`, which lists every module.
-- **Verified access:** the GitHub repository. It is public and holds an earlier Supabase prototype, left untouched. The Firebase project `riwaq-erp-349cc` exists and is treated as staging; its database, sign-in and hosting are not set up yet.
+- **Verified access:** the GitHub repository. It is public and holds an earlier Supabase prototype, left untouched. The earlier prototype has its own Supabase project, which the ERP does not use. The ERP has no Supabase or Vercel project yet.
 - **Not verified:** tax registration, the data model of Expert Smart (the CRM/ERP in use), approved brand guidelines. Colours and logo were taken from riwaq-smart.com.
 
 Still open before go-live: data ownership between this ERP and Expert Smart, accounting policies, opening balances, approval thresholds, warehouses, fiscal year, tax obligations, migration scope, domains, cloud region, backup retention and recovery targets.

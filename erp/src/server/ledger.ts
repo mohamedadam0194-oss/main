@@ -25,7 +25,7 @@ export async function rateFor(c: Command, currency: CurrencyCode, date: string):
   if (currency === "EGP") return { exchangeRate: "1", exchangeRateId: "base", exchangeRateDate: date, exchangeRateSource: "Base currency" };
   const [rates, s] = await Promise.all([
     c.query<RateCandidate & { source: string }>(
-      c.col("exchangeRates").where("kind", "==", "accounting").where("status", "==", "approved").where("effectiveDate", "<=", date).orderBy("effectiveDate", "desc").limit(20),
+      c.table("exchangeRates").where("kind", "=", "accounting").where("status", "=", "approved").where("effectiveDate", "<=", date).orderBy("effectiveDate", "desc").limit(20),
     ),
     settings(c),
   ]);
@@ -76,7 +76,7 @@ export async function postJournal(c: Command, input: JournalInput): Promise<{ id
 
     const daily = `accountBalances/${input.date}_${l.accountCode}`;
     const d = await c.find(daily);
-    c.set(daily, {
+    await c.set(daily, {
       date: input.date, accountCode: l.accountCode, accountType: account.type,
       debitMinor: accum(d?.debitMinor, l.debitMinor), creditMinor: accum(d?.creditMinor, l.creditMinor),
       usdMinor: accum(d?.usdMinor, l.currency === "USD" ? l.originalMinor : 0),
@@ -89,15 +89,14 @@ export async function postJournal(c: Command, input: JournalInput): Promise<{ id
       const b = await c.find(p);
       const originalMinor = accum(b?.originalMinor, l.originalMinor);
       if (l.originalMinor < 0 && originalMinor < 0) throw new DomainError("INSUFFICIENT_FUNDS", `${t.name} does not have enough balance`);
-      c.set(p, { currency: l.currency, originalMinor, baseMinor: accum(b?.baseMinor, base) });
+      await c.set(p, { currency: l.currency, originalMinor, baseMinor: accum(b?.baseMinor, base) });
     }
     if (l.partyId && l.partyType) {
-      const p = `partyBalances/${l.partyType}_${l.partyId}`;
-      const b: Record<string, any> = (await c.find(p)) ?? { partyId: l.partyId, partyType: l.partyType };
-      const cur = b[l.currency] as { originalMinor: number; baseMinor: number } | undefined;
+      const p = `partyBalances/${l.partyType}_${l.partyId}_${l.currency}`;
+      const b = await c.find(p);
       // Stored in the party's natural direction: what the customer owes us, what we owe the supplier.
       const sign = l.partyType === "customer" ? 1 : -1;
-      c.set(p, { ...b, [l.currency]: { originalMinor: accum(cur?.originalMinor, sign * l.originalMinor), baseMinor: accum(cur?.baseMinor, sign * base) } });
+      await c.set(p, { partyType: l.partyType, partyId: l.partyId, currency: l.currency, originalMinor: accum(b?.originalMinor, sign * l.originalMinor), baseMinor: accum(b?.baseMinor, sign * base) });
     }
   }
   c.create(`journalEntries/${id}`, {
@@ -120,7 +119,7 @@ export async function reverseEntry(c: Command, entryId: string, date: string, me
     });
   }
   const r = await postJournal(c, { date, memo, sourceType: entry.sourceType, sourceId: entry.sourceId, lines: reverseLines(lines), reversalOf: entryId, allowFuture });
-  c.set(`journalEntries/${entryId}`, { ...entry, reversedBy: r.id });
+  await c.set(`journalEntries/${entryId}`, { ...entry, reversedBy: r.id });
   return r;
 }
 

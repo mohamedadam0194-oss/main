@@ -1,8 +1,8 @@
 # Implementation status
 
-Last updated: 29 December 2026. Environment: Firebase emulators only. **Nothing is deployed to staging or production.**
+Last updated: 29 December 2026. Environment: local Supabase stack only. **Nothing is deployed to staging or production.**
 
-Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does not apply. "Tested" names the kind of test: U unit, I integration on the Firestore emulator, B through the screens in a browser.
+Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does not apply. "Tested" names the kind of test: U unit, I integration on the local database, B through the screens in a browser.
 
 ## Tracker
 
@@ -38,7 +38,7 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Shop | Website integration, POS | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Company | HR, payroll, fixed assets, budgets, forecasts | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Platform | Files, notifications, scheduled jobs, search, saved views | ⬜ | ⬜ | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Lists filter the latest 300 records | |
-| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Configured for Firebase App Hosting, not yet deployed. Firebase lists Next.js 16 as "preview", not fully supported | Worked examples pass on staging |
+| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Configured for Vercel and Supabase, not yet deployed | Worked examples pass on staging |
 
 ## Session of 29 December 2026
 
@@ -49,17 +49,18 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Check | Result |
 |---|---|
 | Types | clean |
-| Unit | 76 of 76 passed |
-| Integration, Firestore emulator | 50 of 50 passed |
-| Browser | 3 of 3 passed |
+| Unit | 74 of 74 passed |
+| Integration, local Supabase Postgres 17 | 80 of 80 passed |
+| Browser, production build with local Supabase Auth | 4 of 4 passed |
 | Known vulnerabilities in shipped packages | 0 |
-| Deliberate faults (9: duplicates, closed period, stock, transfer, carrying value, self-approval, overdraft, permission, unapproved rate) | 8 caught. The ninth, removing the rate filter from the query, changes nothing because a second check, with its own unit test, rejects the rate |
+| Deliberate faults, first version (9) | 8 caught. The ninth, removing the rate filter from the query, changes nothing because a second check, with its own unit test, rejects the rate |
+| Deliberate faults, database layer (3: no company lock, writing without reading first, keeping left-out values) | 1 caught at once; the other 2 had no test, got one, and are now caught |
 
-**Limits of this evidence.** Synthetic data, one company, emulators. Not tested: a real Firestore project and its indexes, Storage rules, load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
+**Limits of this evidence.** Synthetic data, one company, one computer. Not tested: a hosted Supabase project, its connection pooler and certificate, Vercel, load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
 
-**Hosting moved to Firebase** (owner decision). The app was packaged with Firebase's own Next.js build tool (adapter 14.0.22, Next.js 16.5.3), and that package passed all 3 browser tests behind a proxy that changes the host name. Forwarding from `riwaq-s-erp` was checked in the hosting emulator. Neither has run on Firebase itself.
+**Platform moved to Supabase and Vercel** (owner decision, the same day). The database was rebuilt as 40 Postgres tables with the accounting rules enforced inside it. Sign-in moved to Supabase Auth, with a page to choose a password from a one-time link and a button for a new link. Accounting rules, screens and both worked examples are unchanged. All Firebase code and settings were removed. Nothing had been deployed or entered on Firebase, so no data was moved.
 
-**Blocked.** Staging needs the console steps in `DEPLOYMENT.md`.
+**Blocked.** Staging needs a Supabase project: the owner's account already has the two active free projects it may have.
 
 **Next, in order**
 

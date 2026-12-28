@@ -1,4 +1,5 @@
 import "server-only";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { DomainError } from "@/domain/errors";
 import { revalue } from "@/domain/fx";
@@ -14,7 +15,7 @@ async function decide(c: Command, rateId: string, status: "approved" | "rejected
   const r = await c.get(`exchangeRates/${rateId}`, "exchange rate");
   if (r.status !== "pending") throw new DomainError("RATE_DECIDED", `This rate was already ${r.status}. Rates are never edited; enter a new one.`);
   if (status === "approved") c.assertNotSelf(r.createdBy);
-  c.set(`exchangeRates/${rateId}`, { ...r, status, decidedBy: c.actor.uid, decidedByName: c.actor.name, decidedAt: c.now, reason: reason ?? null });
+  await c.set(`exchangeRates/${rateId}`, { ...r, status, decidedBy: c.actor.uid, decidedByName: c.actor.name, decidedAt: c.now, reason: reason ?? null });
   return { id: rateId, status };
 }
 
@@ -32,7 +33,7 @@ const MONETARY_USD = ["1120", "1140", "1160", "2120"];
 
 /** USD monetary balances as of a date, straight from the ledger. */
 async function revaluationLines(c: Command, date: string, rate: string): Promise<Adjustment[]> {
-  const lines = await c.query(c.col("journalLines").where("currency", "==", "USD").where("postingDate", "<=", date));
+  const lines = await c.query(c.table("journalLines").where("currency", "=", "USD").where("postingDate", "<=", date));
   const groups = new Map<string, Adjustment>();
   for (const l of lines) {
     if (!MONETARY_USD.includes(l.accountCode)) continue;
@@ -80,7 +81,7 @@ export const currency = {
     if (existing?.status === "posted") throw new DomainError("ALREADY_POSTED", "This date was already revalued");
     const rate = await rateFor(c, "USD", date);
     const adjustments = await revaluationLines(c, date, rate.exchangeRate);
-    c.set(`fxRevaluations/${date}`, { date, status: "pending", ...rate, adjustments, ...c.stamp() });
+    await c.set(`fxRevaluations/${date}`, { date, status: "pending", ...rate, adjustments, ...c.stamp() });
     return { id: date, ...rate, adjustments };
   }),
   "revaluation.post": define("revaluation.post", z.object({ revaluationId: zId }), async (c, { revaluationId }) => {
@@ -89,7 +90,7 @@ export const currency = {
     c.assertNotSelf(run.createdBy);
     const fresh = await revaluationLines(c, run.date, run.exchangeRate);
     const rate = await rateFor(c, "USD", run.date);
-    if (JSON.stringify(fresh) !== JSON.stringify(run.adjustments) || rate.exchangeRateId !== run.exchangeRateId)
+    if (!isDeepStrictEqual(fresh, run.adjustments) || rate.exchangeRateId !== run.exchangeRateId)
       throw new DomainError("REVALUATION_CHANGED", "Balances or rates changed since the preview. Prepare it again.");
     if (!fresh.length) throw new DomainError("NOTHING_TO_POST", "There are no differences to post");
     const lines: JournalLineDraft[] = fresh.flatMap((a) => [
@@ -101,7 +102,7 @@ export const currency = {
     ]);
     const entry = await postJournal(c, { date: run.date, memo: `USD revaluation at ${run.exchangeRate}`, sourceType: "revaluation", sourceId: run.id, lines });
     const reversal = await reverseEntry(c, entry.id, addDays(run.date, 1), `Reversal of USD revaluation ${run.date}`, true);
-    c.set(`fxRevaluations/${revaluationId}`, { ...run, status: "posted", entryId: entry.id, reversalEntryId: reversal.id, postedBy: c.actor.uid, postedAt: c.now });
+    await c.set(`fxRevaluations/${revaluationId}`, { ...run, status: "posted", entryId: entry.id, reversalEntryId: reversal.id, postedBy: c.actor.uid, postedAt: c.now });
     return { id: run.id, entryId: entry.id, reversalEntryId: reversal.id };
   }),
 };

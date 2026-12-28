@@ -32,10 +32,7 @@ export const masterdata = {
       minStock: z.coerce.number().min(0).default(0), replacementCostUsd: opt(zNonNegative),
     }),
     async (c, { replacementCostUsd, ...i }) => {
-      const key = `uniqueKeys/sku_${encodeURIComponent(i.sku)}`;
-      if (await c.find(key)) throw new DomainError("DUPLICATE_SKU", `SKU ${i.sku} already exists`);
       const id = c.newId();
-      c.create(key, { productId: id });
       c.create(`products/${id}`, { ...i, replacementCostUsdMinor: replacementCostUsd ?? null, pricing: null, active: true, ...c.stamp() });
       return { id };
     },
@@ -57,7 +54,7 @@ export const masterdata = {
         if (i.price === undefined) throw new DomainError("PRICE_REQUIRED", "Enter the price");
         pricing = { method: i.method, priceMinor: i.price };
       }
-      c.set(`products/${i.productId}`, { ...p, pricing, replacementCostUsdMinor: i.replacementCostUsd ?? p.replacementCostUsdMinor ?? null, priceUpdatedAt: c.now, priceUpdatedBy: c.actor.uid });
+      await c.set(`products/${i.productId}`, { ...p, pricing, replacementCostUsdMinor: i.replacementCostUsd ?? p.replacementCostUsdMinor ?? null, priceUpdatedAt: c.now, priceUpdatedBy: c.actor.uid });
       return { id: i.productId };
     },
   ),

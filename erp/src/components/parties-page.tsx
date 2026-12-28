@@ -22,8 +22,8 @@ export async function PartiesPage({ kind }: { kind: "customer" | "supplier" }) {
       <Card>
         <DataTable empty={t(customer ? "No customers yet." : "No suppliers yet.")} cols={[{ key: "no", label: t("Number") }, { key: "name", label: t("Name") }, { key: "cur", label: t("Currency") }, { key: "terms", label: t("Payment terms (days)"), numeric: true }, ...(showMoney ? [{ key: "egp", label: t(customer ? "Owes us, EGP" : "We owe, EGP"), numeric: true }, { key: "usd", label: t(customer ? "Owes us, USD" : "We owe, USD"), numeric: true }] : [])]}
           rows={list.map((p) => {
-            const b = balances.find((x) => x.id === `${kind}_${p.id}`);
-            const egp = b?.EGP?.originalMinor ?? 0, usd = b?.USD?.originalMinor ?? 0;
+            const owed = (currency: string): number => balances.find((x) => x.id === `${kind}_${p.id}_${currency}`)?.originalMinor ?? 0;
+            const egp = owed("EGP"), usd = owed("USD");
             return { id: p.id, values: { no: p.number, name: `${p.name} ${p.nameAr ?? ""}`, cur: p.currency, terms: p.paymentTermsDays, egp, usd }, cells: { no: <span className="num">{p.number}</span>, name: name(p), cur: p.currency, terms: p.paymentTermsDays, egp: <Money minor={egp} currency="EGP" />, usd: <Money minor={usd} currency="USD" /> } };
           })} />
       </Card>

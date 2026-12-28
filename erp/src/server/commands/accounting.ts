@@ -47,12 +47,12 @@ export const accounting = {
     return reverseEntry(c, i.entryId, i.date, `Reversal of ${e.number}: ${i.reason}`);
   }),
   "period.open": define("periods.manage", z.object({ period: zPeriod }), async (c, { period }) => {
-    c.set(`fiscalPeriods/${period}`, { period, status: "open", changedBy: c.actor.uid, changedAt: c.now });
+    await c.set(`fiscalPeriods/${period}`, { period, status: "open", changedBy: c.actor.uid, changedAt: c.now });
     return { id: period };
   }),
   "period.close": define("periods.manage", z.object({ period: zPeriod }), async (c, { period }) => {
     await c.get(`fiscalPeriods/${period}`, "fiscal period");
-    c.set(`fiscalPeriods/${period}`, { period, status: "closed", changedBy: c.actor.uid, changedAt: c.now });
+    await c.set(`fiscalPeriods/${period}`, { period, status: "closed", changedBy: c.actor.uid, changedAt: c.now });
     return { id: period };
   }),
   "account.create": define(

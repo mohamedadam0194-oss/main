@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { db } from "@/server/firebase";
+import { pool, readRow } from "@/server/db";
+import { col, rows } from "@/server/reports";
 import { runCommand } from "@/server/commands";
 import { setupOrganization } from "@/server/setup";
 import { permissionsFor, type Role } from "@/domain/permissions";
 import type { Actor } from "@/server/context";
 
-if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Integration tests only run against the Firestore emulator");
+if (!/@(127\.0\.0\.1|localhost):/.test(process.env.POSTGRES_URL ?? "")) throw new Error("Integration tests only run against a local database");
 
 export function actor(orgId: string, uid: string, ...roles: Role[]): Actor {
   return { uid, name: uid, email: `${uid}@example.test`, orgId, roles, permissions: permissionsFor(roles) };
@@ -28,9 +29,8 @@ export async function newOrg() {
     await run(cfo, "rate.approve", { rateId: r.id });
     return r.id;
   };
-  const doc = async (path: string) => (await db().doc(`organizations/${orgId}/${path}`).get()).data() as Record<string, any> | undefined;
-  const list = async (col: string) =>
-    (await db().collection(`organizations/${orgId}/${col}`).get()).docs.map((d) => ({ id: d.id, ...d.data() }) as Record<string, any>);
+  const doc = async (path: string) => (await readRow(pool(), orgId, path)).row;
+  const list = (table: string) => rows(col(orgId, table));
   return { orgId, finance, cfo, buyer, boss, store, sales, run, approveRate, doc, list };
 }
 export type Org = Awaited<ReturnType<typeof newOrg>>;

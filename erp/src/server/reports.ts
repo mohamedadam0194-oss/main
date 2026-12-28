@@ -1,20 +1,15 @@
 import "server-only";
-import type { DocumentData, Query } from "firebase-admin/firestore";
 import { DEBIT_NATURE, type Account, type AccountType } from "@/domain/accounts";
 import { margin, simulateRate } from "@/domain/costing";
 import { DomainError } from "@/domain/errors";
 import { addDays, daysBetween } from "@/domain/fx";
 import { fromBase, type CurrencyCode } from "@/domain/money";
 import { cairoDate } from "./context";
-import { db } from "./firebase";
+import { pool, Query, readRow, snapshot, type Row } from "./db";
 
-type Row = DocumentData & { id: string };
-export const col = (orgId: string, name: string) => db().collection(`organizations/${orgId}/${name}`);
-export const rows = async (q: Query): Promise<Row[]> => (await q.get()).docs.map((d) => ({ ...d.data(), id: d.id }));
-export const one = async (orgId: string, path: string): Promise<Row | null> => {
-  const d = await db().doc(`organizations/${orgId}/${path}`).get();
-  return d.exists ? { ...d.data(), id: d.id } : null;
-};
+export const col = (orgId: string, table: string) => new Query(orgId, table);
+export const rows = (q: Query): Promise<Row[]> => q.run();
+export const one = async (orgId: string, path: string): Promise<Row | null> => (await readRow(pool(), orgId, path)).row ?? null;
 export const today = () => cairoDate(new Date());
 
 const PL: AccountType[] = ["revenue", "cogs", "expense", "other_income", "other_expense"];
@@ -33,8 +28,8 @@ export interface AccountBalance {
 }
 
 async function daily(orgId: string, from: string | null, to: string) {
-  let q: Query = col(orgId, "accountBalances").where("date", "<=", to);
-  if (from) q = q.where("date", ">=", from);
+  const q = col(orgId, "accountBalances").where("date", "<=", to);
+  if (from) q.where("date", ">=", from);
   return rows(q);
 }
 
@@ -94,7 +89,7 @@ const CASH_CLASS: Record<string, string> = {
 };
 /** Direct method, from the ledger lines of bank and cash accounts. */
 export async function cashFlow(orgId: string, from: string, to: string) {
-  const lines = (await Promise.all(["1110", "1120", "1130", "1140"].map((a) => rows(col(orgId, "journalLines").where("accountCode", "==", a).where("postingDate", "<=", to))))).flat();
+  const lines = (await Promise.all(["1110", "1120", "1130", "1140"].map((a) => rows(col(orgId, "journalLines").where("accountCode", "=", a).where("postingDate", "<=", to))))).flat();
   const groups: Record<string, { inMinor: number; outMinor: number }> = {};
   let openingMinor = 0;
   let closingMinor = 0;
@@ -114,7 +109,7 @@ export async function cashFlow(orgId: string, from: string, to: string) {
 export async function generalLedger(orgId: string, accountCode: string, from: string, to: string) {
   const [before, lines] = await Promise.all([
     balances(orgId, null, addDays(from, -1)),
-    rows(col(orgId, "journalLines").where("accountCode", "==", accountCode).where("postingDate", ">=", from).where("postingDate", "<=", to).orderBy("postingDate").limit(2000)),
+    rows(col(orgId, "journalLines").where("accountCode", "=", accountCode).where("postingDate", ">=", from).where("postingDate", "<=", to).orderBy("postingDate").limit(2000)),
   ]);
   const b = before.find((a) => a.code === accountCode);
   let running = b ? b.debitMinor - b.creditMinor : 0;
@@ -142,11 +137,11 @@ export async function aging(orgId: string, side: "receivable" | "payable") {
 
 /** The newest approved accounting rate on or before a date, with no freshness limit. For display and translation only. */
 async function approvedRates(orgId: string, to: string) {
-  const list = await rows(col(orgId, "exchangeRates").where("kind", "==", "accounting").where("status", "==", "approved").where("effectiveDate", "<=", to).orderBy("effectiveDate", "desc"));
+  const list = await rows(col(orgId, "exchangeRates").where("kind", "=", "accounting").where("status", "=", "approved").where("effectiveDate", "<=", to).orderBy("effectiveDate", "desc"));
   return list.sort((a, b) => `${b.effectiveDate} ${b.effectiveTime} ${b.id}`.localeCompare(`${a.effectiveDate} ${a.effectiveTime} ${a.id}`));
 }
 export async function currentRate(orgId: string, date = today()) {
-  const q = col(orgId, "exchangeRates").where("kind", "==", "accounting").where("status", "==", "approved").where("effectiveDate", "<=", date).orderBy("effectiveDate", "desc").limit(20);
+  const q = col(orgId, "exchangeRates").where("kind", "=", "accounting").where("status", "=", "approved").where("effectiveDate", "<=", date).orderBy("effectiveDate", "desc").limit(20);
   const r = (await rows(q)).sort((a, b) => `${b.effectiveDate} ${b.effectiveTime} ${b.id}`.localeCompare(`${a.effectiveDate} ${a.effectiveTime} ${a.id}`))[0];
   return r ? { id: r.id, accountingRate: r.accountingRate as string, effectiveDate: r.effectiveDate as string, source: r.source as string, ageDays: daysBetween(r.effectiveDate, date) } : null;
 }
@@ -159,14 +154,14 @@ export async function treasurySummary(orgId: string) {
   });
 }
 
-const partyTotal = (list: Row[], type: string, currency: CurrencyCode, field: "originalMinor" | "baseMinor") => list.filter((p) => p.partyType === type).reduce((s, p) => s + (p[currency]?.[field] ?? 0), 0);
+const partyTotal = (list: Row[], type: string, currency: CurrencyCode, field: "originalMinor" | "baseMinor") => list.filter((p) => p.partyType === type && p.currency === currency).reduce((s, p) => s + p[field], 0);
 
 export async function exposure(orgId: string) {
   const [treasury, parties, pos, sos] = await Promise.all([
     treasurySummary(orgId),
     rows(col(orgId, "partyBalances")),
     rows(col(orgId, "purchaseOrders").where("status", "in", ["approved", "partially_received", "received"])),
-    rows(col(orgId, "salesOrders").where("status", "==", "confirmed")),
+    rows(col(orgId, "salesOrders").where("status", "=", "confirmed")),
   ]);
   const open = (docs: Row[], done: string) => docs.filter((d) => d.currency === "USD").reduce((s, d) => s + d.lines.reduce((t: number, l: any) => t + (l.netMinor - Math.round((l.netMinor * l[done]) / l.qtyMilli)), 0), 0);
   const cashAndBankMinor = treasury.filter((t) => t.currency === "USD").reduce((s, t) => s + t.originalMinor, 0);
@@ -229,7 +224,10 @@ export async function usdManagementView(orgId: string, from: string, to: string)
 /** Rebuilds every derived balance from the immutable records and lists what does not match. */
 export async function reconcile(orgId: string) {
   const names = ["journalEntries", "journalLines", "accountBalances", "treasuryBalances", "partyBalances", "stockValuations", "stockBalances", "stockMovements", "invoices", "vendorBills", "purchaseOrders"] as const;
-  const data = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await rows(col(orgId, n))]))) as unknown as Record<(typeof names)[number], Row[]>;
+  const data = {} as Record<(typeof names)[number], Row[]>;
+  await snapshot(async (client) => {
+    for (const n of names) data[n] = await col(orgId, n).run(client);
+  });
   const differences: { check: string; key: string; expected: number; actual: number }[] = [];
   const compare = (check: string, expected: Map<string, number>, actual: Map<string, number>) => {
     for (const key of new Set([...expected.keys(), ...actual.keys()])) {
@@ -255,8 +253,7 @@ export async function reconcile(orgId: string) {
   compare("treasuryOriginal", group(L, (l) => l.treasuryAccountId ?? null, (l) => l.originalMinor), group(data.treasuryBalances, (b) => b.id, (b) => b.originalMinor));
   const sign = (l: Row) => (l.partyType === "customer" ? 1 : -1);
   for (const [f, lv] of [["baseMinor", net], ["originalMinor", (l: Row) => l.originalMinor]] as const) {
-    const stored = new Map<string, number>();
-    for (const p of data.partyBalances) for (const cur of ["EGP", "USD"]) if (p[cur]) stored.set(`${p.id}_${cur}`, p[cur][f]);
+    const stored = group(data.partyBalances, (p) => p.id, (p) => p[f]);
     compare(`party.${f}`, group(L, (l) => (l.partyId ? `${l.partyType}_${l.partyId}_${l.currency}` : null), (l) => sign(l) * lv(l)), stored);
     const docField = f === "baseMinor" ? "outstandingBaseMinor" : "outstandingMinor";
     compare(`openDocuments.${f}`, group([...data.invoices, ...data.vendorBills], (d) => `${d.partyType}_${d.partyId}_${d.currency}`, (d) => d[docField]), stored);
