@@ -12,11 +12,15 @@
 | 8 | The `ENABLE_*` and currency variables proposed in `CONTEXT.md` are not added | Nothing would read them. Currencies are fixed in code and the limits are settings in the database | Proposed |
 | 9 | `firebase-tools` stays on version 15 | Version 16 needs Java 25 | Proposed |
 | 10 | Documents are printed or saved as PDF by the browser | No server PDF engine to run yet | Proposed |
+| 11 | The app runs on Firebase App Hosting instead of Vercel | One platform for app, database and sign-in. Needs the paid Blaze plan | Mohamed, 29 December 2026 |
+| 12 | `riwaq-s-erp.web.app` forwards to the app instead of serving it | Firebase Hosting serves files and passes only one cookie to a server, which would lose the language, theme and currency choices | Proposed |
+| 13 | The app has no Firebase private key. It uses the service account of App Hosting | Nothing to leak or renew | Proposed |
+| 14 | Region `europe-west4` for the app and the database | The only European region App Hosting offers | Proposed |
 
 ## Open, for the owner
 
 1. Which system owns products, customers, quotations and purchase orders: this ERP or Expert Smart? What is migrated, and from which date?
 2. Accounting policies (see `ACCOUNTING_RULES.md`), opening balances, fiscal year, tax registration.
 3. The role and approval matrix in `src/domain/permissions.ts`, and approval limits by amount (none exist).
-4. Firebase region, backup retention, recovery targets, domain names.
+4. Backup retention, recovery targets, domain names.
 5. Whether this repository should be private.

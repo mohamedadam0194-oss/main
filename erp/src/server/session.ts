@@ -42,6 +42,8 @@ export async function requireApi(request: Request): Promise<Actor> {
 }
 export function assertSameOrigin(request: Request) {
   if (request.method === "GET") return;
-  const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).host !== request.headers.get("host")) throw new DomainError("CROSS_ORIGIN", "Request refused", 403);
+  const host = hostOf(request.headers.get("origin"));
+  // Behind a hosting proxy the Host header can be an internal name, so the public address counts too.
+  if (!host || (host !== request.headers.get("host") && host !== hostOf(process.env.APP_URL))) throw new DomainError("CROSS_ORIGIN", "Request refused", 403);
 }
+const hostOf = (url: string | null | undefined) => (url && URL.canParse(url) ? new URL(url).host : null);

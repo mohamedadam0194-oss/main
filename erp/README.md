@@ -46,4 +46,6 @@ If Playwright has no browser, run `npx playwright install chromium`, or set `CHR
 
 [CONTEXT.md](CONTEXT.md) requirements · [AGENTS.md](AGENTS.md) rules for changing the code · [accounting rules](docs/ACCOUNTING_RULES.md) · [database schema](docs/DATABASE_SCHEMA.md) · [status and tracker](docs/IMPLEMENTATION_STATUS.md) · [decisions](docs/DECISIONS.md) · [deployment](docs/DEPLOYMENT.md)
 
+It is set up for Firebase App Hosting; nothing is deployed yet.
+
 The repository root holds an earlier, separate Sales Ops prototype on Supabase. This application does not use it.
