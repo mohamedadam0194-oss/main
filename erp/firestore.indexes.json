@@ -1,1 +1,8 @@
-{"indexes":[],"fieldOverrides":[]}
+{
+  "indexes": [
+    { "collectionGroup": "exchangeRates", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "kind", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "effectiveDate", "order": "DESCENDING" }] },
+    { "collectionGroup": "journalLines", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "currency", "order": "ASCENDING" }, { "fieldPath": "postingDate", "order": "ASCENDING" }] },
+    { "collectionGroup": "journalLines", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "accountCode", "order": "ASCENDING" }, { "fieldPath": "postingDate", "order": "ASCENDING" }] }
+  ],
+  "fieldOverrides": []
+}

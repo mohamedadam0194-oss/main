@@ -87,6 +87,18 @@ describe("posting controls", () => {
     expect((r.find((x) => x.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({ code: "STOCK_INSUFFICIENT" });
     expect((await o.doc(`stockValuations/${m.product}`))!.qtyMilli).toBe(5_000);
   });
+  test("stock reserved for one customer, or lying in another warehouse, cannot be delivered to someone else", async () => {
+    // The last 5 units are reserved for the order that lost the race above.
+    const attempt = async (warehouseId: string) => {
+      const so = await o.run(o.sales, "order.create", { customerId: m.customer, currency: "EGP", date: "2026-01-13", lines: [{ productId: m.product, qty: "2", unitPrice: "9000" }] });
+      await o.run(o.sales, "order.confirm", { salesOrderId: so.id, warehouseId });
+      return o.run(o.store, "delivery.post", { salesOrderId: so.id, date: "2026-01-13", lines: [{ lineIndex: 0, qty: "2" }] });
+    };
+    const showroom = await o.run(o.store, "warehouse.create", { name: "Showroom", type: "showroom" });
+    await expect(attempt(m.warehouse)).rejects.toMatchObject({ code: "STOCK_INSUFFICIENT" });
+    await expect(attempt(showroom.id)).rejects.toMatchObject({ code: "STOCK_INSUFFICIENT" });
+    await expect(o.run(o.store, "stock.transfer", { productId: m.product, fromWarehouseId: m.warehouse, toWarehouseId: showroom.id, date: "2026-01-13", qty: "2" })).rejects.toMatchObject({ code: "STOCK_INSUFFICIENT" });
+  });
   test("an order below the minimum margin needs a manager's authority", async () => {
     const rep = actor(o.orgId, "rep", "sales_executive");
     const so = await o.run(rep, "order.create", { customerId: m.customer, currency: "EGP", date: "2026-01-13", lines: [{ productId: m.product, qty: "1", unitPrice: "5001" }] });

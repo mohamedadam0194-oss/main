@@ -18,6 +18,8 @@
     "bootstrap": "tsx scripts/bootstrap.ts"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^6.0.1",
+    "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
     "@hookform/resolvers": "^7.0.37",
     "@tanstack/react-table": "^8.21.3",
     "clsx": "^2.1.1",
@@ -46,5 +48,11 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5",
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
   }
 }

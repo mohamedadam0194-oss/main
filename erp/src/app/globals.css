@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+/* Brand values come from the riwaq-smart.com design tokens. */
+@theme inline {
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-action: var(--action);
+  --color-action-strong: var(--action-strong);
+  --color-on-action: var(--on-action);
+  --color-tint: var(--tint);
+  --color-lime: #c6ff00;
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+:root {
+  color-scheme: light;
+  --canvas: #f7f5fa; --surface: #ffffff; --ink: #2d0f4f; --muted: #6b5c80; --line: #e4deec;
+  --action: #6633cc; --action-strong: #5229a8; --on-action: #ffffff; --tint: #f1ebfb;
+  --series-1: #6633cc; --series-2: #eb6834; --good: #1b6e3c; --warn: #8f4a00; --bad: #b3261e;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #12061f; --surface: #1d0d30; --ink: #f0eaf8; --muted: #b3a5c6; --line: #3a2555;
+  --action: #b394ec; --action-strong: #c9b1f5; --on-action: #1a0830; --tint: #2d1748;
+  --series-1: #9873e0; --series-2: #d95926; --good: #7fd69b; --warn: #ffb35c; --bad: #ff9d94;
+}
+@layer base {
+  html { font-size: 15px; }
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  h1 { @apply text-2xl font-semibold text-balance; }
+  h2 { @apply text-base font-semibold; }
+  a, button, select, input, textarea, summary { @apply outline-offset-2 focus-visible:outline-2 focus-visible:outline-action; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  dialog { @apply m-auto; }
+}
+@layer components {
+  .field { @apply w-full rounded-md border border-line bg-surface px-2.5 py-1.5 text-ink min-h-9 aria-invalid:border-bad; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 min-h-9 font-medium whitespace-nowrap hover:bg-tint disabled:opacity-50; }
+  .btn-primary { @apply border-action bg-action text-on-action hover:bg-action-strong hover:border-action-strong; }
+  .btn-danger { @apply text-bad; }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+}
+@media print { .no-print { display: none !important; } body { background: #fff; } }

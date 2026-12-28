@@ -270,3 +270,18 @@ export async function reconcile(orgId: string) {
   compare("stockQtyByWarehouse", group(data.stockMovements, (m) => `${m.warehouseId}_${m.productId}`, (m) => m.qtyMilli), group(data.stockBalances, (b) => b.id, (b) => b.onHandMilli));
   return { checkedLines: L.length, checkedEntries: data.journalEntries.length, differences };
 }
+
+export async function monthlyResults(orgId: string, to: string) {
+  const first = `${Number(to.slice(0, 4)) - (to.slice(5, 7) === "12" ? 0 : 1)}-${String((Number(to.slice(5, 7)) % 12) + 1).padStart(2, "0")}-01`;
+  const months = new Map<string, { month: string; revenue: number; profit: number }>();
+  for (const d of await daily(orgId, first, to)) {
+    if (d.accountType !== "revenue" && d.accountType !== "cogs") continue;
+    const month = d.date.slice(0, 7);
+    const m = months.get(month) ?? { month, revenue: 0, profit: 0 };
+    const credit = d.creditMinor - d.debitMinor;
+    if (d.accountType === "revenue") m.revenue += credit;
+    m.profit += credit;
+    months.set(month, m);
+  }
+  return [...months.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
