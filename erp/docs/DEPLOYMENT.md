@@ -1,6 +1,6 @@
 # Deployment
 
-The app runs on **Vercel**, the database and sign-in on **Supabase**. Staging: steps 1, 2, 4 and 5 are done and the application is online. Staging and production are separate projects on both; production needs the owner's approval.
+The app runs on **Vercel**, the database and sign-in on **Supabase**. Staging: steps 1 to 5 are done and the first administrator is named; the owner's first sign-in completes step 6. Staging and production are separate projects on both; production needs the owner's approval.
 
 ## Staging, in order
 

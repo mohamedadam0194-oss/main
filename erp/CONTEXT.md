@@ -198,7 +198,7 @@ Requirements above are the owner's version 4.0. The only change is the platform:
 
 - **Built and tested on a local Supabase stack:** rate approval, EGP/USD conversion, double-entry ledger, purchasing with landed cost, stock at weighted average cost, quotations, orders, deliveries, invoices, payments in either currency, revaluation, statements, USD exposure and rate simulator, roles, audit log, English and Arabic screens. Both reconciliation fixtures pass.
 - **Not built:** see `docs/IMPLEMENTATION_STATUS.md`, which lists every module.
-- **Verified access:** the GitHub repository. It is public and holds an earlier Supabase prototype, left untouched. The earlier prototype has its own Supabase project, which the ERP does not use. The ERP has its own staging projects on Supabase and Vercel, both named `riwaq-erp-staging`. Staging is online without users or data; production does not exist.
+- **Verified access:** the GitHub repository. It is public and holds an earlier Supabase prototype, left untouched. The earlier prototype has its own Supabase project, which the ERP does not use. The ERP has its own staging projects on Supabase and Vercel, both named `riwaq-erp-staging`. Staging is online and both worked examples pass there; production does not exist.
 - **Not verified:** tax registration, the data model of Expert Smart (the CRM/ERP in use), approved brand guidelines. Colours and logo were taken from riwaq-smart.com.
 
 Still open before go-live: data ownership between this ERP and Expert Smart, accounting policies, opening balances, approval thresholds, warehouses, fiscal year, tax obligations, migration scope, domains, cloud region, backup retention and recovery targets.

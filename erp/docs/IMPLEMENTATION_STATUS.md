@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 29 December 2026. Environment: local Supabase stack, plus staging on Vercel and Supabase, which has no users or data yet. **Production does not exist.**
+Last updated: 29 December 2026. Environment: local Supabase stack, plus staging on Vercel and Supabase. **Production does not exist.**
 
 Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does not apply. "Tested" names the kind of test: U unit, I integration on the local database, B through the screens in a browser.
 
@@ -38,7 +38,7 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Shop | Website integration, POS | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Company | HR, payroll, fixed assets, budgets, forecasts | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Platform | Files, notifications, scheduled jobs, search, saved views | ⬜ | ⬜ | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Lists filter the latest 300 records | |
-| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Staging is online and reaches its database; nobody has signed in yet | Worked examples pass on staging |
+| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Both worked examples pass on staging | Worked examples pass on staging |
 
 ## Session of 29 December 2026
 
@@ -56,13 +56,15 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Deliberate faults, first version (9) | 8 caught. The ninth, removing the rate filter from the query, changes nothing because a second check, with its own unit test, rejects the rate |
 | Deliberate faults, database layer (3: no company lock, writing without reading first, keeping left-out values) | 1 caught at once; the other 2 had no test, got one, and are now caught |
 
-**Limits of this evidence.** Synthetic data, one company, one computer. Not tested: signing in and posting on staging, load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
+**Limits of this evidence.** Synthetic data, one company, one computer. Not tested: load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
 
 **Platform moved to Supabase and Vercel** (owner decision, the same day). The database was rebuilt as 40 Postgres tables with the accounting rules enforced inside it. Sign-in moved to Supabase Auth, with a page to choose a password from a one-time link and a button for a new link. Accounting rules, screens and both worked examples are unchanged. All Firebase code and settings were removed. Nothing had been deployed or entered on Firebase, so no data was moved.
 
 **Staging, 29 December.** The Supabase project `riwaq-erp-staging` (Frankfurt) has the core migration; its tables, constraints, indexes, triggers and functions match the local database exactly. Checked there, then rolled back: a balanced entry is accepted, and an unbalanced entry, a closed month, an edit and a deletion are refused. The Data API gives nothing from the ERP. The application is deployed to the Vercel project `riwaq-erp-staging`, in Frankfurt. It serves the sign-in page, refuses a false session after looking it up in the staging database (through the connection pooler, with the certificate checked), refuses a false sign-in token, and is closed to anyone without Vercel access.
 
-**Waiting for the owner.** Turn off public sign-up and add the first administrator (steps 3 and 6 in `DEPLOYMENT.md`).
+**Worked examples on staging, 29 December.** Run on a separate deployment of the same code against the staging database, for a test company `staging-check-20261229`, with one account per role. The first example ran through the screens (browser test) and the second through the web API. Both gave the expected figures; the reconciliation report shows no differences; all 15 entries balance; a repeated receipt posted once. New users, one-time password links, role limits and refusals from other sites were checked in the same run. The test sign-in accounts were deleted afterwards. The test company's records stay, because the database deletes nothing; the real company does not see them.
+
+**Waiting for the owner.** First sign-in on staging, which creates the company settings, the chart of accounts and the open months.
 
 **Next, in order**
 
