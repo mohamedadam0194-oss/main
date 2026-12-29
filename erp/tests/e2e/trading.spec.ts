@@ -190,8 +190,11 @@ test("an invoice becomes a signed e-invoice, ready for the Tax Authority", async
   await expect(cfo!.locator("main")).toContainText("Not connected to the Tax Authority");
   const settings = cfo!.locator("section", { hasText: "Not connected to the Tax Authority" });
   for (const [l, v] of Object.entries({ "Tax registration number": "123456789", "Registered company name": "Test issuer", "Activity code": "4321", ...address })) await settings.getByLabel(l).fill(v);
+  const saved = cfo!.waitForResponse("**/api/commands/eInvoice.settings");
   await settings.getByRole("button", { name: "Save" }).click();
-  await expect(settings.getByRole("alert")).toHaveCount(0);
+  expect((await saved).status()).toBe(200);
+  await expect(settings.getByRole("button", { name: "Save" })).toBeEnabled();
+  await expect(settings.getByLabel("Tax registration number")).toHaveValue("123456789");
   await cfo!.reload();
   await expect(settings.getByLabel("Tax registration number")).toHaveValue("123456789");
   await shot(cfo!, "einvoice-settings");

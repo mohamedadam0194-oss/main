@@ -59,7 +59,7 @@ export function CommandForm({ command, endpoint, fields, values, hidden, nest, s
     }
     key.current = undefined;
     if (r.data.notice) return setNotice(r.data.notice);
-    reset(defaults);
+    reset(values ? v : defaults); // A form that edits a record keeps what was just saved.
     onDone?.();
     if (goTo) router.push(goTo.replace(":id", r.data.salesOrderId ?? r.data.id));
     router.refresh();
