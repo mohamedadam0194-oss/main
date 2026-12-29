@@ -10,6 +10,7 @@ import { postJournal, rateFor, reverseEntry, settings } from "../ledger";
 import { opt, zCurrency, zDate, zId, zText } from "../schemas";
 import type { Command } from "../context";
 import { define } from "./define";
+import { releaseEInvoice } from "./einvoicing";
 import { at, nextShare, orderLines, taxOn, zDocLines, zOrderLines, type OrderLine } from "./purchasing";
 import { reserve, stockOut, valuation } from "./stock";
 
@@ -169,6 +170,7 @@ export const sales = {
     const inv = await c.get(`invoices/${i.invoiceId}`, "invoice");
     if (inv.documentStatus !== "posted") throw new DomainError("ALREADY_REVERSED", "This invoice was already reversed");
     if (inv.outstandingMinor !== inv.totalMinor) throw new DomainError("INVOICE_PAID", "Reverse the payments on this invoice first");
+    await releaseEInvoice(c, inv.id);
     const r = await reverseEntry(c, inv.entryId, i.date, `Reversal of ${inv.number}: ${i.reason}`);
     const so = await c.get(`salesOrders/${inv.salesOrderId}`, "sales order");
     const lines = so.lines as SalesLine[];

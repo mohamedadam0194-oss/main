@@ -16,6 +16,8 @@
 | 13 | Accounting rules are also enforced inside the database | A mistake in the code cannot unbalance the ledger or change a posted record | Proposed |
 | 14 | The ERP keeps its own 8-hour sessions | Access ends at once when a session is closed or a password changes | Proposed |
 | 15 | App and database in Frankfurt | Close to Egypt, and close to each other, which matters more for speed | Proposed |
+| 16 | The ERP never holds the company seal. It gives out the text to sign and checks the signature that comes back | Seals usually sit on a USB token or in a provider's vault, which a cloud server cannot reach | Proposed |
+| 17 | "Sending" is saved before the Tax Authority is called, and an unclear answer is looked up, never sent again | A repeated call could register an invoice twice | Proposed |
 
 ## Open, for the owner
 
@@ -24,3 +26,4 @@
 3. The role and approval matrix in `src/domain/permissions.ts`, and approval limits by amount (none exist).
 4. Backup retention, recovery targets, domain names.
 5. Whether this repository should be private.
+6. E-invoicing: tax registration, ERP client ID and secret from the ETA portal, item codes, and which kind of company seal will be used (see `E_INVOICING.md`).

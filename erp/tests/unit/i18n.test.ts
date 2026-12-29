@@ -1,3 +1,4 @@
+import * as fields from "@/lib/fields";
 import { translator } from "@/lib/i18n";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,4 +35,8 @@ test("translations keep their placeholders", () => {
 test("values inside Arabic sentences are isolated so dates and numbers keep their order", () => {
   expect(translator("ar")("Results from {from} to {to}", { from: "2026-01-01", to: "2026-12-29" })).toContain("\u20682026-01-01\u2069");
   expect(translator("en")("Results from {from} to {to}", { from: "a", to: "b" })).toBe("Results from a to b");
+});
+test("e-invoice choices and missing-information hints are translated", () => {
+  const texts = [...[fields.EINVOICE_GAPS, fields.DOCUMENT_VERSIONS, fields.CANCEL_REASONS, fields.VAT_LABELS, fields.UNIT_LABELS, fields.ITEM_TYPE_LABELS, fields.BUYER_TYPE_LABELS].flatMap((m) => Object.values(m)), "The tax registration number has 9 digits", "The national ID has 14 digits", "The activity code has 4 digits", "Use letters, digits and dashes only", "Use the two-letter country code, for example EG"];
+  expect(texts.filter((k) => !AR[k])).toEqual([]);
 });

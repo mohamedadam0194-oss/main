@@ -12,8 +12,9 @@ import { inventory } from "./inventory";
 import { sales } from "./sales";
 import { treasury } from "./treasury";
 import { admin } from "./admin";
+import { einvoicing } from "./einvoicing";
 
-export const COMMANDS: Record<string, CommandDef> = { ...currency, ...masterdata, ...accounting, ...purchasing, ...inventory, ...sales, ...treasury, ...admin };
+export const COMMANDS: Record<string, CommandDef> = { ...currency, ...masterdata, ...accounting, ...purchasing, ...inventory, ...sales, ...treasury, ...admin, ...einvoicing };
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -24,6 +25,10 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function runCommand(actor: Actor, name: string, rawInput: unknown, idempotencyKey: string): Promise<{ id: string } & Record<string, unknown>> {
   const def = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (!def) throw new DomainError("UNKNOWN_COMMAND", "Unknown command", 404);
+  return execute(actor, name, def, rawInput, idempotencyKey);
+}
+
+export async function execute(actor: Actor, name: string, def: CommandDef, rawInput: unknown, idempotencyKey: string): Promise<{ id: string } & Record<string, unknown>> {
   if (!actor.permissions.includes(def.permission)) throw new DomainError("FORBIDDEN", "You do not have permission to do this", 403);
   if (!/^[\w-]{8,100}$/.test(idempotencyKey)) throw new DomainError("IDEMPOTENCY_KEY", "A valid idempotency key is required", 400);
   const input = def.schema.parse(rawInput);

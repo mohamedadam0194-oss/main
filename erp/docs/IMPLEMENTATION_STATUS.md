@@ -17,7 +17,8 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Accounting | Journals, chart of accounts, periods, reversals | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | U, I, B | No year-end close, no recurring entries | Accountant approves chart and rules |
 | Accounting | Trial balance, P&L, balance sheet, cash flow, ledger, aging | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | ✅ | I, B | The account ledger shows at most 2,000 lines per period. USD view is for management only | Agrees with accountant's figures |
 | Accounting | Reconciliation check | ✅ | ✅ | ✅ | ✅ | ✅ | n/a | ✅ | I, B | Reads all records, slow with large history | No differences after a month of real use |
-| Accounting | VAT | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ | Tax codes and postings only. No return, no ETA e-invoice | Accountant confirms rates and obligations |
+| Accounting | VAT | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ | Tax codes and postings only. No VAT return | Accountant confirms rates and obligations |
+| Accounting | Egyptian e-invoicing (ETA): prepare, sign, send, check, cancel | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | n/a | U, I, B | **Never run against the real ETA system**: no credentials or seal yet. Signing is by file. No credit or debit notes, no withholding tax, no e-receipts. See `E_INVOICING.md` | ETA test system accepts signed invoices in both currencies |
 | Treasury | Bank and cash accounts, transfers, currency exchange, expenses | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | I | No second approval on these | Approval policy decided |
 | Treasury | Bank reconciliation, cheques, InstaPay | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | Statement import matches the ledger |
 | Payments | Receipts and payments, partial, cross-currency, reversal | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | U, I, B | No advances or unapplied credits | Both worked examples pass (they do) |
@@ -39,6 +40,12 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Company | HR, payroll, fixed assets, budgets, forecasts | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Platform | Files, notifications, scheduled jobs, search, saved views | ⬜ | ⬜ | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Lists filter the latest 300 records | |
 | Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Both worked examples pass on staging | Worked examples pass on staging |
+
+## E-invoicing, 29 December 2026
+
+Built from the ETA's published specification. The text to sign matches the ETA's own published example letter for letter. Sending, lost answers, refusals and cancellation are tested against a stand-in for the ETA, not the ETA itself; signing is tested with throwaway keys. All tests pass: 98 unit, 102 integration, 5 browser. Migration `20261229000002_e_invoicing.sql` has run on the local database only.
+
+Fixed on the way: the product list and the rate simulator failed as soon as one product had no USD replacement cost.
 
 ## Session of 29 December 2026
 

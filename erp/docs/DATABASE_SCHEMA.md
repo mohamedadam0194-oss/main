@@ -44,6 +44,8 @@ Tables proposed in `CONTEXT.md` but absent here do not exist yet.
 | `quotations`, `quotation_versions` | document, ledger | current offer and every earlier version | customers |
 | `sales_orders`, `delivery_orders`, `invoices` | document, ledger, document | sales, with quantity reserved, delivered and invoiced on each order line | each other, entries |
 | `payments`, `payment_allocations` | document, ledger (only `reversed` is added) | money in and out, exchange gain or loss per document | bank accounts, entries |
+| `e_invoice_settings` (`issuer`) | setup | the company's tax registration, no credentials | |
+| `e_invoices` | document, fixed once sent | each attempt to report an invoice: exact text, signature, ETA numbers, status | invoices |
 | `currency_conversions`, `expenses` | ledger | exchanges, transfers, direct expenses | bank accounts, entries |
 | `fx_revaluations` (date) | document | adjustments, entry and next-day reversal | entries |
 | `document_sequences`, `idempotency_keys` | technical | next number; answers already given to a request | |

@@ -8,7 +8,7 @@ export const PERMISSIONS = [
   "purchases.view", "purchases.create", "purchases.approve", "bills.post",
   "stock.view", "stock.receive", "stock.deliver", "stock.adjust", "warehouses.manage",
   "sales.view", "sales.create", "sales.confirm", "sales.overrideMargin", "sales.overrideCredit",
-  "invoices.view", "invoices.post", "invoices.reverse",
+  "invoices.view", "invoices.post", "invoices.reverse", "einvoices.submit",
   "reports.view", "audit.view", "users.manage", "settings.manage", "approvals.self",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -16,7 +16,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 const VIEW: Permission[] = ["rates.view", "products.view", "stock.view"];
 const FINANCE_VIEW: Permission[] = [...VIEW, "ledger.view", "treasury.view", "parties.view", "purchases.view", "sales.view", "invoices.view", "reports.view", "costs.view"];
 const FINANCE_OPS: Permission[] = [...FINANCE_VIEW, "rates.create", "payments.create", "bills.post", "invoices.post", "parties.manage", "treasury.convert", "treasury.disburse"];
-const ACCOUNTANT: Permission[] = [...FINANCE_OPS, "journal.post", "treasury.manage", "revaluation.prepare"];
+const ACCOUNTANT: Permission[] = [...FINANCE_OPS, "journal.post", "treasury.manage", "revaluation.prepare", "einvoices.submit"];
 const CFO: Permission[] = [...ACCOUNTANT, "rates.approve", "journal.reverse", "periods.manage", "accounts.manage", "payments.approve", "payments.reverse", "revaluation.post", "invoices.reverse", "purchases.approve", "audit.view", "settings.manage"];
 const DIRECTOR: Permission[] = [...FINANCE_VIEW, "rates.approve", "payments.approve", "purchases.approve", "sales.create", "sales.confirm", "sales.overrideMargin", "sales.overrideCredit", "audit.view"];
 const SALES: Permission[] = [...VIEW, "parties.view", "parties.manage", "sales.view", "sales.create", "sales.confirm", "invoices.view"];

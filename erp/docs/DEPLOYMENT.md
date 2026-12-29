@@ -14,6 +14,8 @@ The app runs on **Vercel**, the database and sign-in on **Supabase**. Staging: s
 6. **First administrator.** In Supabase, Authentication, Users, add a user with a password and "Auto Confirm User". Copy its user id into the Vercel variable `ERP_FIRST_ADMIN_UID`, then redeploy. The first sign-in with that account creates the settings, the chart of accounts and the twelve open periods of the current year, and makes the account administrator. The variable has no effect once the company has a user.
 7. **Other people.** ERP, Settings, New user. Send each person their one-time link. It works once, for one hour. At least two people are needed, because nobody can approve their own rate or payment.
 
+8. **Tax Authority (when available).** See `E_INVOICING.md`. Staging uses the ETA test system only.
+
 Checks: open every page and report; repeat both worked examples from `ACCOUNTING_RULES.md` through the screens; run the reconciliation report; confirm that `<project>.supabase.co/rest/v1/journal_lines` gives nothing.
 
 ## Before production
