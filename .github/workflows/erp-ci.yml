@@ -1,0 +1,33 @@
+name: ERP checks
+on:
+  pull_request:
+    paths: ["erp/**", ".github/workflows/erp-ci.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: erp-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: erp
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: types and unit tests, run: npm run typecheck && npm test }
+          - { name: accounting tests, run: npm run test:integration, database: true }
+          - { name: browser tests, run: npx playwright install --with-deps chromium && npm run test:e2e, database: true }
+          - { name: dependency audit, run: npm audit --omit=dev }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: erp/package-lock.json }
+      - run: npm ci
+      - if: matrix.database
+        run: npx supabase start -x studio,postgres-meta
+      - run: ${{ matrix.run }}
