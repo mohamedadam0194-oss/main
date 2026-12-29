@@ -1,7 +1,7 @@
 import { CommandDialog } from "@/components/command";
 import { DataTable } from "@/components/data-table";
 import { Card, PageHead, Status, Table, TextLink } from "@/components/ui";
-import { ACCOUNT_TYPES, choices, fieldsFor } from "@/lib/fields";
+import { ACCOUNT_TYPES, choices, fieldsFor, VAT_LABELS } from "@/lib/fields";
 import { formatBps } from "@/lib/i18n";
 import { page } from "@/server/page";
 
@@ -22,7 +22,7 @@ export default async function Accounts() {
             <Table head={[[t("Period")], [t("Status")], [""]]} rows={periods.sort((a, b) => b.id.localeCompare(a.id)).map((p) => [<span className="num">{p.id}</span>, <Status value={p.status} t={t} />, p.status === "open" && can("periods.manage") && <CommandDialog command="period.close" hidden={{ period: p.id }} fields={[]} label={t("Close period")} title={t("Close {p}? No one can post to it afterwards.", { p: p.id })} submit={t("Close period")} />])} />
           </Card>
           <Card title={t("Tax codes")} action={can("settings.manage") && <CommandDialog command="taxCode.create" label={t("New tax code")} submit={t("Save")} note={t("Enter rates confirmed by your tax adviser. The system does not assume any.")} fields={[f.text("name", "Name", true), f.amount("rate", "Rate %")]} />}>
-            {taxes.length ? <Table head={[[t("Name")], [t("Rate %"), true]]} rows={taxes.map((x) => [x.name, <span className="num">{formatBps(x.rateBps)}</span>])} /> : <p className="text-muted">{t("No tax codes. Documents post without tax until you add one.")}</p>}
+            {taxes.length ? <Table head={[[t("Name")], [t("Rate %"), true], [t("Tax Authority type")]]} rows={taxes.map((x) => [x.name, <span className="num">{formatBps(x.rateBps)}</span>, can("settings.manage") ? <CommandDialog command="taxCode.setEta" hidden={{ taxCodeId: x.id }} label={x.etaSubtype ?? t("Choose")} title={`${t("Tax Authority type")}: ${x.name}`} submit={t("Save")} note={t("Your tax adviser confirms which type applies.")} values={{ subtype: x.etaSubtype }} fields={[f.select("subtype", "Type", choices(t, VAT_LABELS))]} /> : x.etaSubtype ?? "–"])} /> : <p className="text-muted">{t("No tax codes. Documents post without tax until you add one.")}</p>}
           </Card>
         </div>
       </div>

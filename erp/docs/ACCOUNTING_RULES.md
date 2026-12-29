@@ -65,7 +65,14 @@ The next period must be open, because of the reversal. Stock, goods received not
 
 ## Tax ◆
 
-No tax rate is built in. Finance creates tax codes with rates from the accountant. There is no VAT return, withholding tax or ETA e-invoice.
+No tax rate is built in. Finance creates tax codes with rates from the accountant. There is no VAT return and no withholding tax.
+
+E-invoices to the Egyptian Tax Authority (ETA) are made from posted invoices and never change the ledger:
+
+- Each tax code needs an ETA type (V001 to V010) ◆. An invoice without a tax code cannot be reported; exempt sales need a 0% code.
+- Amounts in the e-invoice have up to five decimals, as the ETA calculates them. The books round each line to a piastre, so totals can differ by that rounding. A larger difference is refused.
+- A USD invoice reports the exchange rate it was posted at, rounded to five decimals. The ETA describes this as the bank rate on the day of invoicing, while the ERP also accepts an approved rate up to 3 days old ◆.
+- An invoice the ETA holds cannot be reversed in the ERP until the ETA shows its e-invoice as cancelled. After the ETA's cancellation period a credit note is needed, which is not built.
 
 ## USD management view
 

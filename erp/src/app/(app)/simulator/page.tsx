@@ -16,7 +16,7 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
   const priced = products.filter((p) => p.type === "stock" && p.pricing).map((p) => {
     const v = values.find((x) => x.id === p.id);
     const unitCost = v?.qtyMilli ? Math.round((v.valueMinor * 1000) / v.qtyMilli) : null;
-    const replacement = p.replacementCostUsdMinor as number | null;
+    const replacement = (p.replacementCostUsdMinor as number | undefined) ?? null;
     const cost = { landedCostMinor: unitCost ?? toBase(replacement ?? 0, "USD", rate.accountingRate), replacementCostUsdMinor: replacement ?? 0 };
     const now = priceFor(p.pricing, cost, rate.accountingRate);
     // Tomorrow's cost: only replacement cost moves with the rate. Without one the current cost stays.
