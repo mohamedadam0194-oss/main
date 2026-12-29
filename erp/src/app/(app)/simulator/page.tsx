@@ -13,7 +13,9 @@ export default async function Simulator({ searchParams }: { searchParams: Promis
   const bps = Math.round(change * 100);
   const [s, products, values] = await Promise.all([sensitivity(org, [bps]), all("products"), all("stockValuations")]);
   const newRate = scaleRate(rate.accountingRate, bps);
-  const priced = products.filter((p) => p.type === "stock" && p.pricing).map((p) => {
+  // A price built on cost needs a cost: without one there is nothing to simulate.
+  const hasPrice = (p: (typeof products)[number]) => !["cost_plus", "target_margin"].includes(p.pricing.method) || p.replacementCostUsdMinor != null || !!values.find((x) => x.id === p.id)?.qtyMilli;
+  const priced = products.filter((p) => p.type === "stock" && p.pricing && hasPrice(p)).map((p) => {
     const v = values.find((x) => x.id === p.id);
     const unitCost = v?.qtyMilli ? Math.round((v.valueMinor * 1000) / v.qtyMilli) : null;
     const replacement = (p.replacementCostUsdMinor as number | undefined) ?? null;

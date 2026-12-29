@@ -145,6 +145,26 @@ test("import in USD, sell in EGP, settle at a higher rate, through the screens",
   });
 });
 
+test("a product without a replacement cost works on the price list and in the rate simulator", async ({ browser }) => {
+  const [buyer, director] = await Promise.all([signIn(browser, "buyer"), signIn(browser, "director")]);
+  const row = (p: Page, sku: string) => p.locator("tbody tr", { hasText: sku });
+  await buyer.goto("/products");
+  for (const [sku, method, value] of [["NOCOST-FIXED", "fixed_egp", "750"], ["NOCOST-PLUS", "cost_plus", "20"]] as const) {
+    await act(buyer, "New product", { SKU: sku, "English name": sku }, "Save");
+    await row(buyer, sku).getByRole("button", { name: "Set price" }).click();
+    const dialog = buyer.locator("dialog[open]");
+    await dialog.getByLabel("Pricing method").selectOption(method);
+    await dialog.getByLabel(method === "cost_plus" ? "Percentage" : "Price in the method's currency").fill(value);
+    await dialog.getByRole("button", { name: "Save price rule" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await expect(row(buyer, "NOCOST-FIXED")).toContainText("EGP 750.00");
+  await expect(row(buyer, "NOCOST-PLUS")).not.toContainText("EGP");
+  await director.goto("/simulator");
+  await expect(row(director, "NOCOST-FIXED")).toContainText("EGP 750.00");
+  await expect(row(director, "NOCOST-PLUS")).toHaveCount(0); // no cost yet, so there is no price to simulate
+});
+
 test("roles limit what a person can see and do", async ({ browser }) => {
   const rep = await signIn(browser, "rep");
   await expect(rep.getByRole("link", { name: "Journal" })).toHaveCount(0);
