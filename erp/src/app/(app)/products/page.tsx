@@ -24,7 +24,7 @@ export default async function Products() {
           rows={products.map((p) => {
             const val = values.find((x) => x.id === p.id);
             const avg = val?.qtyMilli ? Math.round((val.valueMinor * 1000) / val.qtyMilli) : null;
-            const rep = p.replacementCostUsdMinor as number | null;
+            const rep = (p.replacementCostUsdMinor as number | undefined) ?? null;
             const landed = avg ?? (rep !== null && rate ? toBase(rep, "USD", rate.accountingRate) : null);
             const needsCost = p.pricing && (p.pricing.method === "cost_plus" || p.pricing.method === "target_margin");
             const price = p.pricing && rate && (!needsCost || landed !== null) ? priceFor(p.pricing, { landedCostMinor: landed ?? 0, replacementCostUsdMinor: rep ?? 0 }, rate.accountingRate) : null;
