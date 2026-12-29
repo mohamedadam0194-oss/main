@@ -43,7 +43,7 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 
 ## E-invoicing, 29 December 2026
 
-Built from the ETA's published specification. The text to sign matches the ETA's own published example letter for letter. Sending, lost answers, refusals and cancellation are tested against a stand-in for the ETA, not the ETA itself; signing is tested with throwaway keys. All tests pass: 98 unit, 102 integration, 5 browser. Migration `20261229000002_e_invoicing.sql` has run on the local database only.
+Built from the ETA's published specification. The text to sign matches the ETA's own published example letter for letter. Sending, lost answers, refusals and cancellation are tested against a stand-in for the ETA, not the ETA itself; signing is tested with throwaway keys. All tests pass: 98 unit, 102 integration, 5 browser. Migration `20261229000002_e_invoicing.sql` is on the staging database, which matches the local one exactly, and the merged code runs on staging. No e-invoice has been prepared there yet, and no ETA credentials are set.
 
 Fixed on the way: the product list and the rate simulator failed as soon as one product had no USD replacement cost.
 
@@ -75,7 +75,7 @@ Fixed on the way: the product list and the rate simulator failed as soon as one 
 
 **Next, in order**
 
-1. Staging, then both worked examples on it.
+1. First sign-in on staging, then ETA test credentials and the signing service.
 2. Accountant review of `ACCOUNTING_RULES.md`; owner decisions in `DECISIONS.md`.
 3. Cancel orders and release reservations; advances; sales and purchase returns with credit notes.
 4. Second-person approval for expenses, currency exchange and landed cost; approval limits.
