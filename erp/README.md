@@ -34,6 +34,6 @@ If Playwright has no browser, run `npx playwright install chromium`, or set `CHR
 
 [CONTEXT.md](CONTEXT.md) requirements · [AGENTS.md](AGENTS.md) rules for changing the code · [accounting rules](docs/ACCOUNTING_RULES.md) · [database schema](docs/DATABASE_SCHEMA.md) · [status and tracker](docs/IMPLEMENTATION_STATUS.md) · [decisions](docs/DECISIONS.md) · [deployment](docs/DEPLOYMENT.md)
 
-It is set up for Vercel and Supabase; nothing is deployed yet.
+It is set up for Vercel and Supabase. The staging database exists; the application is not deployed yet.
 
 The repository root holds an earlier, separate Sales Ops prototype with its own Supabase project. This application does not use either.
