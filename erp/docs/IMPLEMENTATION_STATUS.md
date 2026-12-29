@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 29 December 2026. Environment: local Supabase stack, plus a staging database that holds no data yet. **The application is not deployed to staging or production.**
+Last updated: 29 December 2026. Environment: local Supabase stack, plus staging on Vercel and Supabase, which has no users or data yet. **Production does not exist.**
 
 Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does not apply. "Tested" names the kind of test: U unit, I integration on the local database, B through the screens in a browser.
 
@@ -38,7 +38,7 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Shop | Website integration, POS | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Company | HR, payroll, fixed assets, budgets, forecasts | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | | |
 | Platform | Files, notifications, scheduled jobs, search, saved views | ⬜ | ⬜ | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Lists filter the latest 300 records | |
-| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Staging database ready on Supabase; Vercel project created, not yet connected or deployed | Worked examples pass on staging |
+| Platform | Staging and production | 🟡 | 🟡 | ⬜ | n/a | n/a | n/a | n/a | ⬜ | Staging is online and reaches its database; nobody has signed in yet | Worked examples pass on staging |
 
 ## Session of 29 December 2026
 
@@ -56,13 +56,13 @@ Legend: ✅ works and tested · 🟡 partly built · ⬜ not built · n/a does n
 | Deliberate faults, first version (9) | 8 caught. The ninth, removing the rate filter from the query, changes nothing because a second check, with its own unit test, rejects the rate |
 | Deliberate faults, database layer (3: no company lock, writing without reading first, keeping left-out values) | 1 caught at once; the other 2 had no test, got one, and are now caught |
 
-**Limits of this evidence.** Synthetic data, one company, one computer. Not tested: the application against the hosted Supabase project, its connection pooler and certificate, Vercel, load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
+**Limits of this evidence.** Synthetic data, one company, one computer. Not tested: signing in and posting on staging, load, backup and restore, screen readers, VAT postings, and landed cost by value, weight, volume or manual shares end to end.
 
 **Platform moved to Supabase and Vercel** (owner decision, the same day). The database was rebuilt as 40 Postgres tables with the accounting rules enforced inside it. Sign-in moved to Supabase Auth, with a page to choose a password from a one-time link and a button for a new link. Accounting rules, screens and both worked examples are unchanged. All Firebase code and settings were removed. Nothing had been deployed or entered on Firebase, so no data was moved.
 
-**Staging, 29 December.** The Supabase project `riwaq-erp-staging` (Frankfurt) has the core migration; its tables, constraints, indexes, triggers and functions match the local database exactly. Checked there, then rolled back: a balanced entry is accepted, and an unbalanced entry, a closed month, an edit and a deletion are refused. The Data API gives nothing from the ERP. The Vercel project `riwaq-erp-staging` exists.
+**Staging, 29 December.** The Supabase project `riwaq-erp-staging` (Frankfurt) has the core migration; its tables, constraints, indexes, triggers and functions match the local database exactly. Checked there, then rolled back: a balanced entry is accepted, and an unbalanced entry, a closed month, an edit and a deletion are refused. The Data API gives nothing from the ERP. The application is deployed to the Vercel project `riwaq-erp-staging`, in Frankfurt. It serves the sign-in page, refuses a false session after looking it up in the staging database (through the connection pooler, with the certificate checked), refuses a false sign-in token, and is closed to anyone without Vercel access.
 
-**Waiting for the owner.** Connect GitHub to Vercel, connect Supabase to Vercel, turn off public sign-up, and add the first administrator (steps 3 to 6 in `DEPLOYMENT.md`).
+**Waiting for the owner.** Turn off public sign-up and add the first administrator (steps 3 and 6 in `DEPLOYMENT.md`).
 
 **Next, in order**
 
